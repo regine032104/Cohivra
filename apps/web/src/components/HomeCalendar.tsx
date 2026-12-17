@@ -3,8 +3,8 @@ import { useState } from "react";
 import { localDate, type Meeting, type Task } from "@cohivra/shared";
 import { Icon } from "@/components/icons";
 import { SectionTitle } from "@/components/ui";
+import { CALENDAR_WEEK, calendarDays } from "@/lib/calendar";
 
-const WEEK = Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(undefined, { weekday: "short" }));
 const startOf = (key: string) => new Date(`${key}T00:00`);
 
 /**
@@ -27,9 +27,7 @@ export function HomeCalendar({ meetings, tasks, selected, onSelect }: {
   const tasksOn = new Map<string, Task[]>();
   for (const t of tasks) if (t.due_date) tasksOn.set(t.due_date, [...(tasksOn.get(t.due_date) ?? []), t]);
 
-  const first = new Date(month.getFullYear(), month.getMonth(), 1);
-  const length = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const cells = Array.from({ length: Math.ceil((first.getDay() + length) / 7) * 7 }, (_, i) => new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay() + i));
+  const cells = calendarDays(month);
   const step = (by: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1));
   const goToday = () => { setMonth(startOf(today)); onSelect(today); };
 
@@ -42,7 +40,7 @@ export function HomeCalendar({ meetings, tasks, selected, onSelect }: {
         <button type="button" aria-label="Next month" className="grid size-10 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink" onClick={() => step(1)}><Icon name="forward" className="size-4" /></button>
       </div>
       <div className="grid grid-cols-7 justify-items-center gap-y-0.5 text-center" role="group" aria-label="Days">
-        {WEEK.map((w) => <span key={w} aria-hidden="true" className="pb-1 text-[0.75rem] font-medium text-muted">{w.slice(0, 2)}</span>)}
+        {CALENDAR_WEEK.map((day) => <span key={day.full} aria-hidden="true" className="pb-1 text-[0.75rem] font-medium text-muted">{day.short.slice(0, 2)}</span>)}
         {cells.map((day) => {
           const key = localDate(day);
           const m = meetingsOn.get(key) ?? 0;

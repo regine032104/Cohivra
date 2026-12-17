@@ -54,13 +54,21 @@ export function MeetingDetails({ meeting, onDelete }: { meeting: Meeting; onDele
   const people = [{ id: "", label: "Not set" }, ...data.members.map((m) => ({ id: m.user_id, label: m.full_name }))];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <div className="flex flex-wrap gap-2">
-        {link.startsWith("http") && <a className="btn-primary" href={link} target="_blank" rel="noopener noreferrer"><Icon name="link" className="size-4" />Join video call</a>}
+        {link.startsWith("http") && <a className="btn-quiet" href={link} target="_blank" rel="noopener noreferrer"><Icon name="link" className="size-4" />Join video call</a>}
         <button type="button" className="btn-quiet" title="A calendar file for Google Calendar, Outlook or Apple Calendar, with your reminder" onClick={() => void calendar()}><Icon name="calendar" className="size-4" />Add to calendar</button>
         <button type="button" className="btn-quiet" title="Opens an email to the participants who have an email address" onClick={invite}><Icon name="mail" className="size-4" />Email invitation</button>
       </div>
-      <form onSubmit={(e) => void save(e)}>
+      <div className="space-y-3 text-sm">
+        {meeting.description && <p className="whitespace-pre-wrap">{meeting.description}</p>}
+        <p>{[data.projects.find(p => p.id === meeting.project_id)?.name,meeting.status].filter(Boolean).join(" · ")}</p>
+        <p><strong>Attendees</strong> · {meeting.attendee_ids.map(id => memberName(data,id)).join(", ") || "None listed"}</p>
+        {!!meeting.topics?.length && <ul className="list-inside list-disc">{meeting.topics.map(t => <li key={t.id}>{t.title}{t.minutes ? " · "+t.minutes+" min" : ""}</li>)}</ul>}
+      </div>
+      <details className="panel">
+        <summary className="cursor-pointer font-semibold">{canEdit ? "Edit meeting details" : "Full meeting details"}{dirty && " · Unsaved changes"}</summary>
+      <form className="mt-4" onSubmit={(e) => void save(e)}>
         <fieldset disabled={!canEdit} className="space-y-5">
           <Field label="Title"><input className="field" required pattern=".*\S.*" value={value.title} onChange={(e) => set({ title: e.target.value })} /></Field>
           <Field label="Description"><textarea className="field min-h-20" value={value.description ?? ""} onChange={(e) => set({ description: e.target.value })} /></Field>
@@ -125,6 +133,7 @@ export function MeetingDetails({ meeting, onDelete }: { meeting: Meeting; onDele
           )}
         </fieldset>
       </form>
+      </details>
       <Attachments home={{ project_id: meeting.project_id, meeting_id: meeting.id }} />
       {meeting.approved_at && (
         <section>

@@ -342,12 +342,14 @@ await step('muted kinds and personal times are respected', async () => {
 await step('invitations: only Gmail, only for that address, with every failure explained', async () => {
   await as(ben);
   await denied("select create_invite($1, 'x@gmail.com', 'member')", [ws], 'Only owners and admins');
+  await denied("select create_invite_with_details($1, 'x@gmail.com', 'member', 'Name', null)", [ws], 'Only owners and admins');
   await as(ana);
   await denied("select create_invite($1, 'boss@company.com', 'member')", [ws], 'Only Gmail');
   await denied("select create_invite($1, 'ben@gmail.com', 'member')", [ws], 'already a member');
   await denied("select create_invite($1, 'x@gmail.com', 'owner')", [ws], 'Unknown role');
-  const made = (await rows("select create_invite($1, 'Nia@Gmail.com', 'member') as r", [ws]))[0].r;
+  const made = (await rows("select create_invite_with_details($1, 'Nia@Gmail.com', 'member', ' Nia R. ', ' QA engineer ') as r", [ws]))[0].r;
   const token = made.token;
+  assert.deepEqual((await rows('select display_name, position from workspace_invites where token = $1', [token]))[0], { display_name: 'Nia R.', position: 'QA engineer' });
   await db.exec("reset role; set test.uid = ''; set role anon;");
   const anon = (await rows('select invite_preview($1) as p', [token]))[0].p;
   assert.equal(anon.status, 'valid');
@@ -355,6 +357,8 @@ await step('invitations: only Gmail, only for that address, with every failure e
   assert.equal(anon.role, 'member');
   assert.equal(anon.email_hint, 'n***@gmail.com', 'the address is not shown to a stranger');
   assert.equal(anon.matches_me, null);
+  assert.equal(anon.display_name, undefined);
+  assert.equal(anon.position, undefined);
   assert.equal((await rows('select invite_preview($1) as p', [id('9')]))[0].p.status, 'invalid');
   await denied('select accept_invite($1)', [token]);
   await denied('select * from workspace_invites');
@@ -369,7 +373,9 @@ await step('invitations: only Gmail, only for that address, with every failure e
   const joined = (await rows('select accept_invite($1) as r', [token]))[0].r;
   assert.equal(joined.status, 'joined');
   assert.equal(joined.workspace_id, ws);
-  assert.equal((await rows('select role from workspace_members where user_id = $1 and workspace_id = $2', [nia, ws]))[0].role, 'member');
+  assert.deepEqual((await rows('select role, display_name, position from workspace_members where user_id = $1 and workspace_id = $2', [nia, ws]))[0],
+    { role: 'member', display_name: 'Nia R.', position: 'QA engineer' });
+  assert.equal((await rows('select full_name from profiles where id = $1', [nia]))[0].full_name, names[nia]);
   assert.equal((await rows('select accept_invite($1) as r', [token]))[0].r.status, 'already_member');
   await admin();
   assert.equal(await count(ana, 'invite_accepted'), 1);

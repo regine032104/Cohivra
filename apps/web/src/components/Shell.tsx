@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { acceptInvite, createCloudStore, createWorkspace, listWorkspaces, myInvites, type CohivraStore, type WaitingInvite, type Workspace } from "@cohivra/shared";
 import { useWorkspace, WorkspaceProvider } from "@cohivra/shared/react";
@@ -13,18 +13,19 @@ import { NotificationBell, NotificationsProvider, useNotifications } from "./Not
 import { SpacesContext, spaceKey, type Spaces } from "./spaces";
 import { Field } from "./ui";
 
-const NAV = [
-  ["/", "Home", "home"], ["/projects", "Projects", "projects"], ["/tickets", "Tickets", "tickets"], ["/meetings", "Workspace", "meetings"],
-  ["/library", "References", "references"], ["/settings", "Settings", "settings"],
-] as const;
+import { usePhone } from "@/lib/usePhone";
+import { HomeCreate } from "./HomeCreate";
+import { HomeInvite } from "./HomeInvite";
+import { WorkspaceSearch } from "./WorkspaceSearch";
+import { NAV } from "@/lib/navigation";
 
-/** The phone's everyday screens. Detailed planning stays on the computer, and is still reachable from Me. */
+/** The phone's everyday screens. Detailed planning stays on the computer, and is still reachable from More. */
 const PHONE_NAV: readonly (readonly [string, string, IconName])[] = [
-  ["/", "Home", "home"], ["/tasks", "Tasks", "tasks"], ["/meetings", "Meetings", "meetings"], ["/notifications", "Alerts", "bell"], ["/me", "Me", "user"],
+  ["/", "Home", "home"], ["/tasks", "Tasks", "tasks"], ["/meetings", "Meetings", "meetings"], ["/notifications", "Alerts", "bell"], ["/me", "More", "grid"],
 ];
 
 /** Pages that work without a workspace and for people who are not signed in: the login page and invitation links. */
-const bare = (path: string) => path === "/login" || path.startsWith("/invite/");
+const bare = (path: string) => path === "/login" || path === "/welcome" || path.startsWith("/invite/");
 
 const noSubscribe = () => () => {};
 
@@ -63,20 +64,25 @@ function Workspaced({ store, children }: { store: CohivraStore; children: ReactN
 function Frame({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { data, error, dismissError, canEdit } = useWorkspace();
-  const { online, signOut } = useAuth();
+  const { online } = useAuth();
+  const query = useSearchParams();
   const { unread } = useNotifications();
-  const ticketDetail = path.startsWith("/tickets/");
+  // These comparison URLs are temporary previews. Never write a preference.
+  const phone = usePhone();
+  const preview = path === "/tickets" ? query.get("palette") : null;
   const matches = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`) || (href === "/meetings" && path.startsWith("/documents/")));
-  const current = NAV.findIndex(([href]) => matches(href));
-  const phoneCurrent = PHONE_NAV.findIndex(([href]) => matches(href));
-  const highlight = { opacity: current < 0 ? 0 : 1 };
-  const side = NAV.map(([href, label, icon], i) => (
-    <Link key={href} href={href} aria-current={i === current ? "page" : undefined}
-      className={`pressable relative flex h-11 items-center gap-3 rounded-xl px-3 text-[0.9375rem] ${i === current ? "font-semibold text-accent" : "font-medium text-ink hover:bg-sunken/70"}`}>
-      <Icon name={icon} className="size-5" />
-      <span className="min-w-0 max-w-full truncate">{label}</span>
-    </Link>
-  ));
+  const inDocuments = matches("/documents") || (path === "/meetings" && query.get("view") === "documents");
+  const matched = inDocuments ? -1 : PHONE_NAV.findIndex(([href]) => matches(href));
+  const phoneCurrent = matched < 0 ? PHONE_NAV.length - 1 : matched;
+  const view = query.get("view");
+  const page = data.pages.find(p => path === "/documents/" + p.id);
+  const active = path === "/projects" ? query.has("archive") ? "Archive"
+    : view !== "overview" && (query.has("project") || query.has("status") || query.has("due")) ? "Tasks" : "Projects"
+    : path === "/meetings" ? view === "documents" ? "Documents" : "Meetings"
+    : path.endsWith("/minutes") ? "Meetings"
+    : matches("/documents") ? page?.kind === "mom" ? "Meetings" : "Documents"
+    : matches("/tasks") ? "Tasks"
+    : NAV.flatMap(([, items]) => [...items]).find(([href]) => matches(href))?.[1] ?? "Workspace";
   const tabs = PHONE_NAV.map(([href, label, icon], i) => (
     <Link key={href} href={href} aria-current={i === phoneCurrent ? "page" : undefined}
       className={`pressable relative flex h-[var(--tabbar-height)] min-w-0 flex-col items-center justify-center gap-0.5 text-[10px] font-medium ${i === phoneCurrent ? "text-accent" : "text-muted"}`}>
@@ -88,24 +94,40 @@ function Frame({ children }: { children: ReactNode }) {
     </Link>
   ));
   return (
-    <div className="md:grid md:min-h-dvh md:grid-cols-[var(--nav-width)_minmax(0,1fr)]">
+    <div data-preview={preview === "ink" || preview === "paper" ? preview : undefined} className="work-shell md:grid md:min-h-dvh md:grid-cols-[var(--nav-width)_minmax(0,1fr)]">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-surface focus:p-2">Skip to content</a>
 
-      <aside style={{ viewTransitionName: "app-nav" }} className="material sticky top-0 hidden h-dvh flex-col border-r border-line md:flex">
-        <div className="px-6 pb-5 pt-6">
-          <Link href="/" className="font-serif text-[1.75rem] tracking-tight text-accent">Cohivra</Link>
-          <p className="mt-0.5 truncate text-[0.8125rem] text-muted">{online ? data.workspace.name : "Saved on this computer"}</p>
-        </div>
-        <nav aria-label="Main" className="relative mx-3 flex flex-col gap-1">
-          <span aria-hidden="true" className="slider inset-x-0 top-0 h-11 rounded-xl bg-accent-soft" style={{ ...highlight, translate: `0 ${Math.max(0, current) * 3}rem` }} />
-          {side}
+      <aside style={{ viewTransitionName: "app-nav" }} className="studio-side sticky top-0 hidden h-dvh overflow-y-auto md:block">
+        <Link href="/" className="brand">Cohivra</Link>
+        <nav aria-label="Main">
+          {NAV.map(([group, links]) => {
+            const items = links.map(([href, label, icon]) => <Link key={href} href={href} aria-current={active === label ? "page" : undefined}>
+              <Icon name={icon} className="size-[1.125rem]" />{label}
+            </Link>);
+            if (group === "More") {
+              const current = links.some(([, label]) => label === active);
+              return <details key={group} open={current} className="group mt-5 border-t border-line pt-3">
+                <summary className="flex min-h-10 cursor-pointer list-none items-center gap-3 rounded-lg px-3 text-sm font-semibold hover:bg-sunken">
+                  <Icon name="grid" className="size-4" />More
+                  <Icon name="down" className="ml-auto size-4 group-open:rotate-180" />
+                </summary>
+                {items}
+              </details>;
+            }
+            return <div key={group}><p className="kicker">{group}</p>{items}</div>;
+          })}
         </nav>
-        {online && <button className="pressable mx-3 mb-4 mt-auto flex h-11 items-center gap-3 rounded-xl px-3 text-[0.9375rem] font-medium text-muted hover:bg-sunken/70 hover:text-ink" onClick={() => void signOut()}><Icon name="signOut" />Sign out</button>}
       </aside>
-
-      <main id="main" className={`mx-auto w-full min-w-0 px-4 pb-[calc(var(--tabbar-height)+env(safe-area-inset-bottom)+1.5rem)] pt-5 md:pb-12 ${ticketDetail ? "md:px-5" : "md:px-10 md:pt-6"}`}>
-        {/* On a computer: the bell and the account menu, or Log in. On a phone these live in the tab bar and on the Me screen. */}
-        <div className="relative z-30 mb-2 hidden items-center justify-end gap-1 md:flex"><NotificationBell /><AccountMenu /></div>
+      <div className="min-w-0">
+        <header className="studio-top hidden md:flex">
+          <span className="truncate font-semibold">{data.workspace.name}</span>
+          {!online && <span className="hidden text-xs text-muted lg:block">Saved on this device</span>}
+          {!phone && <WorkspaceSearch />}
+          {path === "/" && !phone && <div className="flex items-center gap-2"><HomeInvite /><HomeCreate /></div>}
+          <NotificationBell />
+          <AccountMenu />
+        </header>
+      <main id="main" tabIndex={-1}>
         {!canEdit && <p className="mb-4 rounded-2xl bg-sunken px-4 py-3 text-sm">You can look at this work but not change it.</p>}
         {error && (
           <div role="alert" className="rise mb-4 flex items-center justify-between gap-3 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
@@ -115,6 +137,7 @@ function Frame({ children }: { children: ReactNode }) {
         )}
         {children}
       </main>
+      </div>
 
       <nav aria-label="Main" style={{ viewTransitionName: "app-tabs" }} className="material fixed inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden">
         <div className="relative grid grid-cols-5">

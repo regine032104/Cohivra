@@ -2,7 +2,7 @@ import { DUPLICATE_PROJECT_NAME, projectNameKey, projectNameTaken } from './doma
 import { createLocalNotifications } from './localNotifications';
 import { deviceZone, isLate } from './notifications';
 import { safeFileName, uuid, type CohivraStore } from './store';
-import type { Page, Project, Snapshot, TableName, Task, TaskStatus } from './types';
+import type { DocumentFolder, Page, Project, Snapshot, TableName, Task, TaskStatus } from './types';
 
 export interface KeyValue { getItem(key: string): string | null | Promise<string | null>; setItem(key: string, value: string): void | Promise<void>; removeItem(key: string): unknown }
 /** Where uploaded files and recordings live on this device. */
@@ -30,7 +30,7 @@ export function emptyWorkspace(now = new Date()): Snapshot {
     workspace: { id: 'local', name: 'My workspace', created_at },
     userId: 'me',
     members: [{ id: 'm-me', workspace_id: 'local', user_id: 'me', role: 'owner', full_name: 'Me', email: '' }],
-    projects: [], sprints: [], tasks: [], comments: [], meetings: [], recordings: [], documents: [], library_references: [], pages: [],
+    projects: [], sprints: [], tasks: [], comments: [], meetings: [], recordings: [], documents: [], library_references: [], pages: [], document_folders: [],
   };
 }
 
@@ -46,6 +46,7 @@ export function createLocalStore({ storage, files, initial = emptyWorkspace, loc
     try { parsed = JSON.parse(saved) as Snapshot; } catch { throw new Error('Your saved data could not be read. Restore a backup before making changes.'); }
     // Data saved before documents existed has no list for them.
     parsed.pages ??= [];
+    if (!Array.isArray(parsed.document_folders)) parsed.document_folders = [];
     return parsed;
   }
   function change<T>(work: (s: Snapshot) => T | Promise<T>): Promise<T> {
@@ -85,6 +86,18 @@ export function createLocalStore({ storage, files, initial = emptyWorkspace, loc
     return { number, position: Math.max(0, ...siblings.map((ticket) => ticket.position)) + 1 };
   }
 
+  function requireFolder(s: Snapshot, id: unknown) {
+    if (id != null && !s.document_folders.some((folder) => folder.id === id)) throw new Error('That folder no longer exists.');
+  }
+
+  function validateFolderName(s: Snapshot, folder: DocumentFolder) {
+    const name = folder.name?.trim();
+    if (!name || name === '.' || name === '..' || name.includes('/') || name.includes('\\')) throw new Error('Enter a valid folder name.');
+    if (s.document_folders.some((other) => other.id !== folder.id && other.parent_id === folder.parent_id && other.name.trim().toLowerCase() === name.toLowerCase())) {
+      throw new Error('A folder with that name already exists here.');
+    }
+  }
+
   const notifications = createLocalNotifications({ storage, read: () => queue.then(read), lock, channel });
 
   return {
@@ -101,6 +114,11 @@ export function createLocalStore({ storage, files, initial = emptyWorkspace, loc
         full.number = number;
         full.position = (row as Partial<Task>).position ?? position;
       }
+      if (table === 'document_folders') {
+        requireFolder(s, full.parent_id);
+        validateFolderName(s, full as unknown as DocumentFolder);
+      }
+      if (table === 'pages' || table === 'documents') requireFolder(s, full.folder_id);
       if ((table === 'pages' || table === 'documents') && full.task_id) {
         const task = s.tasks.find((ticket) => ticket.id === full.task_id);
         if (!task) throw new Error('That ticket no longer exists.');
@@ -112,6 +130,12 @@ export function createLocalStore({ storage, files, initial = emptyWorkspace, loc
     update: (table, id, patch) => change((s) => {
       const row = rows(s, table).find((r) => r.id === id);
       if (!row) throw new Error('That item no longer exists.');
+      if (table === 'document_folders') {
+        const changes = patch as Partial<DocumentFolder>;
+        if (Object.keys(changes).some((key) => key !== 'name')) throw new Error('Only the folder name can be changed.');
+        validateFolderName(s, { ...row, ...changes } as unknown as DocumentFolder);
+      }
+      if (table === 'pages' || table === 'documents') requireFolder(s, (patch as Partial<Page>).folder_id);
       if (table === 'projects') {
         const name = (patch as Partial<Project>).name;
         const previous = typeof row.name === 'string' ? projectNameKey(row.name) : null;
@@ -145,6 +169,12 @@ export function createLocalStore({ storage, files, initial = emptyWorkspace, loc
           s.pages = s.pages.filter((p) => !match(p));
         };
         if (table === 'pages') dropPages((p) => p.id === id);
+        if (table === 'document_folders') {
+          if (s.document_folders.some((folder) => folder.parent_id === id)) throw new Error('This folder still contains subfolders.');
+          for (const entry of [...s.pages, ...s.documents]) {
+            if (entry.folder_id === id) entry.folder_id = null;
+          }
+        }
         if (table === 'recordings' || table === 'documents') gone.push(...s[table].filter((r) => r.id === id).map((r) => r.path));
         if (table === 'projects') {
           const tasks = new Set(s.tasks.filter((t) => t.project_id === id).map((t) => t.id));
@@ -202,6 +232,7 @@ function defaults(table: TableName, s: Snapshot): Record<string, unknown> {
     documents: { project_id: null, version: 1, size_bytes: 0, uploaded_by: s.userId },
     library_references: { project_id: null, type: 'article', authors: [], year: null, venue: '', volume: '', issue: '', pages: '', doi: '', url: '', abstract: '', tags: [], notes: '', is_read: false, added_by: s.userId },
     pages: { project_id: null, meeting_id: null, task_id: null, kind: 'doc', title: 'Untitled', excerpt: '', words: 0, versions: [], updated_at: new Date().toISOString(), created_by: s.userId },
+    document_folders: { parent_id: null },
   };
   return map[table];
 }

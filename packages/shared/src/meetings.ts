@@ -1,10 +1,11 @@
+import { loadBody } from './pages';
+import type { CohivraStore } from './store';
 import { formatDateTime, memberName, statusLabel } from './domain';
 import { bullets, checklist, heading, newBody, para, paragraphs, plainText, table, type PageBody, type RichNode } from './richtext';
 import type { Meeting, MeetingMode, Snapshot, Task } from './types';
 
 export const MEETING_MODES: { id: MeetingMode; label: string }[] = [{ id: 'online', label: 'Online' }, { id: 'in_person', label: 'In person' }, { id: 'hybrid', label: 'Hybrid' }];
 export const REMINDERS = [{ id: '0', label: 'No reminder' }, { id: '10', label: '10 minutes before' }, { id: '30', label: '30 minutes before' }, { id: '60', label: '1 hour before' }, { id: '1440', label: '1 day before' }];
-export const CONSENT_NOTICE = 'Everyone in this meeting must know it is being recorded and agree to it. Follow the recording rules that apply to you.';
 export const LIVE_TRANSCRIPT_HEADING = 'Live transcript · ';
 
 export const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -64,10 +65,16 @@ export function notesBody(m: Meeting): PageBody {
   ]);
 }
 
-/**
- * A minutes document filled only with what has been recorded. Nothing is guessed: a part with no
- * information is left blank for a person to write. Every section can be edited, moved or removed.
- */
+/** Read the original rich content, including any attached images. */
+export async function meetingSources(store: CohivraStore, pages: Snapshot['pages'], meetingId: string) {
+  const read = async (kind: 'agenda' | 'meeting_notes') => {
+    const page = pages.find(p => p.meeting_id === meetingId && p.kind === kind);
+    return page ? (await loadBody(store, page.id)).doc : undefined;
+  };
+  const [agenda, notes] = await Promise.all([read('agenda'), read('meeting_notes')]);
+  return { agenda, notes };
+}
+
 export function momBody(s: Snapshot, m: Meeting, sources: { agenda?: RichNode; notes?: RichNode; previous?: RichNode } = {}): PageBody {
   const actions = s.tasks.filter((t) => t.meeting_id === m.id);
   const section = (title: string, ...content: RichNode[]) => [heading(2, title), ...(content.length ? content : [para()])];
@@ -76,32 +83,25 @@ export function momBody(s: Snapshot, m: Meeting, sources: { agenda?: RichNode; n
   const copy = (doc?: RichNode) => (doc?.content ?? []).filter((n, i) => !(i === 0 && n.type === 'heading' && n.attrs?.level === 1) && (n.type !== 'paragraph' || !!n.content?.length));
   const agenda = copy(sources.agenda);
   const notes = copy(sources.notes);
-  const responsible = actions.filter((t) => t.assignee_id);
-  const dated = actions.filter((t) => t.due_date);
   const transcripts: RichNode[] = [];
   let inTranscript = false;
   for (const block of sources.previous?.content ?? []) {
     if (block.type === 'heading' && Number(block.attrs?.level) <= 2) inTranscript = plainText(block).startsWith(LIVE_TRANSCRIPT_HEADING);
     if (inTranscript) transcripts.push(block);
   }
+  const when = [meetingWhen(m), `${m.duration_minutes} minutes`, place(m)].filter(Boolean).join(' · ');
+  const agendaBlocks = agenda.length ? agenda.filter((node, i) => i !== 0 || plainText(node).trim() !== when) : [...topicsBlock(s, m), ...text(m.agenda)];
+  const hasDecisions = notes.some(n => n.type === 'heading' && /^decisions( made)?$/i.test(plainText(n).trim()));
   return newBody([
-    heading(1, 'Minutes of Meeting'),
-    ...section('Meeting title', para(m.title)),
-    ...section('Date and time', para(`${meetingWhen(m)} · ${m.duration_minutes} minutes`)),
-    ...section('Location or platform', ...text(place(m))),
-    ...section('Organizer', ...text(m.organizer_id ? memberName(s, m.organizer_id) : '')),
-    ...section('Attendees', ...text(names(s, m.attendee_ids))),
-    ...section('Absent members', ...text(names(s, m.absent_ids))),
-    ...section('Agenda', ...(agenda.length ? agenda : [...topicsBlock(s, m), ...text(m.agenda)])),
-    ...section('Topics discussed', ...(m.topics?.length ? [bullets(m.topics.map((t) => t.title))] : [])),
-    ...section('Key discussion points', ...(notes.length ? notes : text(m.minutes))),
-    ...section('Decisions made', ...(notes.length ? [] : text(m.decisions))),
+    heading(1, `Minutes: ${m.title}`),
+    para(when),
+    ...(m.organizer_id ? [para(`Organizer: ${memberName(s, m.organizer_id)}`)] : []),
+    ...(m.attendee_ids?.length ? [para(`Attendees: ${names(s, m.attendee_ids)}`)] : []),
+    ...(m.absent_ids?.length ? [para(`Absent: ${names(s, m.absent_ids)}`)] : []),
+    ...(agendaBlocks.length ? section('Agenda', ...agendaBlocks) : []),
+    ...section('Notes', ...(notes.length ? notes : text(m.minutes))),
+    ...(!hasDecisions ? section('Decisions', ...text(m.decisions)) : []),
     ...section('Action items', checklist(actions.map((t) => ({ text: actionLine(s, t), done: t.status === 'done' })))),
-    ...section('Assigned responsibilities', ...(responsible.length ? [bullets(responsible.map((t) => `${memberName(s, t.assignee_id)}: ${t.title}`))] : [])),
-    ...section('Deadlines', ...(dated.length ? [bullets(dated.map((t) => `${t.due_date}: ${t.title}`))] : [])),
-    ...section('Pending issues'),
-    ...section('Next meeting'),
-    ...section('Additional notes'),
     ...transcripts,
   ]);
 }
@@ -175,9 +175,6 @@ export function momPrompt(s: Snapshot, m: Meeting, notes: string): string {
     '',
     'NOTES AND AGENDA',
     notes.trim() || 'None written.',
-    '',
-    'TRANSCRIPT',
-    m.transcript?.trim() || 'No transcript.',
   ].join('\n');
 }
 

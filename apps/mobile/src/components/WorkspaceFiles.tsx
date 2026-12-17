@@ -1,12 +1,11 @@
-import { documentProject, FILE_KINDS, fileKind, formatBytes, formatDuration, linksOfMeeting, loadDocumentResources, recordingFileName, type ContentResource, type DocumentFile, type FileKind } from '@cohivra/shared';
+import { documentProject, FILE_KINDS, fileKind, formatBytes, linksOfMeeting, loadDocumentResources, type ContentResource, type DocumentFile, type FileKind } from '@cohivra/shared';
 import { useWorkspace } from '@cohivra/shared/react';
 import * as DocumentPicker from 'expo-document-picker';
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Linking } from 'react-native';
 import { Filter, FilterBar } from './Filters';
 import { Empty, Group, IconButton, IconTile, Row, Screen, SearchField, T, type IconName } from './ui';
-import { RecordingRow } from './Recorder';
 import { shareFile } from '../lib/documents';
 import { archiveDocument, sendFile } from '../lib/files';
 
@@ -38,11 +37,6 @@ export function WorkspaceFiles({ controls, project }: { controls: ReactNode; pro
       return matches(d.name) && (!kind || fileKind(d.name, d.mime) === kind) && (!project || (meeting ? meeting.project_id : d.project_id) === project);
     })
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const recordings = !kind || kind === 'media' ? data.recordings.flatMap((recording) => {
-    const meeting = meetingById.get(recording.meeting_id);
-    const name = recordingFileName(meeting?.title ?? 'Meeting', recording.created_at, recording.mime);
-    return (!project || meeting?.project_id === project) && (matches(name) || matches(meeting?.title ?? '')) ? [{ recording, meeting, name }] : [];
-  }) : [];
   const embedded = inspect ? (index?.resources ?? []).filter((item) => !project || documentProject(item.page, meetings) === project)
     .map((item) => ({ ...item, source: item.page.title })) : [];
   const linked = !kind || kind === 'link' ? meetings.filter((meeting) => !project || meeting.project_id === project)
@@ -80,13 +74,14 @@ export function WorkspaceFiles({ controls, project }: { controls: ReactNode; pro
 
   return (
     <>
-      <Stack.Screen options={{ headerRight: canEdit ? () => (busy ? <ActivityIndicator /> : <IconButton icon="add" label="Add files" onPress={() => void upload()} />) : undefined }} />
-      <Screen>
+      <Stack.Screen options={{ title: 'Files', headerRight: canEdit ? () => (busy ? <ActivityIndicator /> : <IconButton icon="add" label="Add files" onPress={() => void upload()} />) : undefined }} />
+      <Screen tools={<>
         {controls}
         <SearchField label="Search files" value={query} onChangeText={setQuery} />
         <FilterBar active={!!(query || kind)} onClear={() => { setQuery(''); setKind(''); }}>
           <Filter label="Type" value={kind} onChange={setKind} options={[{ id: '', label: 'All types' }, ...FILE_KINDS, { id: 'link', label: 'Links' }]} />
         </FilterBar>
+      </>}>
         <Group>
           {shown.map((d) => (
             <Row key={d.id} leading={<IconTile name={ICONS[fileKind(d.name, d.mime)]} />} title={d.name}
@@ -95,16 +90,12 @@ export function WorkspaceFiles({ controls, project }: { controls: ReactNode; pro
               trailing={canEdit ? <IconButton icon="trash-outline" tone="danger" label={`Delete ${d.name}`} onPress={() => confirmDelete(d)} /> : undefined} />
           ))}
         </Group>
-        {!!recordings.length && <Group>{recordings.map(({ recording, meeting, name }) => (
-          <RecordingRow key={recording.id} recording={recording} title={name} subtitle={formatDuration(recording.duration_seconds)}
-            onPress={meeting ? () => router.push({ pathname: '/document/minutes/[id]', params: { id: meeting.id } }) : undefined} />
-        ))}</Group>}
         {!!resources.length && <Group>{resources.map((item) => <Row key={item.id} title={item.name} subtitle={item.source}
           leading={<IconTile name={item.kind === 'image' ? 'image-outline' : 'link-outline'} />}
           onPress={() => void openResource(item).catch(fail)} />)}</Group>}
         {loading && <T tone="muted">Checking documents for images and links…</T>}
         {inspect && !!index?.failures.length && <T tone="signal">Some documents could not be checked for images and links.</T>}
-        {!loading && !shown.length && !recordings.length && !resources.length && <Empty icon="document-text-outline">
+        {!loading && !shown.length && !resources.length && <Empty icon="document-text-outline">
           {filtering ? 'No files match these filters.' : 'No files yet.'}
         </Empty>}
       </Screen>

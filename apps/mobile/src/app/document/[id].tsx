@@ -7,9 +7,7 @@ import { Alert, AppState, KeyboardAvoidingView, Platform, useColorScheme, View }
 import { OptionSheet } from '../../components/Board';
 import Converter, { type Job, type JobResult } from '../../components/Converter';
 import EditorDom from '../../components/EditorDom';
-import { Transcript } from '../../components/MeetingNotes';
-import { Recorder } from '../../components/Recorder';
-import { Button, Empty, IconButton, Input, Screen, Segmented, T, useColors } from '../../components/ui';
+import { Button, Empty, IconButton, Input, Screen, T, useColors } from '../../components/ui';
 import { openDocument, pickPictures, shareFile, useDocument } from '../../lib/documents';
 import { shareWork } from '../../lib/share';
 import { useTheme } from '../../lib/theme';
@@ -40,8 +38,6 @@ function Detail({ page }: { page: Page }) {
   const [job, setJob] = useState<Job | null>(null);
   const [name, setName] = useState<string | null>(null);
   const [note, setNote] = useState('');
-  const [section, setSection] = useState<'minutes' | 'recordings'>('minutes');
-  const [recording, setRecording] = useState(false);
   const task = data.tasks.find((t) => t.id === page.task_id);
   const ticket = task && isTicket(task) ? task : undefined;
   const meeting = data.meetings.find((m) => m.id === page.meeting_id);
@@ -122,7 +118,7 @@ function Detail({ page }: { page: Page }) {
     if (choice === 'picture') return addPictures();
     if (choice === 'rename') return setName(page.title);
     if (!live.current.body) return;
-    if (choice === 'share') { await save(); return shareWork(await store.load(), store, { projects: [], meetings: [], references: false, pages: [page.id] }, false, page.title).catch(fail); }
+    if (choice === 'share') { await save(); return shareWork(await store.load(), store, { projects: [], meetings: [], pages: [page.id] }, page.title).catch(fail); }
     if (choice === 'duplicate') {
       const copy = await create({ title: `${page.title} (copy)`, kind: page.meeting_id || ticket ? 'doc' : page.kind, project_id: page.project_id }, live.current.body);
       if (copy) { router.back(); openDocument(copy.id); }
@@ -163,27 +159,20 @@ function Detail({ page }: { page: Page }) {
         )}
         {locked && <T tone="signal" size="caption">Approved minutes are locked. Reopen them in Minutes options.</T>}
         {minutesMeeting && <View style={{ gap: space.xs }}>
-          <Segmented label="Meeting minutes" value={section} onChange={setSection} options={[{ id: 'minutes', label: 'Minutes' }, { id: 'recordings', label: 'Recordings' }]} />
-          <Button label="Minutes options" kind="quiet" disabled={recording} onPress={() => {
+          <Button label="Minutes options" kind="quiet" onPress={() => {
             void save().then(() => router.replace({ pathname: '/document/minutes/[id]', params: { id: minutesMeeting.id } }));
           }} />
         </View>}
         {!!note && <T tone="accent" size="caption">{note}</T>}
         {!!error && <Button label={`${error} (tap to dismiss)`} kind="danger" onPress={dismissError} />}
       </View>
-      <View style={{ flex: 1, display: section === 'minutes' ? 'flex' : 'none' }}>
+      <View style={{ flex: 1 }}>
         {opened ? (
           <EditorDom key={opened.key} initial={opened.body} scheme={scheme} accent={accent} editable={editable} incoming={incoming} onChange={changed} showWordCount={!ticket}
             placeholder={ticket ? 'Add screenshots, then write what should change under each one.' : 'Start writing'}
             dom={{ style: { flex: 1 } }} />
         ) : <T tone="muted" style={{ padding: space.lg }}>Opening the document…</T>}
       </View>
-      {minutesMeeting && <View style={{ flex: 1, display: section === 'recordings' ? 'flex' : 'none' }}>
-        <Screen>
-          <Recorder meetingId={minutesMeeting.id} onActiveChange={setRecording} readOnly={locked} />
-          <Transcript meeting={minutesMeeting} readOnly={locked} />
-        </Screen>
-      </View>}
       {job && <View style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}><Converter job={job} onDone={done} dom={{ style: { width: 1, height: 1 } }} /></View>}
       {sheet === 'menu' && <OptionSheet title="Document" options={options} onPick={(x) => void menu(x)} onClose={() => setSheet((s) => (s === 'menu' ? null : s))} />}
       {sheet === 'formats' && <OptionSheet title="Choose a format" options={FORMATS} onClose={() => setSheet(null)}

@@ -1,27 +1,29 @@
-import { formatCitation } from './citations';
-import { BOARD_GROUPS, byPosition, formatDateTime, formatDuration, memberName, MOM_LABELS, momState, priorityLabel, statusLabel } from './domain';
+import { BOARD_GROUPS, byPosition, formatDateTime, memberName, MOM_LABELS, momState, priorityLabel, statusLabel } from './domain';
 import { htmlOf, type PageBody } from './richtext';
-import { statusColors } from './tokens';
+import { brand, palette, statusColors, type Scheme } from './tokens';
 import type { Snapshot } from './types';
 
-export interface ShareChoice { projects: string[]; meetings: string[]; references: boolean; pages?: string[] }
+export interface ShareChoice { projects: string[]; meetings: string[]; pages?: string[] }
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-const STYLE = `:root{color-scheme:light dark;--bg:#f3f5fa;--card:#fff;--ink:#14172a;--muted:#535870;--line:#d8dce8}
-@media(prefers-color-scheme:dark){:root{--bg:#10121f;--card:#1b1e30;--ink:#eef0fa;--muted:#aeb3cb;--line:#353a55}}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif}main{max-width:52rem;margin:auto;padding:2rem 1rem}
+const shareColors = (c: (typeof palette)[Scheme]) =>
+  `--bg:${c.canvas};--card:${c.surface};--ink:${c.ink};--muted:${c.muted};--line:${c.line}`;
+
+const STYLE = `:root{color-scheme:light dark;${shareColors(palette.light)}}
+@media(prefers-color-scheme:dark){:root{${shareColors(palette.dark)}}}
+@media screen{main>h1{background:${brand.charcoal};color:${brand.onCharcoal};padding:1rem 1.25rem;border-radius:16px;font-size:1.45rem;overflow-wrap:anywhere}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Instrument Sans",system-ui,sans-serif}main{max-width:52rem;margin:auto;padding:2rem 1rem}
 section{background:var(--card);border-radius:14px;padding:1.25rem;margin:1rem 0}h1{margin:0}h2{margin:0 0 .5rem;font-size:1.25rem}h3{margin:1.25rem 0 .35rem;font-size:1rem}
 p{white-space:pre-wrap;margin:.25rem 0;overflow-wrap:anywhere}.muted{color:var(--muted)}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}
 td,th{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}.tag{display:inline-block;border-radius:6px;padding:.1rem .55rem;font-weight:600;white-space:nowrap}
 img{max-width:100%}.page td,.page th{border:1px solid var(--line)}ul.checks{list-style:none;padding:0}ul.checks li{display:flex;gap:.5rem}
-audio{width:100%;margin:.35rem 0}li{margin:.35rem 0;overflow-wrap:anywhere}`;
+li{margin:.35rem 0;overflow-wrap:anywhere}`;
 
 /**
  * A read-only copy of chosen work as one web page that anyone can open in a browser, without an account.
- * Returned in parts because recordings can make the whole file very large. `audio` maps recording ids to data URLs.
  */
-export function sharePage(s: Snapshot, choice: ShareChoice, audio: Record<string, string> = {}, now = new Date(), bodies: Record<string, PageBody> = {}): string[] {
+export function sharePage(s: Snapshot, choice: ShareChoice, now = new Date(), bodies: Record<string, PageBody> = {}): string[] {
   const e = escapeHtml;
   const parts: string[] = [
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`,
@@ -56,14 +58,6 @@ export function sharePage(s: Snapshot, choice: ShareChoice, audio: Record<string
     for (const p of written) parts.push(`<div class="page">${htmlOf(bodies[p.id].doc)}</div>`);
     const actions = s.tasks.filter((t) => t.meeting_id === m.id);
     if (actions.length) parts.push(`<h3>Action items</h3><ul>${actions.map((t) => `<li>${status(t.status)} ${e(t.title)}${t.due_date ? ` (due ${e(t.due_date)})` : ''}</li>`).join('')}</ul>`);
-    const recordings = s.recordings.filter((r) => r.meeting_id === m.id && audio[r.id]?.startsWith('data:'));
-    if (recordings.length) {
-      parts.push('<h3>Recordings</h3>');
-      for (const r of recordings) {
-        parts.push(`<p>${e(formatDateTime(r.created_at))} · ${formatDuration(r.duration_seconds)}</p>`);
-        parts.push(`<audio controls preload="metadata" src="`, e(audio[r.id].slice(0, audio[r.id].indexOf(',') + 1)), audio[r.id].slice(audio[r.id].indexOf(',') + 1).replace(/[^A-Za-z0-9+/=]/g, ''), '"></audio>');
-      }
-    }
     parts.push('</section>');
   }
 
@@ -71,11 +65,6 @@ export function sharePage(s: Snapshot, choice: ShareChoice, audio: Record<string
     parts.push(`<section class="page"><p class="muted">${e(page.title)}</p>${htmlOf(bodies[page.id].doc)}</section>`);
   }
 
-  if (choice.references && s.library_references.length) {
-    parts.push('<section><h2>References</h2><ul>');
-    for (const r of [...s.library_references].sort((a, b) => a.title.localeCompare(b.title))) parts.push(`<li>${e(formatCitation(r, 'apa'))}</li>`);
-    parts.push('</ul></section>');
-  }
   parts.push('</main></body></html>');
   return parts;
 }

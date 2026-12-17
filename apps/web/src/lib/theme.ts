@@ -9,9 +9,9 @@ const EVENT = "cohivra-theme";
 function parse(raw: string): Theme {
   try {
     const saved = JSON.parse(raw || "{}") as Partial<Theme>;
-    return { mode: saved.mode === "light" || saved.mode === "dark" ? saved.mode : "system", accent: saved.accent && saved.accent in ACCENTS ? saved.accent : "green" };
+    return { mode: saved.mode === "system" || saved.mode === "dark" ? saved.mode : "light", accent: saved.accent && saved.accent in ACCENTS ? saved.accent : "green" };
   } catch {
-    return { mode: "system", accent: "green" };
+    return { mode: "light", accent: "green" };
   }
 }
 

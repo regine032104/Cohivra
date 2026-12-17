@@ -1,7 +1,7 @@
 # Cohivra
 
 A personal project management tool for projects, tasks, tickets with screenshots, written documents, meetings,
-recordings, minutes (MOM), files and references, on the web and on mobile.
+minutes, files and documents, on the web and on mobile.
 
 | Folder | Contents |
 | --- | --- |
@@ -33,7 +33,7 @@ npm run mobile
 There is no sign-in. The web app saves everything in the browser on your computer, and the phone app saves it on the
 phone. Nothing syncs between them, and there are no count, length or word limits: only free storage space.
 
-- **Backup:** Settings > Backup saves everything, recordings and files included, as one file. Restoring that file works
+- **Backup:** Settings > Backup saves everything, including files and any legacy audio, as one file. Restoring that file works
   on either app, which is also how to move work between computer and phone.
 - **Sharing:** Settings > Share my work makes a view-only web page that anyone can open without an account.
 

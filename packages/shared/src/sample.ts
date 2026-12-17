@@ -2,7 +2,7 @@ import { localDate } from './domain';
 import { agendaBody, localZone, momBody } from './meetings';
 import { pageSummary } from './pages';
 import { bullets, checklist, heading, newBody, para, paragraphs, table, text, type DocComment, type PageBody, type RichNode } from './richtext';
-import { mockRecording, mockScreenshot } from './sampleAssets';
+import { mockScreenshot } from './sampleAssets';
 import { uuid, type CohivraStore, type Draft } from './store';
 import type { Meeting, PageKind, Priority, TableName, TaskStatus, TaskType } from './types';
 
@@ -15,7 +15,7 @@ const PROJECTS = ['Harbor Mobile App', 'Campus Wellness Study'];
 
 /**
  * Fills the personal workspace with made-up work: two projects, people, sprints, tasks and tickets, meetings with agendas,
- * notes and minutes, every kind of document, files, a recording and references. Nothing here is real.
+ * notes and minutes, every kind of document, and files. Nothing here is real.
  */
 export async function addSampleData(store: CohivraStore, now = new Date()): Promise<SampleManifest> {
   if (store.mode !== 'local') throw new Error('Sample data can only be added to the personal workspace.');
@@ -251,7 +251,6 @@ export async function addSampleData(store: CohivraStore, now = new Date()): Prom
     agenda: 'Blockers\nBug review', topics: [topic('Blockers', me, 10), topic('Open bugs', priya, 20)],
     minutes: 'Two bugs were found on small phones. The sign-up work is on track.', decisions: 'The login bug is urgent and goes first.',
     has_mom: true,
-    transcript: 'Me: Let us start with blockers.\nJohn: The sign-up screens are almost ready. I need the Google keys.\nPriya: The login button is hidden by the keyboard on small phones.\nMe: That one is urgent. John, can you fix it first?\nJohn: Yes, today.',
   });
   await actionTask(harbor.id, weekly.id, 'Fix the login button on small phones', 'todo', john, 0);
   await actionTask(harbor.id, weekly.id, 'Send the Google sign-in keys to John', 'done', me, -5);
@@ -297,9 +296,6 @@ export async function addSampleData(store: CohivraStore, now = new Date()): Prom
     await page('agenda', `Agenda: ${row.title}`, agendaBody(s, row), { project: row.project_id, meeting: row.id, by: me, ago: 1 });
   }
 
-  // A recording on the weekly sync
-  const path = await store.upload('recordings', 'weekly-sync.wav', new Blob([mockRecording(3) as BlobPart], { type: 'audio/wav' }), 'audio/wav');
-  await add('recordings', { meeting_id: weekly.id, path, mime: 'audio/wav', duration_seconds: 3, size_bytes: 44 + 24000, created_by: me });
 
   // Files
   const file = async (name: string, content: string, mime: string, extra: { project: string; task?: string; meeting?: string }) => {
@@ -311,15 +307,6 @@ export async function addSampleData(store: CohivraStore, now = new Date()): Prom
   await file('beta-feedback.csv', 'Tester,Rating,Comment\nAna,5,Loved the photographs\nBen,3,Cart total was confusing\nChloe,4,Sign-up was quick\nDev,2,Login button hidden on my phone\n', 'text/csv', { project: harbor.id, meeting: review.id });
   await file('interview-questions.txt', 'Interview questions\n\n1. How many hours do you sleep on a school night?\n2. What keeps you awake?\n3. What would make your week easier?\n', 'text/plain', { project: study.id });
   await file('consent-form-draft.txt', 'Consent form (draft)\n\nI understand that taking part is voluntary and that I can stop at any time.\nMy answers will be kept private and shown only as groups.\n', 'text/plain', { project: study.id, task: consent.id });
-
-  // References
-  const reference = (project: string, title: string, authors: string[], year: number, venue: string, tags: string[], read: boolean, extra: Partial<Draft<'library_references'>> = {}) =>
-    add('library_references', { project_id: project, type: 'article', title, authors, year, venue, tags, is_read: read, abstract: '', notes: '', added_by: me, ...extra });
-  await reference(study.id, 'Sleep and stress in university students', ['Lee, Hana', 'Okafor, Sam'], 2021, 'Journal of Student Health', ['sleep', 'stress'], true, { volume: '12', issue: '2', pages: '101-118', abstract: 'A survey of 800 students shows that short sleep predicts higher stress in exam weeks.', notes: 'Good model for our survey questions.' });
-  await reference(study.id, 'Screen time before bed and sleep quality', ['Rivera, Alex'], 2019, 'Sleep Research Letters', ['sleep', 'screens'], true, { volume: '5', pages: '33-41' });
-  await reference(study.id, 'A guide to thematic analysis', ['Braun, Virginia', 'Clarke, Victoria'], 2006, 'Qualitative Research in Psychology', ['method'], false, { volume: '3', issue: '2', pages: '77-101', doi: '10.1191/1478088706qp063oa' });
-  await reference(harbor.id, 'Designing mobile onboarding', ['Nair, Priya'], 2022, 'Mobile Design Conference', ['onboarding', 'design'], false, { type: 'conference', notes: 'Short flows beat long tutorials.' });
-  await reference(harbor.id, 'Accessible mobile forms', ['W3C Working Group'], 2023, 'W3C', ['accessibility'], true, { type: 'web', url: 'https://www.w3.org/WAI/tutorials/forms/' });
 
   return made;
 }

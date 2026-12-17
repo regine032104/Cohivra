@@ -1,6 +1,6 @@
 "use client";
 import { useState, type ChangeEvent } from "react";
-import { formatBytes, formatDateTime, type DocumentFile } from "@cohivra/shared";
+import { formatBytes, formatDateTime, type CohivraStore, type DocumentFile, type Snapshot } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
 import { downloadStored } from "@/lib/download";
 import { Icon } from "./icons";
@@ -9,17 +9,26 @@ import { Glide, SectionTitle } from "./ui";
 /** The online (Supabase) storage has its own ceiling; files kept on this computer do not. */
 const CLOUD_LIMIT = 50 * 1024 * 1024;
 
-type Home = { project_id: string | null; task_id?: string; meeting_id?: string };
+type Home = { project_id: string | null; task_id?: string; meeting_id?: string; folder_id?: string };
+
+export async function saveFile(store: CohivraStore, data: Snapshot, home: Home, file: File, lastVersion = 0) {
+  if (store.mode === "cloud" && file.size > CLOUD_LIMIT) throw new Error(`${file.name} is larger than 50 MB.`);
+  const mime = file.type || "application/octet-stream";
+  const same = (d: DocumentFile) => d.name === file.name && d.project_id === home.project_id
+    && (d.task_id ?? null) === (home.task_id ?? null) && (d.meeting_id ?? null) === (home.meeting_id ?? null)
+    && (d.folder_id ?? null) === (home.folder_id ?? null);
+  const previous = data.documents.reduce((version, entry) => same(entry) ? Math.max(version, entry.version) : version, lastVersion);
+  const path = await store.upload("documents", file.name, file, mime);
+  return store.insert("documents", { name: file.name, path, mime, size_bytes: file.size, version: previous + 1, uploaded_by: data.userId, ...home });
+}
 
 export function useFileUpload(home: Home) {
-  const { data, store, insert } = useWorkspace();
+  const { data, store, refresh, dismissError } = useWorkspace();
   return async (file: File, lastVersion = 0) => {
-    if (store.mode === "cloud" && file.size > CLOUD_LIMIT) throw new Error(`${file.name} is larger than 50 MB.`);
-    const mime = file.type || "application/octet-stream";
-    const same = (d: DocumentFile) => d.project_id === home.project_id && (d.task_id ?? null) === (home.task_id ?? null) && (d.meeting_id ?? null) === (home.meeting_id ?? null);
-    const previous = Math.max(lastVersion, ...data.documents.filter((d) => d.name === file.name && same(d)).map((d) => d.version));
-    const path = await store.upload("documents", file.name, file, mime);
-    return insert("documents", { name: file.name, path, mime, size_bytes: file.size, version: previous + 1, uploaded_by: data.userId, ...home });
+    const saved = await saveFile(store, data, home, file, lastVersion);
+    dismissError();
+    await refresh();
+    return saved;
   };
 }
 
@@ -36,7 +45,6 @@ export function AddFiles({ home, label = "Add files", className = "btn-primary" 
     for (const file of files) {
       try {
         const saved = await uploadFile(file, versions.get(file.name));
-        if (!saved) break;
         versions.set(file.name, saved.version);
       } catch (x) { fail(x); break; }
     }

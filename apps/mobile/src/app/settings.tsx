@@ -22,7 +22,7 @@ export default function Settings() {
   );
 }
 
-const MODES: { id: ThemeMode; label: string }[] = [{ id: 'system', label: 'Match phone' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }];
+const MODES: { id: ThemeMode; label: string }[] = [{ id: 'system', label: 'Match device' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }];
 
 function Appearance() {
   const c = useColors();
@@ -53,15 +53,13 @@ function ShareMyWork() {
   const { data, store, fail } = useWorkspace();
   // Everything is chosen unless it was unticked, so new work is included.
   const [skipped, setSkipped] = useState<string[]>([]);
-  const [references, setReferences] = useState(false);
-  const [recordings, setRecordings] = useState(false);
   const [busy, setBusy] = useState(false);
   const chosen = (list: { id: string }[]) => list.map((x) => x.id).filter((id) => !skipped.includes(id));
-  const choice = { projects: chosen(data.projects), meetings: chosen(data.meetings), references };
+  const choice = { projects: chosen(data.projects), meetings: chosen(data.meetings) };
   const items = [...data.projects.map((p) => ({ id: p.id, label: p.name, kind: 'Project' })), ...data.meetings.map((m) => ({ id: m.id, label: m.title, kind: 'Meeting' }))];
   async function make() {
     setBusy(true);
-    await shareWork(data, store, choice, recordings).catch(fail);
+    await shareWork(data, store, choice).catch(fail);
     setBusy(false);
   }
   return (
@@ -70,10 +68,8 @@ function ShareMyWork() {
       <T tone="muted">Makes a view-only page you can send to someone. They open it in any browser without an account, and cannot change your work. It does not update by itself.</T>
       <Group>
         {items.map((x) => <CheckRow key={x.id} title={x.label} subtitle={x.kind} checked={!skipped.includes(x.id)} onChange={(on) => setSkipped(on ? skipped.filter((id) => id !== x.id) : [...skipped, x.id])} />)}
-        <CheckRow key="references" title="Include references" checked={references} onChange={setReferences} />
-        <CheckRow key="recordings" title="Include meeting recordings" subtitle="Makes a bigger file" checked={recordings} onChange={setRecordings} />
       </Group>
-      <Button label={busy ? 'Preparing…' : 'Send view-only page'} disabled={busy || (!choice.projects.length && !choice.meetings.length && !references)} onPress={() => void make()} />
+      <Button label={busy ? 'Preparing…' : 'Send view-only page'} disabled={busy || (!choice.projects.length && !choice.meetings.length)} onPress={() => void make()} />
     </>
   );
 }

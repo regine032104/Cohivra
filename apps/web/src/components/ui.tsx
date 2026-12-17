@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, ViewTransition, type InputHTMLAttributes, type PointerEvent, type ReactNode } from "react";
+import { useId, useCallback, useEffect, useRef, useState, ViewTransition, type InputHTMLAttributes, type PointerEvent, type ReactNode } from "react";
 import { initials, type Priority } from "@cohivra/shared";
 import { Icon, type IconName } from "./icons";
 
@@ -30,32 +30,41 @@ export function Glide({ id, still, steady, children }: { id: string; still?: boo
   );
 }
 
-/** Large title that hands over to a compact translucent bar once it scrolls away. */
-export function PageHeader({ title, note, back, morph, children }: { title: string; note?: string; back?: { href: string; label: string }; morph?: string; children?: ReactNode }) {
-  const ref = useRef<HTMLHeadingElement>(null);
-  const [scrolled, setScrolled] = useState(false);
+/** Keep a page's title and controls together. On short screens let only the
+ * excess scroll away, so results and keyboard focus remain reachable. */
+export function PageTools({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const heading = ref.current;
-    if (!heading) return;
-    const observer = new IntersectionObserver(([entry]) => setScrolled(!entry.isIntersecting));
-    observer.observe(heading);
-    return () => observer.disconnect();
+    const node = ref.current!;
+    const observer = new ResizeObserver(() => {
+      const height = node.offsetHeight + "px";
+      node.style.setProperty("--tools-height", height);
+      document.documentElement.style.setProperty("--tools-height", height);
+    });
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty("--tools-height");
+    };
   }, []);
-  const heading = <h1 ref={ref} className="w-fit text-[2.125rem] font-bold leading-[1.15] tracking-[-0.025em]">{title}</h1>;
+  return <div className="page-tools" ref={ref}>{children}</div>;
+}
+
+export function PageHeader({ title, note, back, morph, calendar, children }: { title: string; note?: string; back?: { href: string; label: string }; morph?: string; calendar?: ReactNode; children?: ReactNode }) {
+  const heading = <h1>{title}</h1>;
   return (
-    <header className="mb-6">
-      <div aria-hidden="true" className="navbar material" data-shown={scrolled}><span className="truncate">{title}</span></div>
+    <header className={back ? "page-heading" : "page-heading section-heading"}>
       {back && (
         <Link href={back.href} transitionTypes={["nav-back"]} className="pressable -ml-1.5 mb-1 inline-flex min-h-11 items-center gap-0.5 pr-2 text-[0.9375rem] font-medium text-accent md:min-h-8">
           <Icon name="back" />{back.label}
         </Link>
       )}
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="heading-copy min-w-0">
           {morph ? <ViewTransition name={morph} share="auto" default="none">{heading}</ViewTransition> : heading}
-          {note && <p className="mt-1 text-[0.9375rem] text-muted">{note}</p>}
+          {note && <p className="mt-1 text-sm text-muted">{note}</p>}
         </div>
-        {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+        {(children || calendar) && <div className={`heading-actions flex flex-wrap items-center gap-2 ${calendar ? "ml-auto justify-end" : ""}`}>{children}{calendar}</div>}
       </div>
     </header>
   );
@@ -98,6 +107,20 @@ export function Filter({ label, value, options, onChange }: { label: string; val
   );
 }
 
+/** Keep the common filters visible. Never hide the number of active refinements. */
+export function MoreFilters({ values, children }: { values: unknown[]; children: ReactNode }) {
+  const count = values.filter(Boolean).length;
+  const [expanded, setExpanded] = useState(count > 0);
+  const id = useId();
+  return <>
+    <button type="button" className="btn-quiet" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(!expanded)}>
+      <Icon name="settings" className="size-4" />More filters{count ? ` (${count})` : ""}
+      <Icon name={expanded ? "up" : "down"} className="size-3.5" />
+    </button>
+    <div id={id} className={expanded ? "order-last flex w-full flex-wrap items-center gap-2" : "hidden"}>{children}</div>
+  </>;
+}
+
 /** Search and filters in one row, with a single way back to everything. */
 export function FilterBar({ active, onClear, children }: { active: boolean; onClear: () => void; children: ReactNode }) {
   return (
@@ -116,7 +139,7 @@ export function CopyButton({ text, label = "Copy", className = "btn-quiet", onEr
     return () => clearTimeout(timer);
   }, [copied]);
   return (
-    <button type="button" className={className} onClick={() => navigator.clipboard.writeText(text()).then(() => setCopied(true), onError)}>
+    <button type="button" className={className} aria-live="polite" onClick={async () => { try { await navigator.clipboard.writeText(text()); setCopied(true); } catch (error) { onError(error); } }}>
       <Icon name={copied ? "done" : "copy"} className="size-4" />{copied ? "Copied" : label}
     </button>
   );
@@ -125,12 +148,12 @@ export function CopyButton({ text, label = "Copy", className = "btn-quiet", onEr
 export function Segmented<V extends string>({ label, options, value, onChange }: { label: string; options: { id: V; label: string }[]; value: V; onChange: (v: V) => void }) {
   const index = Math.max(0, options.findIndex((o) => o.id === value));
   return (
-    <div role="group" aria-label={label} className="relative grid auto-cols-fr grid-flow-col rounded-[0.7rem] bg-sunken p-0.5">
+    <div role="group" aria-label={label} className="segments relative grid auto-cols-fr grid-flow-col rounded-[0.7rem] bg-sunken p-0.5">
       <span aria-hidden="true" className="slider inset-y-0.5 left-0.5 rounded-[0.6rem] bg-raised shadow-[0_1px_4px_rgb(0_0_0/0.16)]"
         style={{ width: `calc((100% - 4px) / ${options.length})`, translate: `${index * 100}% 0` }} />
       {options.map((o) => (
         <button key={o.id} type="button" aria-pressed={o.id === value} onClick={() => onChange(o.id)}
-          className={`relative min-h-10 whitespace-nowrap px-4 text-sm transition-colors md:min-h-8 ${o.id === value ? "font-semibold text-ink" : "font-medium text-muted"}`}>
+          className={`relative min-h-11 min-w-0 whitespace-normal px-2 py-1 text-sm leading-tight transition-colors md:min-h-8 md:px-4 ${o.id === value ? "font-semibold text-ink" : "font-medium text-muted"}`}>
           {o.label}
         </button>
       ))}
@@ -149,7 +172,7 @@ export function Empty({ icon, children }: { icon?: IconName; children: ReactNode
 
 export function Avatar({ name, large }: { name: string; large?: boolean }) {
   return (
-    <span role="img" title={name} aria-label={name} className={`inline-flex shrink-0 items-center justify-center rounded-full bg-accent-soft font-semibold text-accent ${large ? "size-10 text-sm" : "size-7 text-[11px]"}`}>
+    <span role="img" title={name} aria-label={name} data-tone={name === "Me" ? 0 : ((name.charCodeAt(0) || 0) + name.length) % 4} className={`studio-avatar inline-flex shrink-0 items-center justify-center rounded-full bg-accent-soft font-semibold text-accent ${large ? "size-10 text-sm" : "size-7 text-[11px]"}`}>
       {name === "Unassigned" ? "–" : initials(name)}
     </span>
   );
@@ -162,14 +185,16 @@ const tone: Record<Priority, string> = {
   urgent: "bg-danger-soft text-danger",
 };
 export function PriorityTag({ priority }: { priority: Priority }) {
-  return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${tone[priority]}`}>{priority}</span>;
+  return <span className={`priority text-xs font-semibold capitalize ${tone[priority]}`}>{priority}</span>;
 }
 
 /**
  * A sheet that rises from the bottom on phones and pops in at the centre on wider screens.
  * `children` receives `close`, which plays the exit animation before `onClose` runs.
  */
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: (close: () => void) => ReactNode }) {
+export function Modal({ title, onClose, children, footer }: {
+  title: string; onClose: () => void; children: (close: () => void) => ReactNode; footer?: (close: () => void) => ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const drag = useRef<{ y: number; at: number } | null>(null);
   useEffect(() => {
@@ -219,7 +244,8 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
           </button>
         </div>
       </div>
-      <div className="min-h-0 overflow-y-auto overscroll-contain p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children(close)}</div>
+      <div className={`min-h-0 overflow-y-auto overscroll-contain p-5 ${footer ? "" : "pb-[max(1.25rem,env(safe-area-inset-bottom))]"}`}>{children(close)}</div>
+      {footer && <footer className="shrink-0 border-t border-line bg-surface px-5 pt-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">{footer(close)}</footer>}
     </dialog>
   );
 }

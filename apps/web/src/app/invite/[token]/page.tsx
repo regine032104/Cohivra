@@ -47,8 +47,8 @@ export default function InvitePage() {
   const problem = preview && preview.status !== "valid" ? PROBLEMS[preview.status] : null;
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-5 py-10">
-      <div className="rise space-y-6 text-center">
-        <Link href="/" className="font-serif text-4xl text-accent">Cohivra</Link>
+      <div className="rise entry-panel space-y-6 text-center">
+        <Link href="/" className="brand">Cohivra</Link>
         {!supabase ? (
           // This device is in personal mode. Logging in switches it to online mode and returns here.
           <>

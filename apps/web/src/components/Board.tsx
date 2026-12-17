@@ -60,7 +60,7 @@ export function StatusBar({ tasks }: { tasks: Task[] }) {
   );
 }
 
-/** The "add" line at the foot of a group. It opens the New task window, where the person, date and the rest can be set. */
+/** Opens the New task window from a table group. */
 export function AddRow({ label, span, onOpen }: { label: string; span: number; onOpen: () => void }) {
   return (
     <tr className="add-row">

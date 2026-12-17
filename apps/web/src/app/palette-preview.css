@@ -1,0 +1,28 @@
+/* Scoped to the two ticket comparison URLs. Default appearance and saved settings stay untouched. */
+.work-shell[data-preview] {
+  color-scheme:light;
+  --c-surface:#fff; --c-accent-ink:#fff; --c-danger:#AB3132; --c-danger-soft:#FCEBE9;
+  --c-signal:#854514; --c-signal-soft:#FFF1DF;
+}
+[data-preview="ink"] {
+  --rail:#222841; --rail-ink:#EDF1FB; --rail-muted:#B2C2DB; --rail-current:#FFFFFF; --rail-selected:#3C4778;
+  --c-ink:#1C293B; --c-muted:#526178; --c-canvas:#F3F5F9; --c-line:#DCE2EB;
+  --c-sunken:#EDF1F7; --c-accent:#394FB3; --c-accent-soft:#E8EFFE;
+  --review:#814A12; --review-bg:#FFF0D9; --done:#21616A; --done-bg:#DAF0F2;
+  --progress:#264EA0; --progress-bg:#E6EEFF;
+}
+[data-preview="paper"] {
+  --rail:#F2EDE8; --rail-ink:#433441; --rail-muted:#6F5C68; --rail-current:#60314D; --rail-selected:#E3D4DC;
+  --c-ink:#302830; --c-muted:#675D63; --c-canvas:#F8F5F2; --c-line:#E1D9D5;
+  --c-sunken:#F2EDE8; --c-accent:#734261; --c-accent-soft:#F2E6ED;
+  --review:#744083; --review-bg:#F4E9F6; --done:#305D75; --done-bg:#E1EFF6;
+  --progress:#854514; --progress-bg:#FBEEDC;
+}
+[data-preview] [data-state] { background:var(--c-sunken)!important; color:var(--c-muted)!important }
+[data-preview] [data-state=in_progress] { background:var(--progress-bg)!important; color:var(--progress)!important }
+[data-preview] [data-state=in_review] { background:var(--review-bg)!important; color:var(--review)!important }
+[data-preview] [data-state=done] { background:var(--done-bg)!important; color:var(--done)!important }
+.preview-tools { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem 1rem; margin-bottom:1.3rem; border-bottom:1px solid var(--c-line); padding-bottom:1rem; font-size:.85rem }
+.preview-tools small { flex-basis:100%; font-size:.79rem; color:var(--c-muted) }
+.preview-tools a { color:var(--c-accent); font-weight:600 }
+.preview-tools a[aria-current=true] { text-decoration:underline; text-underline-offset:4px }

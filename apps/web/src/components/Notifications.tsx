@@ -115,11 +115,11 @@ export function NotificationItem({ n, onOpen }: { n: AppNotification; onOpen?: (
           <span aria-hidden="true" className={`mt-0.5 grid size-9 shrink-0 place-items-center rounded-full ${TONES[kind.tone]}`}><Icon name={ICONS[kind.tone]} className="size-[1.125rem]" /></span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">
-              <span className={`min-w-0 truncate text-[0.9375rem] ${unread ? "font-semibold" : "font-medium"}`}>{n.title}</span>
+              <span className={`min-w-0 wrap-anywhere text-[0.9375rem] ${unread ? "font-semibold" : "font-medium"}`}>{n.title}</span>
               {unread && <span className="size-2 shrink-0 rounded-full bg-accent"><span className="sr-only">Unread</span></span>}
             </span>
             <span className="mt-0.5 line-clamp-2 block text-[0.8125rem] text-muted">{n.body}</span>
-            <span className="mt-1 block truncate text-[0.75rem] text-muted">{kind.label}{project ? ` · ${project}` : ""} · {timeAgo(n.created_at)}</span>
+            <span className="mt-1 block wrap-anywhere text-[0.75rem] text-muted">{kind.label}{project ? ` · ${project}` : ""} · {timeAgo(n.created_at)}</span>
           </span>
         </button>
         <span className="flex shrink-0 flex-col items-end gap-1">
@@ -171,10 +171,9 @@ export function NotificationList({ limit, onOpen }: { limit?: number; onOpen?: (
   );
 }
 
-/** The bell. On a computer it opens a panel; on a phone it opens the notifications screen. */
-export function NotificationBell({ className = "" }: { className?: string }) {
+/** Opens a notification preview from the desktop sidebar. */
+export function NotificationBell() {
   const { unread } = useNotifications();
-  const router = useRouter();
   const [shown, setShown] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -189,20 +188,21 @@ export function NotificationBell({ className = "" }: { className?: string }) {
 
   const label = unread ? `Notifications, ${unread} unread` : "Notifications";
   return (
-    <div ref={box} className={`relative ${className}`}>
-      <button type="button" aria-label={label} title="Notifications" aria-expanded={shown} aria-haspopup="dialog"
-        className="pressable relative grid size-11 place-items-center rounded-full text-ink hover:bg-sunken"
-        onClick={() => { if (window.matchMedia("(max-width: 767px)").matches) router.push("/notifications", { transitionTypes: ["nav-forward"] }); else setShown(!shown); }}>
+    <div ref={box} className="relative">
+      <button type="button" aria-label={label} aria-expanded={shown} aria-haspopup="dialog"
+        className="pressable flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[0.9375rem] font-medium text-ink hover:bg-sunken"
+        onClick={() => setShown(!shown)}>
         <Icon name="bell" />
-        {unread > 0 && <span aria-hidden="true" className="tabular absolute right-1 top-1 grid min-w-[1.125rem] place-items-center rounded-full bg-danger px-1 text-[0.6875rem] font-bold leading-[1.125rem] text-white">{unread > 99 ? "99+" : unread}</span>}
+        <span className="sr-only">Notifications</span>
+        {unread > 0 && <span aria-hidden="true" className="tabular grid min-w-[1.125rem] place-items-center rounded-full bg-danger px-1 text-[0.6875rem] font-bold leading-[1.125rem] text-white">{unread > 99 ? "99+" : unread}</span>}
       </button>
       {shown && (
-        <div role="dialog" aria-label="Notifications" className="material absolute right-0 top-full z-40 mt-2 w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-line p-3 shadow-xl">
+        <div role="dialog" aria-label="Notifications" className="material absolute top-full right-0 z-40 mt-2 w-[min(26rem,calc(100vw-2rem))] rounded-2xl border border-line p-3 shadow-xl">
           <div className="mb-2 flex items-center justify-between px-1">
             <h2 className="text-lg font-bold tracking-[-0.015em]">Notifications</h2>
             <Link href="/notifications" className="text-[0.9375rem] font-medium text-accent hover:underline" onClick={() => setShown(false)}>See all</Link>
           </div>
-          <div className="max-h-[min(30rem,70dvh)] overflow-y-auto overscroll-contain"><NotificationList limit={8} onOpen={() => setShown(false)} /></div>
+          <div className="max-h-[min(19rem,48dvh)] overflow-y-auto overscroll-contain"><NotificationList limit={8} onOpen={() => setShown(false)} /></div>
         </div>
       )}
     </div>

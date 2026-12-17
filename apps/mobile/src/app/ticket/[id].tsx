@@ -50,7 +50,7 @@ function Detail({ ticket }: { ticket: Task }) {
       {canEdit && !moving && data.projects.length ? (
         <Filter plain label="Project" value={ticket.project_id} onChange={(id) => void move(id)} options={data.projects.map((p) => ({ id: p.id, label: p.name }))} />
       ) : <T>{project?.name ?? 'Project unavailable'}</T>}
-      <Heading>Issue details and requested changes</Heading>
+      <Heading>Issue and requested fix</Heading>
       <Card>
         <T tone={page?.excerpt ? 'ink' : 'muted'}>{page?.excerpt || ticket.description || 'Nothing written yet.'}</T>
         {!!pictures && <T tone="muted" size="caption">{pictures} {pictures === 1 ? 'screenshot' : 'screenshots'}</T>}
@@ -60,7 +60,7 @@ function Detail({ ticket }: { ticket: Task }) {
       <Chips label="Status" value={ticket.status} onChange={(status) => set({ status })} options={STATUSES} />
       <Segmented label="Priority" value={ticket.priority} onChange={(priority) => set({ priority })} options={PRIORITIES.map((p) => ({ id: p, label: priorityLabel(p) }))} />
       {data.members.length > 1 && <Chips label="Assigned to" value={ticket.assignee_id ?? ''} onChange={(a) => set({ assignee_id: a || null })}
-        options={[{ id: '', label: 'Nobody yet' }, ...data.members.map((m) => ({ id: m.user_id, label: m.full_name }))]} />}
+        options={[{ id: '', label: 'Unassigned' }, ...data.members.map((m) => ({ id: m.user_id, label: m.full_name }))]} />}
       <T tone="muted">Created on {formatDate(ticket.created_at)}</T>
       <Input label="Due date (YYYY-MM-DD)" value={due} editable={canEdit} keyboardType="numbers-and-punctuation" onChangeText={setDue} onEndEditing={() => { if (!due) set({ due_date: null }); else if (toDate(due)) set({ due_date: due }); }} />
       {!!due && !toDate(due) && <T tone="danger" size="caption">Enter a date like 2026-12-31.</T>}

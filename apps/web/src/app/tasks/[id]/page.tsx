@@ -2,13 +2,13 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { doesTask, formatWhen, isTicket, localDate, memberName, priorityLabel, statusLabel, submissionResult, type Task } from "@cohivra/shared";
+import { doesTask, formatWhen, isTicket, localDate, memberName, priorityLabel, statusColors, statusLabel, submissionResult, type Task } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
 import { Comments } from "@/components/Comments";
 import { Icon } from "@/components/icons";
 import { nextStep } from "@/components/PhoneTasks";
 import { TaskPanel } from "@/components/TaskPanel";
-import { Empty, PageHeader, PageTransition } from "@/components/ui";
+import { Empty, PageHeader, PageTools, PageTransition } from "@/components/ui";
 import { useOpenWork } from "@/components/useOpenWork";
 import { dueLabel } from "@/lib/dates";
 
@@ -31,9 +31,11 @@ export default function TaskPage() {
 function Detail({ task }: { task: Task }) {
   const { data, update, canEdit } = useWorkspace();
   const openWork = useOpenWork();
+  const hasDoc = data.pages.some(p => p.task_id === task.id);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const project = data.projects.find((p) => p.id === task.project_id);
+  const meeting = data.meetings.find(m => m.id === task.meeting_id);
   const step = nextStep(task);
   const can = canEdit && doesTask(task, data.userId);
   const result = submissionResult(task, data.workspace.time_zone);
@@ -47,27 +49,47 @@ function Detail({ task }: { task: Task }) {
   }
   return (
     <>
-      <PageHeader title={task.title} note={[project?.name, statusLabel(task.status)].filter(Boolean).join(" · ")} back={{ href: "/tasks", label: "Tasks" }} />
-      <div className="mx-auto max-w-2xl space-y-6">
-        {result && (
-          <p role="status" className={`rounded-2xl px-4 py-3 text-sm ${result.late ? "bg-danger-soft text-danger" : "bg-signal-soft text-signal"}`}>
-            <span className="block font-semibold">{result.title}</span>{result.detail}
-          </p>
-        )}
-        <dl className="group-list divide-y divide-line">
-          <Fact label="Status">{statusLabel(task.status)}</Fact>
-          <Fact label="Priority">{priorityLabel(task.priority)}</Fact>
-          <Fact label="Due">{task.due_date ? <>{task.due_date}{due && <span className={due.tone}> · {due.text}</span>}</> : "No due date"}</Fact>
-          {task.start_at && <Fact label="Starts">{formatWhen(Date.parse(task.start_at), zone ?? undefined)}</Fact>}
-          <Fact label="Assigned to">{task.assignee_id ? memberName(data, task.assignee_id) : "Nobody yet"}</Fact>
-        </dl>
-        {task.description && <p className="whitespace-pre-wrap text-[0.9375rem]">{task.description}</p>}
-        <div className="flex flex-wrap gap-2">
-          {can && step && <button type="button" className="btn-primary min-h-12 flex-1" disabled={busy} onClick={() => void advance()}>{step.label}</button>}
-          <button type="button" className="btn-quiet min-h-12 flex-1" onClick={() => void openWork(task).then((opened) => { if (!opened) setEditing(true); })}><Icon name="documents" className="size-4" />Documentation</button>
-          <button type="button" className="btn-quiet min-h-12 flex-1" onClick={() => setEditing(true)}><Icon name="settings" className="size-4" />{canEdit ? "Edit details" : "Details"}</button>
+      <PageTools>
+        <PageHeader title={task.title} note={[project?.name, project && project.key+"-"+task.number].filter(Boolean).join(" · ")}
+          back={{ href: "/projects?project="+task.project_id, label: "Tasks" }}>
+          {can && step && <button type="button" className="btn-primary" disabled={busy} onClick={() => void advance()}>{step.label} →</button>}
+        </PageHeader>
+      </PageTools>
+      {result && <p role="status" className={`mb-4 rounded-xl px-4 py-3 text-sm ${result.late ? "bg-danger-soft text-danger" : "bg-signal-soft text-signal"}`}>
+        <span className="block font-semibold">{result.title}</span>{result.detail}
+      </p>}
+      <div className="studio-columns">
+        <div className="grid min-w-0 gap-5">
+          <section className="panel">
+            <div className="panel-heading"><h2>Requirements</h2></div>
+            <p className="mb-5 whitespace-pre-wrap text-[.9375rem] text-muted">{task.description || "No description yet."}</p>
+            {(hasDoc || can) && <button type="button" className="btn-quiet" onClick={() => void openWork(task)}>
+              <Icon name="documents" className="size-4" />{hasDoc ? "Open documentation" : "Create documentation"}
+            </button>}
+          </section>
+
         </div>
-        <Comments taskId={task.id} />
+        <div className="grid min-w-0 gap-5 min-[929px]:col-start-2 min-[929px]:row-span-2 min-[929px]:row-start-1">
+          <section className="panel">
+            <div className="panel-heading"><h2>Task details</h2>
+              <button type="button" className="text-sm font-bold" onClick={() => setEditing(true)}>{canEdit ? "Edit" : "View"}</button>
+            </div>
+            <dl className="group-list divide-y divide-line">
+              <Fact label="Status"><span className="tag" style={{color:statusColors[task.status].ink, background:statusColors[task.status].bg}}>{statusLabel(task.status)}</span></Fact>
+              <Fact label="Assigned to">{task.assignee_id ? memberName(data, task.assignee_id) : "Unassigned"}</Fact>
+              {task.start_at && <Fact label="Starts">{formatWhen(Date.parse(task.start_at), zone ?? undefined)}</Fact>}
+              <Fact label="Due date">{task.due_date ? <>{task.due_date}{due && <span className={due.tone}> · {due.text}</span>}</> : "No due date"}</Fact>
+              <Fact label="Priority">{priorityLabel(task.priority)}</Fact>
+            </dl>
+          </section>
+          <section className="panel">
+            <div className="panel-heading"><h2>Linked work</h2></div>
+            {project && <Link className="studio-row" href={"/projects?view=overview&project="+project.id}><Icon name="folder"/>{project.name} →</Link>}
+            {meeting && <Link className="studio-row" href={"/meetings/"+meeting.id}><Icon name="meetings"/>{meeting.title} →</Link>}
+            <Link className="studio-row" href={"/tickets?project="+task.project_id}><Icon name="tickets"/>Project QA tickets →</Link>
+          </section>
+        </div>
+        <div className="panel min-[929px]:col-start-1 min-[929px]:row-start-2"><Comments taskId={task.id} /></div>
       </div>
       {editing && <TaskPanel taskId={task.id} onClose={() => setEditing(false)} />}
     </>

@@ -1,23 +1,17 @@
 # Design system
 
-Source of truth for color, spacing, radius and type size: `packages/shared/src/tokens.ts`. The web turns it into CSS
-variables; mobile reads it directly. Web motion timings live in `apps/web/src/app/globals.css`, mobile motion in
-`apps/mobile/src/components/ui.tsx`.
+See the [Cohivra usability review](UI-AUDIT.md) for the page-by-page decisions, accessibility checks, palette previews and workflow test results.
+
+The web and native apps use [shared tokens](../packages/shared/src/tokens.ts) for color, type size, and radius. The web generates CSS variables and mobile reads the same values directly. Use [studio.css](../apps/web/src/app/studio.css) and [mobile controls](../apps/mobile/src/components/ui.tsx) for shared components.
 
 ## Look
 
-monday.com-style work lists inside an iOS-style shell. Amber marks attention, red marks overdue or destructive.
-
-- **Type:** San Francisco on Apple devices. Elsewhere the web uses Instrument Sans and mobile uses the system font.
-- **Surfaces:** inset rounded lists and cards on a cool white canvas (light) or a deep navy canvas (dark).
-- **Themes:** match the device, light or dark, plus an accent color: green (default), blue, purple, pink, orange or
-  graphite. The choice is kept on the device.
-- **Navigation:** each destination appears once. Web has Home, Projects, Tickets, Meetings, Documents, References and
-  Settings in a side rail (bottom bar on phones, with Settings on Home). Mobile has native tabs for Home, Projects,
-  Meetings, Documents and References; Tickets sit beside Tasks inside Projects, and Documents switches between Written
-  and Files.
-- **Icons:** one per destination, matching what it holds: house, board or folder, ticket, calendar, document, book,
-  sliders or gear.
+- **Headers** use charcoal (#1C1E1D) with white titles. Leave room for the primary action. Confine the orange and green artwork to the header corner. Keep editor controls clear of decoration.
+- **Typography** uses Instrument Sans with a 15 px body and 13 px secondary labels. Allow labels to wrap on narrow screens. Preserve fonts chosen by document authors.
+- **Color** uses Emerald (#006342) for the default primary action and active navigation. Use soft fills with text labels for status and priority. Reserve red for errors, overdue work and destructive actions.
+- **Surfaces** group related rows on white over a warm gray canvas (#F3F4F2). Dark mode uses charcoal surfaces. Respect device mode and saved accent overrides.
+- **Navigation** groups desktop destinations under Work, Workspace and Manage. Phone browsers use Home, Tasks, Meetings, Alerts and More. The native tabs are Home, Projects and Meetings. QA tickets sit beside tasks in Projects.
+- **Icons** use the same mark on the welcome screen, in navigation and on the app icon. Use platform icons for native controls.
 - **Writing:** one editor everywhere (`packages/editor`). Documents are white pages on the app canvas; saving is
   automatic and earlier versions are kept.
 - **Controls:** segmented controls for a few exclusive choices, filter pills or dropdowns for longer lists, sheets for
@@ -31,16 +25,13 @@ monday.com-style work lists inside an iOS-style shell. Amber marks attention, re
 - **Cells:** status, priority and minutes state are solid colored blocks that always carry a text label. Where a value
   can change, the block is the control. Colors live in `statusColors`, `priorityColors`, `momColors` and
   `groupColors` in the shared tokens.
-- **Filters:** every list can be searched and narrowed, with one control to clear all filters. Home's counts open
-  Projects already filtered.
+- **Filters:** every list can be searched and narrowed, with one control to clear all filters. Use the same record when switching between table and board views.
 
 ## Meetings and minutes
 
-Each meeting has Details, Agenda, Notes, Recordings and MOM (minutes of meeting). Agenda, notes and minutes are full
-documents. Minutes start with standard sections filled only from what was recorded; every section can be edited, moved
-or removed. Their state is Not written, Draft or Done (approved, or the meeting marked as done). Approving locks them.
-"I attended" lists past meetings that name you. Recordings are not transcribed by the app, and recording asks for a
-consent tick first.
+Open minutes directly from the meeting list. Drafts start with the agenda, notes, decisions and linked tasks.
+Each action item includes its owner and due date where available. Approval locks the document.
+The meeting itself keeps its details, agenda and notes. “I attended” shows past meetings that name you.
 
 ## Motion
 
@@ -52,9 +43,8 @@ Motion shows what changed and where you went. It does not decorate.
 | Changing tabs | Short crossfade with a slight lift | Native |
 | Opening a meeting | Push and pop; the title travels from list to page | Native push and pop |
 | Sheets | Rise and dismiss; drag the header down on phones | Native modal |
-| Selection | The highlight slides between choices | Native segmented control and tabs |
+| Selection | The highlight slides between choices | Wrapping segments and native tabs |
 | Press | Slight scale down | Spring scale on buttons, with haptics |
-| Recording | Pulsing indicator | The record disc folds into a stop square and breathes |
 
 Web movement uses a decelerating curve. A slight overshoot is reserved for small moving parts such as the selection
 highlight and switch thumbs. With Reduce Motion on, the web drops the movement; mobile relies on the system setting,

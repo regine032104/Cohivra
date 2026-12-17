@@ -1,11 +1,10 @@
 import { agendaBody, notesBody, projectKey, type Meeting, type PageBody, type PageKind } from '@cohivra/shared';
 import { useWorkspace } from '@cohivra/shared/react';
-import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { useDocument } from '../lib/documents';
 import { AddLine } from './Board';
 import { TaskRow } from './TaskRow';
-import { Button, Card, CheckRow, Group, Heading, Input, T } from './ui';
+import { Button, Card, CheckRow, Group, Heading, T } from './ui';
 
 /** A meeting's agenda or notes: a preview, and a button that opens the full editor. */
 function MeetingPage({ meeting, kind, heading, label, empty, seed }: { meeting: Meeting; kind: PageKind; heading: string; label: string; empty: string; seed: () => PageBody }) {
@@ -47,20 +46,6 @@ export function Notes({ meeting }: { meeting: Meeting }) {
       </Group>
       {!items.length && <T tone="muted">{all.length ? 'Everything is done.' : 'No action items yet.'}</T>}
       <T tone="muted" size="caption">Tap an action item to set who does it and by when, or to turn it into a ticket.</T>
-    </>
-  );
-}
-
-export function Transcript({ meeting, readOnly }: { meeting: Meeting; readOnly?: boolean }) {
-  const { update, fail, canEdit } = useWorkspace();
-  const [text, setText] = useState(meeting.transcript ?? '');
-  const [copied, setCopied] = useState(false);
-  const dirty = text !== (meeting.transcript ?? '');
-  return (
-    <>
-      <Input label="Transcript notes" multiline value={text} editable={canEdit && !readOnly} placeholder="Paste or type a transcript here." onChangeText={(next) => { setText(next); setCopied(false); }} />
-      {canEdit && !readOnly && <Button label={dirty ? 'Save transcript' : 'Saved'} disabled={!dirty} onPress={() => void update('meetings', meeting.id, { transcript: text })} />}
-      {!!text.trim() && <Button label={copied ? 'Copied' : 'Copy transcript'} kind="quiet" onPress={() => void Clipboard.setStringAsync(text).then(() => setCopied(true), fail)} />}
     </>
   );
 }

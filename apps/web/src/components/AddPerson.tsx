@@ -7,7 +7,9 @@ import { Icon } from "./icons";
  * Names the people who attend meetings or do tasks. It is only a name; nobody is invited.
  * Several names can go in at once, separated by commas, and each one can then be picked wherever people are chosen.
  */
-export function AddPerson({ onAdded, onAddedMany, label = "Add people by name" }: { onAdded?: (userId: string) => void; onAddedMany?: (userIds: string[]) => void; label?: string }) {
+export function AddPerson({ onAdded, onAddedMany, label = "Add people by name", compact }: {
+  onAdded?: (userId: string) => void; onAddedMany?: (userIds: string[]) => void; label?: string; compact?: boolean;
+}) {
   const { data, store, addMember } = useWorkspace();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,10 +38,17 @@ export function AddPerson({ onAdded, onAddedMany, label = "Add people by name" }
     else ids.forEach((id) => onAdded?.(id));
   }
   // Not a form of its own, so it can sit inside the meeting and task forms.
-  return (
+  const input = (
     <div className="flex gap-2">
-      <input className="field max-w-72" aria-label={label} placeholder={`${label} (commas for several)`} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void add(); } }} />
+      <input className="field min-w-0 max-w-72" aria-label={label} placeholder={compact ? "Alex, Priya" : `${label} (commas for several)`} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void add(); } }} />
       <button type="button" className="btn-quiet" disabled={!names.length || busy} onClick={() => void add()}><Icon name="plus" className="size-4" />{names.length > 1 ? `Add ${names.length}` : "Add"}</button>
     </div>
   );
+  return compact ? (
+    <details className="space-y-2">
+      <summary className="w-fit cursor-pointer py-1 text-sm font-medium text-accent hover:underline">Add people by name</summary>
+      {input}
+      <p className="text-xs text-muted">Separate names with commas.</p>
+    </details>
+  ) : input;
 }

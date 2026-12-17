@@ -3,10 +3,14 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   transpilePackages: ["@cohivra/shared", "@cohivra/editor"],
   poweredByHeader: false,
+  devIndicators: false,
   // A second copy of the app can run beside the first when it is given its own folder, for example NEXT_DIST_DIR=.next-online.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   turbopack: {
     rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
+  },
+  async redirects() {
+    return [{ source: "/library", destination: "/", permanent: false }];
   },
   async headers() {
     return [{

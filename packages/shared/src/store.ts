@@ -1,5 +1,5 @@
 import type { NotificationSource } from './notifications';
-import type { Bucket, Invite, Role, Snapshot, TableName, Tables } from './types';
+import type { Bucket, Invite, InviteDetails, Role, Snapshot, TableName, Tables } from './types';
 
 export type Draft<K extends TableName> = Partial<Tables[K]>;
 
@@ -22,7 +22,7 @@ export interface CohivraStore {
   invites?(): Promise<Invite[]>;
   cancelInvite?(email: string): Promise<void>;
   /** Online only: makes an invitation link for one Gmail address. It works until it expires or is cancelled. */
-  invite?(email: string, role: Role): Promise<{ token: string }>;
+  invite?(email: string, role: Role, details?: InviteDetails): Promise<{ token: string }>;
   /** Notifications for the signed-in person: read from the server online, worked out on this device otherwise. */
   readonly notifications: NotificationSource;
   /** Calls back when someone else changes data. Returns an unsubscribe function. */

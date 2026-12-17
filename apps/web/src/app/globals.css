@@ -15,9 +15,7 @@
   --color-signal-soft: var(--c-signal-soft);
   --color-danger: var(--c-danger);
   --color-danger-soft: var(--c-danger-soft);
-  /* San Francisco on Apple devices; Instrument Sans everywhere else. */
-  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-body), system-ui, sans-serif;
-  --font-serif: var(--font-display), ui-serif, Georgia, serif;
+  --font-sans: var(--font-body), system-ui, sans-serif;
 }
 
 :root {
@@ -220,35 +218,9 @@ input[type="checkbox"].check:active:not(:disabled) { scale: 0.86; }
 
 /* ---------- Bars ---------- */
 
-/* Translucent material, used only for bars that content scrolls beneath. */
-@utility material {
-  background: color-mix(in srgb, var(--c-surface) 74%, transparent);
-  -webkit-backdrop-filter: saturate(180%) blur(22px);
-  backdrop-filter: saturate(180%) blur(22px);
-  @media (prefers-reduced-transparency: reduce) { background: var(--c-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
+@utility material { background: var(--c-surface); }
 
-.navbar {
-  position: fixed;
-  top: 0;
-  right: 0;
-  left: 0;
-  z-index: 20;
-  display: flex;
-  height: 2.9rem;
-  align-items: center;
-  justify-content: center;
-  border-bottom: 1px solid var(--c-line);
-  padding: 0 1rem;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  opacity: 0;
-  translate: 0 -100%;
-  pointer-events: none;
-  transition: opacity var(--t-state) var(--ease-glide), translate var(--t-move) var(--ease-glide);
-}
-.navbar[data-shown="true"] { opacity: 1; translate: 0 0; }
-@media (min-width: 48rem) { .navbar { left: var(--nav-width); } }
+
 
 /* Selection highlight that slides between navigation items and segments. */
 .slider { position: absolute; transition: translate var(--t-move) var(--ease-snap), opacity var(--t-state) var(--ease-glide); }

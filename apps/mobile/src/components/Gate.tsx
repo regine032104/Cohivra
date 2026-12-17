@@ -6,6 +6,7 @@ import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { createPhoneStore } from '../lib/local';
 import { supabase } from '../lib/supabase';
+import { BrandPanel } from './BrandPanel';
 import { Button, ENTER, EXIT, Input, T, useColors } from './ui';
 
 export function Gate({ children }: { children: ReactNode }) {
@@ -104,8 +105,7 @@ function SignIn() {
   }
   return (
     <Centered>
-      <T serif size="display" tone="accent" style={{ fontSize: 44, textAlign: 'center' }}>Cohivra</T>
-      <T tone="muted" size="lead" style={{ textAlign: 'center' }}>{creating ? 'Create your account' : 'Sign in to your workspace'}</T>
+      <BrandPanel title="Cohivra" note={creating ? 'Create your account' : 'Log in to your workspace'} />
       {creating && (
         <Animated.View entering={ENTER} exiting={EXIT}>
           <Input label="Full name" value={name} onChangeText={setName} autoComplete="name" />
@@ -114,7 +114,7 @@ function SignIn() {
       <Input label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
       <Input label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
       {!!message && <T tone="signal">{message}</T>}
-      <Button label={creating ? 'Create account' : 'Sign in'} disabled={busy || !email || password.length < 8 || (creating && !name.trim())} onPress={() => void submit()} />
+      <Button label={creating ? 'Create account' : 'Log in'} disabled={busy || !email || password.length < 8 || (creating && !name.trim())} onPress={() => void submit()} />
       <Button label={creating ? 'I already have an account' : 'Create an account'} kind="quiet" onPress={() => { setCreating(!creating); setMessage(''); }} />
     </Centered>
   );

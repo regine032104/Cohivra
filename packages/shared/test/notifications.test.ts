@@ -18,7 +18,7 @@ function blank(): Snapshot {
   return {
     workspace: { id: 'local', name: 'Mine', created_at: '2026-12-01T00:00:00Z', time_zone: MANILA }, userId: 'me',
     members: [{ id: 'm', workspace_id: 'local', user_id: 'me', role: 'owner', full_name: 'Me', email: '' }],
-    projects: [], sprints: [], tasks: [], comments: [], meetings: [], recordings: [], documents: [], library_references: [], pages: [],
+    projects: [], sprints: [], tasks: [], comments: [], meetings: [], recordings: [], documents: [], library_references: [], pages: [], document_folders: [],
   };
 }
 async function setup(store: CohivraStore) {

@@ -48,7 +48,7 @@ export function TaskPanel({ taskId, onClose }: { taskId: string; onClose: () => 
             <Field label="Priority"><select className="field" value={value.priority} onChange={(e) => set({ priority: e.target.value as Task["priority"] })}>{PRIORITIES.map((p) => <option key={p} value={p}>{priorityLabel(p)}</option>)}</select></Field>
             <Field label="Due date"><input className="field" type="date" value={value.due_date ?? ""} onChange={(e) => set({ due_date: e.target.value || null })} /></Field>
             <Field label="Starts (optional)"><input className="field" type="datetime-local" value={toLocalInput(value.start_at)} onChange={(e) => set({ start_at: fromLocalInput(e.target.value) })} /></Field>
-            {showPeople && <Field label="Assigned to"><select className="field" value={value.assignee_id ?? ""} onChange={(e) => set({ assignee_id: e.target.value || null })}><option value="">Nobody yet</option>{data.members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name}</option>)}</select></Field>}
+            {showPeople && <Field label="Assigned to"><select className="field" value={value.assignee_id ?? ""} onChange={(e) => set({ assignee_id: e.target.value || null })}><option value="">Unassigned</option>{data.members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name}</option>)}</select></Field>}
           </div>
           {canEdit && (
             <div className="flex justify-between">

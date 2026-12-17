@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Icon } from "./icons";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { syncGoogleIdentity } from "@cohivra/shared";
 import { chooseMode, cloudAvailable, onlineByFlag, supabase } from "@/lib/supabase";
@@ -151,10 +151,10 @@ export function GoogleButton({ next, label = "Continue with Google" }: { next?: 
 export function LoginScreen({ next }: { next?: string }) {
   const { online, available, notice, clearNotice, goPersonal } = useAuth();
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-5 py-10">
-      <div className="rise space-y-6">
+    <div className="mx-auto grid min-h-dvh max-w-7xl items-center gap-10 px-6 py-10">
+      <div className="rise entry-panel mx-auto w-full max-w-sm space-y-6">
         <div className="text-center">
-          <Link href="/" className="font-serif text-4xl text-accent">Cohivra</Link>
+          <Link href="/welcome" className="brand">Cohivra</Link>
           <h1 className="mt-4 text-2xl font-bold tracking-[-0.02em]">Log in</h1>
           <p className="mt-1 text-[0.9375rem] text-muted">Use your Gmail account. If you are new, this also creates your account.</p>
         </div>
@@ -168,7 +168,7 @@ export function LoginScreen({ next }: { next?: string }) {
         )}
         {PASSWORD_LOGIN && online && <PasswordForm />}
         <p className="text-center text-[0.8125rem] text-muted">Only verified @gmail.com accounts can sign in. Cohivra never sees your Google password.</p>
-        {!online && <p className="text-center text-sm text-muted">Without logging in, Cohivra keeps your work on this computer only.</p>}
+        {!online && <Link href="/" className="btn-quiet w-full">Continue on this computer</Link>}
         {online && !onlineByFlag && (
           <button type="button" className="pressable min-h-11 w-full text-sm font-semibold text-accent" onClick={goPersonal}>Use Cohivra without an account</button>
         )}
@@ -197,20 +197,24 @@ function PasswordForm() {
 
 /** What a signed-out visitor sees first: what Cohivra is, and a visible way in. */
 export function Welcome() {
-  const router = useRouter();
-  const { notice } = useAuth();
-  return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-5 py-5 md:px-8">
-      <header className="flex items-center justify-between">
-        <span className="font-serif text-[1.75rem] text-accent">Cohivra</span>
-        <button type="button" className="btn-primary" onClick={() => router.push("/login")}>Log in</button>
-      </header>
-      <main className="my-auto py-16">
-        <h1 className="max-w-xl text-[2.25rem] font-bold leading-[1.1] tracking-[-0.03em] md:text-5xl">Your projects, tasks and meetings, kept together.</h1>
-        <p className="mt-4 max-w-lg text-lg text-muted">Plan work on a computer. Check what is due, update a task and join a meeting from your phone. Reminders find you before a deadline does.</p>
-        {notice && <p role="alert" className="mt-6 max-w-lg rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">{notice}</p>}
-        <div className="mt-8 max-w-xs"><GoogleButton next="/" /></div>
-      </main>
-    </div>
-  );
+  const { online, account, notice } = useAuth();
+  const start = online && !account ? "/login" : "/";
+  return <div className="welcome mx-auto flex min-h-dvh max-w-[1450px] flex-col justify-between px-[5vw] py-6">
+    <header className="flex items-center justify-between gap-4 border-b border-line pb-5">
+      <Link className="brand" href="/">Cohivra</Link>
+      {!account && <Link href="/login" className="text-link">Log in</Link>}
+    </header>
+    <main className="my-auto grid items-center gap-12 py-12 lg:grid-cols-[1.15fr_1fr]">
+      <div>
+        <h1 className="max-w-xl text-[clamp(2rem,4.5vw,3.7rem)] font-semibold leading-[1.08] tracking-[-.04em]">From meeting notes to finished work.</h1>
+        <p className="my-6 max-w-md text-lg text-muted">Keep decisions, assignments and QA feedback together for each project.</p>
+        {notice && <p role="alert" className="mb-4 text-danger">{notice}</p>}
+        <Link className="btn-primary" href={start}>{start === "/" ? "Open workspace" : "Get started"} →</Link>
+      </div>
+      <nav aria-label="Explore Cohivra" className="divide-y divide-line border-y border-line">
+        {([["meetings","Meeting minutes","Turn decisions into assigned tasks.","/meetings"],["projects","Task board","Track owners and deadlines across projects.","/projects?project=all&view=kanban"],["tickets","QA tickets","Mark up a screenshot beside the requested fix.","/tickets"]] as const).map(([icon,title,note,href]) =>
+          <Link href={href} className="flex items-center gap-4 py-5 hover:text-accent" key={title}><Icon name={icon}/><span className="flex-1"><b>{title}</b><span className="mt-1 block text-sm text-muted">{note}</span></span>→</Link>)}
+      </nav>
+    </main>
+  </div>;
 }

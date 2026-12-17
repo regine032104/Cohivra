@@ -62,8 +62,6 @@ export function meetingGroups(meetings: Meeting[], now = new Date()): MeetingGro
   ];
 }
 
-export const myRecordings = (s: Pick<Snapshot, 'recordings' | 'userId'>) =>
-  s.recordings.filter((r) => r.created_by === s.userId).sort((a, b) => b.created_at.localeCompare(a.created_at));
 
 export const byPosition = (a: Task, b: Task) => a.position - b.position || a.number - b.number;
 
@@ -187,20 +185,12 @@ export function formatDuration(seconds: number) {
   return h ? `${h}:${two(m)}:${two(total % 60)}` : `${m}:${two(total % 60)}`;
 }
 
-/** A readable name for a downloaded recording, such as "weekly-sync-2026-12-05-1430.m4a". */
-export function recordingFileName(title: string, createdAt: string, mime: string) {
-  const d = new Date(createdAt);
-  const slug = title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '') || 'recording';
-  const type = /mp4|m4a|aac/.test(mime) ? 'm4a' : /mpeg|mp3/.test(mime) ? 'mp3' : /wav/.test(mime) ? 'wav' : /ogg/.test(mime) ? 'ogg' : 'webm';
-  return `${slug}-${localDate(d)}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}.${type}`;
-}
 
 /** Plain-text minutes of meeting (MOM), ready to share or archive. */
 export function minutesOfMeeting(s: Snapshot, meetingId: string): string {
   const m = s.meetings.find((x) => x.id === meetingId);
   if (!m) return '';
   const actions = s.tasks.filter((t) => t.meeting_id === meetingId);
-  const recordings = s.recordings.filter((r) => r.meeting_id === meetingId);
   return [
     `MINUTES OF MEETING: ${m.title}`,
     `Date: ${formatDateTime(m.starts_at)} (${m.duration_minutes} min)`,
@@ -212,10 +202,6 @@ export function minutesOfMeeting(s: Snapshot, meetingId: string): string {
     '', 'ACTION ITEMS',
     ...(actions.length
       ? actions.map((t) => `- ${t.title} (${memberName(s, t.assignee_id)}${t.due_date ? `, due ${t.due_date}` : ''}) [${statusLabel(t.status)}]`)
-      : ['None']),
-    '', 'RECORDINGS',
-    ...(recordings.length
-      ? recordings.map((r) => `- ${formatDateTime(r.created_at)}, ${formatDuration(r.duration_seconds)}, recorded by ${memberName(s, r.created_by)}`)
       : ['None']),
   ].join('\n');
 }

@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { groupColors, radius, space, statusColors, STATUSES, type GroupColor, type Task } from '@cohivra/shared';
+import { groupColors, radius, space, type, statusColors, STATUSES, type GroupColor, type Task } from '@cohivra/shared';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { font } from '../lib/fonts';
 import { Group, selectionHaptic, T, useColors } from './ui';
 
 export interface LabelColors { bg: string; ink: string }
@@ -14,7 +15,7 @@ export function Pill({ label, colors, onPress, accessibilityLabel }: { label: st
   const body = <Text numberOfLines={1} style={[styles.pillText, { color: colors.ink }]}>{label}</Text>;
   if (!onPress) return <View style={[styles.pill, { backgroundColor: colors.bg }]}>{body}</View>;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} hitSlop={6} onPress={() => { selectionHaptic(); onPress(); }}
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} hitSlop={3} onPress={() => { selectionHaptic(); onPress(); }}
       style={({ pressed }) => [styles.pill, { backgroundColor: colors.bg, opacity: pressed ? 0.6 : 1 }]}>
       {body}
     </Pressable>
@@ -50,12 +51,13 @@ export function OptionSheet<V extends string>({ title, options, selected, onPick
 /** A collapsible, color-coded board group. */
 export function BoardSection({ title, color, count, closed, children, footer }: { title: string; color: GroupColor; count: string; closed?: boolean; children: ReactNode; footer?: ReactNode }) {
   const [open, setOpen] = useState(!closed);
+  const c = useColors();
   const tint = groupColors[color];
   return (
     <View style={{ gap: space.sm }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => { selectionHaptic(); setOpen(!open); }} style={styles.heading}>
         <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={18} color={tint} />
-        <Text style={[styles.title, { color: tint }]}>{title}</Text>
+        <Text style={[styles.title, { color: c.ink }]}>{title}</Text>
         <T tone="muted" size="caption">{count}</T>
       </Pressable>
       {open && <Group edge={tint}>{children}</Group>}
@@ -98,15 +100,15 @@ export function AddLine({ label, onAdd }: { label: string; onAdd: (title: string
 }
 
 const styles = StyleSheet.create({
-  pill: { minWidth: 92, maxWidth: 120, minHeight: 30, borderRadius: radius.sm, paddingHorizontal: space.sm, alignItems: 'center', justifyContent: 'center' },
-  pillText: { fontSize: 12, fontWeight: '700' },
+  pill: { minWidth: 92, maxWidth: 120, minHeight: 34, borderRadius: radius.sm, paddingHorizontal: space.sm, alignItems: 'center', justifyContent: 'center' },
+  pillText: { fontSize: type.caption, fontFamily: font.semibold },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: space.sm, padding: space.lg, borderTopLeftRadius: 24, borderTopRightRadius: 24 },
   option: { minHeight: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.md },
-  optionText: { fontSize: 16, fontWeight: '700' },
+  optionText: { fontSize: type.body, fontFamily: font.semibold },
   heading: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, marginTop: space.sm },
-  title: { fontSize: 18, fontWeight: '700' },
+  title: { fontSize: type.title, fontFamily: font.bold },
   bar: { flexDirection: 'row', height: 8, borderRadius: radius.pill, overflow: 'hidden', marginHorizontal: space.sm },
   addLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingHorizontal: space.md },
-  addInput: { flex: 1, fontSize: 16, paddingVertical: space.sm },
+  addInput: { flex: 1, fontSize: type.lead, fontFamily: font.regular, paddingVertical: space.sm },
 });

@@ -1,17 +1,15 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  actionItems, actionRows, agendaBody, attendanceRows, bodyText, formatDateTime, heading, LIVE_TRANSCRIPT_HEADING, loadBody, memberName, MOM_LABELS, momBody, momColors, momPrompt, momState,
-  newBody, notesBody, para, projectKey, savePage, syncActions, toCsv, type Meeting, type Page, type PageKind,
+  actionItems, actionRows, agendaBody, attendanceRows, bodyText, formatDateTime, meetingSources, meetingWhen, memberName, momBody, momPrompt,
+  newBody, notesBody, projectKey, type PageBody, syncActions, toCsv, type ActionItem, type Meeting, type Page, type PageKind,
 } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
 import { downloadBlob } from "@/lib/download";
 import { downloadSharePage } from "@/lib/share";
-import { CellLabel } from "./Board";
 import { Icon } from "./icons";
-import { Recorder } from "./Recorder";
-import { CopyButton, PageHeader } from "./ui";
+import { PageTools, CopyButton, Field, Modal, PageHeader } from "./ui";
 import { Writing, type WritingHandle } from "./Writing";
 
 const find = (pages: Page[], meetingId: string, kind: PageKind) => pages.find((p) => p.meeting_id === meetingId && p.kind === kind);
@@ -38,131 +36,169 @@ export function Notes({ meeting }: { meeting: Meeting }) {
   );
 }
 
-function Transcript({ meeting, locked }: { meeting: Meeting; locked: boolean }) {
-  const { update, canEdit } = useWorkspace();
-  const [text, setText] = useState(meeting.transcript ?? "");
-  const dirty = text !== (meeting.transcript ?? "");
-  return (
-    <details className="rounded-xl border border-line p-3">
-      <summary className="cursor-pointer font-semibold">Transcript notes</summary>
-      <div className="space-y-2">
-        <textarea className="field min-h-40" aria-label="Transcript notes" readOnly={!canEdit || locked} placeholder="Paste or type a transcript here." value={text} onChange={(e) => setText(e.target.value)} />
-        <div className="flex justify-end gap-2">
-          {!!text.trim() && <CopyButton text={() => text} onError={() => {}} />}
-          {canEdit && !locked && <button type="button" className="btn-primary" disabled={!dirty} onClick={() => void update("meetings", meeting.id, { transcript: text })}>{dirty ? "Save transcript" : "Saved"}</button>}
-        </div>
-      </div>
-    </details>
-  );
-}
-
-/** Minutes of meeting: a document that starts from what was recorded and stays fully editable. */
 export function Minutes({ meeting, document }: { meeting: Meeting; document?: Page }) {
   const { data, store, insert, update, fail, canEdit } = useWorkspace();
   const writing = useRef<WritingHandle>(null);
+  const [review, setReview] = useState<ActionItem[] | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [recording, setRecording] = useState(false);
+  const [showTasks, setShowTasks] = useState(false);
   const page = document ?? find(data.pages, meeting.id, "mom");
-  const state = momState(meeting);
   const approved = !!meeting.approved_at;
   const title = page?.title ?? `Minutes: ${meeting.title}`;
-  const header = <PageHeader title={title} back={{ href: "/meetings?view=documents", label: "Documents" }} note="Meeting minutes">
-    <Link className="btn-quiet" href={`/meetings/${meeting.id}`}><Icon name="meetings" className="size-4" />{meeting.title}</Link>
-  </PageHeader>;
+  const linked = data.tasks.filter(t => t.meeting_id === meeting.id);
+  const [initial, setInitial] = useState<PageBody | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [draftKey] = useState(() => page?.id ?? `minutes-${meeting.id}`);
+  const [more, setMore] = useState(false);
 
-  /** The saved agenda and notes, so their pictures and wording carry into the minutes. */
-  async function sources() {
-    const read = async (kind: PageKind) => { const p = find(data.pages, meeting.id, kind); return p ? (await loadBody(store, p.id)).doc : undefined; };
-    return { agenda: await read("agenda"), notes: await read("meeting_notes") };
-  }
-  async function create(blank: boolean) {
-    setBusy(true);
-    try {
-      const body = blank ? newBody() : momBody(data, meeting, await sources());
-      // Filed under the meeting only once its text is written, so it never opens blank.
-      const row = await insert("pages", { ...filing(meeting, "mom", "Minutes", data.userId), meeting_id: null });
-      if (row && (await update("pages", row.id, { ...(await savePage(store, row, body)), meeting_id: meeting.id }))) await update("meetings", meeting.id, { has_mom: true });
-    } catch (e) { fail(e); }
-    setBusy(false);
+  // Only the first edit or an explicit save files this draft under the meeting.
+  useEffect(() => {
+    if (page || initial || !canEdit || loadFailed) return;
+    let active = true;
+    meetingSources(store, data.pages, meeting.id).then(sources => {
+      if (active) setInitial(momBody(data, meeting, sources));
+    }).catch(error => {
+      if (active) { setLoadFailed(true); fail(error); }
+    });
+    return () => { active = false; };
+  }, [page, initial, canEdit, loadFailed, store, data, meeting, fail]);
+
+  async function persist() {
+    const editor = writing.current;
+    if (!editor || !(await editor.save(!page)) || editor.hasUnsavedChanges()) {
+      setNote("Couldn’t save the minutes. Check your changes and try again.");
+      return false;
+    }
+    setNote("");
+    return true;
   }
   async function rebuild() {
     if (!window.confirm("Write the minutes again from the latest details, notes and action items? What is here now is kept in Versions.")) return;
     try {
       const previous = writing.current!.body().doc;
-      await writing.current!.replace(momBody(data, meeting, { ...await sources(), previous }));
+      await writing.current!.replace(momBody(data, meeting, { ...await meetingSources(store, data.pages, meeting.id), previous }));
     } catch (e) { fail(e); }
   }
+  const destination = meeting.project_id ?? page?.project_id ?? data.projects[0]?.id;
+  function reviewTasks() {
+    if (!writing.current) return;
+    const items = actionItems(writing.current.body().doc, data.members);
+    const { create, finish } = syncActions(items, linked);
+    if (!items.length) return setNote("Under the Action items heading, add a bullet or checklist item for each task.");
+    if (!create.length && !finish.length) return setNote("These action items are already linked. No tasks changed.");
+    setNote("");
+    setReview([...create, ...finish.map(t => ({ title:t.title, done:true, assignee:t.assignee_id, due:t.due_date }))]);
+  }
   async function makeTasks() {
-    const saved = await writing.current!.save();
-    const items = actionItems(writing.current!.body().doc, data.members);
-    if (!items.length) return setNote("No action items found. List them under the “Action items” heading.");
-    const { create: fresh, finish } = syncActions(items, data.tasks.filter((t) => t.meeting_id === meeting.id));
-    if (!fresh.length && !finish.length) return setNote("Tasks already match the action items.");
-    const projectId = fresh.length ? meeting.project_id ?? saved?.project_id ?? data.projects[0]?.id ?? (await insert("projects", { name: "General", key: projectKey("General", []) }))?.id : "";
-    let added = 0;
-    for (const item of fresh) {
-      if (!projectId || !(await insert("tasks", { title: item.title, project_id: projectId, meeting_id: meeting.id, assignee_id: item.assignee, due_date: item.due, status: item.done ? "done" : "todo" }))) return;
-      added += 1;
-    }
-    for (const task of finish) if (!(await update("tasks", task.id, { status: "done" }))) return;
-    setNote(`${added} ${added === 1 ? "task" : "tasks"} added${finish.length ? `, ${finish.length} marked done` : ""}.`);
+    if (!review || busy || !canEdit || !writing.current) return;
+    setBusy(true);
+    try {
+      await writing.current.save();
+      if (writing.current.hasUnsavedChanges()) {
+        setNote("Save the minutes before creating tasks. Check your changes and try again.");
+        return;
+      }
+      const { create: fresh, finish } = syncActions(review, linked);
+      const projectId = fresh.length ? destination ?? (await insert("projects", { name: "General", key: projectKey("General", []) }))?.id : "";
+      let added = 0;
+      for (const item of fresh) {
+        if (!projectId || !(await insert("tasks", { title: item.title, project_id: projectId, meeting_id: meeting.id, assignee_id: item.assignee, due_date: item.due, status: item.done ? "done" : "todo" }))) {
+          setNote("Could not add every task. Check the linked tasks and try again.");
+          return;
+        }
+        added++;
+      }
+      for (const task of finish) if (!(await update("tasks", task.id, { status: "done" }))) {
+        setNote("Could not update every task. Review the linked tasks and try again.");
+        return;
+      }
+      setNote(`${added} ${added === 1 ? "task" : "tasks"} added${finish.length ? `, ${finish.length} marked done` : ""}.`);
+    } catch (err) { fail(err); }
+    finally { setBusy(false); setReview(null); }
   }
   const approve = async () => {
-    await writing.current?.save();
+    if (!(await persist())) return;
     await update("meetings", meeting.id, approved ? { approved_at: null, approved_by: null } : { has_mom: true, approved_at: new Date().toISOString(), approved_by: data.userId });
   };
   const csv = (name: string, rows: string[][]) => downloadBlob(`${name}.csv`, new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" }));
   async function share() {
-    await writing.current?.save();
-    await downloadSharePage(await store.load(), store, { projects: [], meetings: [meeting.id], references: false }, true, meeting.title);
+    if (!(await persist())) return;
+    await downloadSharePage(await store.load(), store, { projects: [], meetings: [meeting.id] }, meeting.title);
   }
   const prompt = () => {
     const written = writing.current ? bodyText(writing.current.body()) : "";
     return momPrompt(data, meeting, written || [meeting.agenda, meeting.minutes, meeting.decisions].filter(Boolean).join("\n\n"));
   };
 
-  if (!page) {
-    return (
-      <>{header}<div className="rise mx-auto max-w-xl space-y-4 py-6 text-center">
-        <h2 className="text-xl font-bold">Minutes of meeting</h2>
-        <p className="text-[0.9375rem] text-muted">Start with the standard sections filled from this meeting’s details, agenda, notes and action items. Anything not recorded is left blank. You can edit, move or remove every part.</p>
-        {canEdit ? (
-          <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" className="btn-primary" disabled={busy} onClick={() => void create(false)}><Icon name="documents" className="size-4" />Create minutes</button>
-            <button type="button" className="btn-quiet" disabled={busy} onClick={() => void create(true)}>Start blank</button>
-          </div>
-        ) : <p className="text-sm">No minutes have been written.</p>}
-      </div></>
-    );
-  }
-
+  const ready = !!page || (!!initial && canEdit);
   return (
-    <div className="space-y-4">
-      {header}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="w-28 overflow-hidden rounded-md"><CellLabel colors={momColors[state]}>{MOM_LABELS[state]}</CellLabel></span>
-        {approved && <span className="text-[0.8125rem] text-muted">Approved by {memberName(data, meeting.approved_by ?? null)}, {formatDateTime(meeting.approved_at!)}</span>}
-        {canEdit && <button type="button" disabled={recording} className={`${approved ? "btn-quiet" : "btn-primary"} ml-auto`} onClick={() => void approve()}><Icon name="done" className="size-4" />{approved ? "Reopen to edit" : "Approve minutes"}</button>}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {canEdit && <button type="button" className="btn-quiet" onClick={() => void makeTasks().catch(fail)}><Icon name="tasks" className="size-4" />Make tasks from action items</button>}
-        <CopyButton label="Copy all" text={() => bodyText(writing.current!.body())} onError={fail} />
-        <CopyButton label="Copy AI prompt" text={prompt} onError={fail} />
-        <button type="button" className="btn-quiet" onClick={() => csv("action-items", actionRows(data, meeting.id))}><Icon name="download" className="size-4" />Action items (CSV)</button>
-        <button type="button" className="btn-quiet" onClick={() => csv("attendance", attendanceRows(data, meeting))}><Icon name="download" className="size-4" />Attendance (CSV)</button>
-        <button type="button" className="btn-quiet" title="One view-only page with the minutes and recordings" onClick={() => void share().catch(fail)}><Icon name="share" className="size-4" />Share with recordings</button>
-        {canEdit && !approved && <button type="button" disabled={recording} className="btn-quiet" onClick={() => void rebuild()}><Icon name="history" className="size-4" />Rebuild from meeting</button>}
-      </div>
-      <p className="px-1 text-[0.8125rem] text-muted">“Copy AI prompt” puts your notes and transcript on the clipboard with instructions for an AI chat tool. Check its answer before using it. In action items, type @name to assign and “due 2026-12-31” to set a date.</p>
-      {note && <p role="status" className="rise rounded-2xl bg-accent-soft px-4 py-3 text-sm">{note}</p>}
-      <Writing key={page.id} handle={writing} page={page} locked={approved} draftKey={page.id} title={title} seed={() => newBody()} create={() => filing(meeting, "mom", "Minutes", data.userId)}
-        beforeEditor={<Recorder meetingId={meeting.id} locked={approved} onActiveChange={setRecording} onSpeech={(text, first) => {
-          const blocks = [para(text)];
-          if (first) blocks.unshift(heading(2, LIVE_TRANSCRIPT_HEADING + formatDateTime(new Date().toISOString())));
-          if (writing.current?.append(blocks)) void writing.current.save();
-        }} />} />
-      <Transcript meeting={meeting} locked={approved} />
+    <div>
+      <PageTools>
+        <PageHeader title={title} back={{ href: meeting.project_id ? `/meetings?project=${meeting.project_id}` : "/meetings", label: "Meetings" }}
+          note={approved ? `Approved by ${memberName(data, meeting.approved_by ?? null)} · ${formatDateTime(meeting.approved_at!)}` : meetingWhen(meeting)}>
+          <Link className="btn-quiet" href={`/meetings/${meeting.id}`}>Meeting details</Link>
+          {ready && <button type="button" className="btn-quiet" aria-haspopup="dialog" onClick={() => setMore(true)}>More <Icon name="down" className="size-4" /></button>}
+          {ready && canEdit && !page && <button type="button" className="btn-quiet" onClick={() => void persist()}>Save minutes</button>}
+          {ready && canEdit && <button type="button" className="btn-primary" disabled={busy} onClick={reviewTasks}>Review action items</button>}
+        </PageHeader>
+        {note && <p role="status" className="mb-2 rounded-lg bg-accent-soft px-3 py-2 text-sm">{note}</p>}
+      </PageTools>
+      {!ready && <div role="status">{!canEdit ? "No minutes have been written." : loadFailed ?
+        <button className="btn-quiet" onClick={() => setLoadFailed(false)}>Retry loading agenda and notes</button> : "Loading agenda and notes…"}</div>}
+      {review && canEdit && <Modal title="Review action items" onClose={() => setReview(null)}>
+        {close => <form onSubmit={event => { event.preventDefault(); void makeTasks(); }}>
+          <p className="text-sm text-muted">Project · {data.projects.find(p => p.id === destination)?.name ?? "General (new project)"}</p>
+          {review.map((item,i) => {
+            const existing = syncActions([item],linked).finish.length > 0;
+            function change(patch: Partial<ActionItem>) {
+              setReview(current => current && current.map((entry,j) => i === j ? {...entry,...patch} : entry));
+            }
+            return <fieldset key={i} disabled={busy} className="my-4 border-b border-line pb-4">
+              <legend className="mb-2 font-semibold wrap-anywhere">{item.title}</legend>
+              {existing ? <p>Mark linked task done</p> : <>
+                {item.done && <p className="text-sm text-muted">Create as done</p>}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Assigned to"><select className="field" value={item.assignee ?? ""} onChange={e => change({assignee:e.target.value || null})}>
+                    <option value="">Unassigned</option>
+                    {data.members.map(m => <option key={m.id} value={m.user_id}>{m.full_name}</option>)}
+                  </select></Field>
+                  <Field label="Due date"><input type="date" className="field" value={item.due ?? ""} onChange={e => change({due:e.target.value || null})} /></Field>
+                </div>
+              </>}
+            </fieldset>;
+          })}
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-quiet" disabled={busy} onClick={close}>Cancel</button>
+            <button className="btn-primary" disabled={busy}>{busy ? "Saving…" : syncActions(review,linked).finish.length ? "Apply task changes" : "Create tasks"}</button>
+          </div>
+        </form>}
+      </Modal>}
+      {ready && more && <Modal title="Minutes options" onClose={() => setMore(false)}>
+        {close => <div className="grid gap-2 sm:grid-cols-2">
+          {page && canEdit && <button type="button" className="btn-quiet" onClick={() => { close(); void approve(); }}>{approved ? "Reopen to edit" : "Approve minutes"}</button>}
+          {!page && canEdit && <button type="button" className="btn-quiet" onClick={() => {
+            if (!writing.current || writing.current.hasUnsavedChanges()) return;
+            close();
+            void writing.current.replace(newBody());
+          }}>Create blank minutes</button>}
+          <CopyButton label="Copy text" text={() => bodyText(writing.current!.body())} onError={fail} />
+          <CopyButton label="Copy AI prompt" text={prompt} onError={fail} />
+          <button type="button" className="btn-quiet" onClick={() => csv("action-items", actionRows(data, meeting.id))}>Tasks (CSV)</button>
+          <button type="button" className="btn-quiet" onClick={() => csv("attendance", attendanceRows(data, meeting))}>Attendance (CSV)</button>
+          {page && <button type="button" className="btn-quiet" onClick={() => void share().catch(fail)}>Export view-only page</button>}
+          {canEdit && !approved && <button type="button" className="btn-quiet" onClick={() => { close(); void rebuild(); }}>Rebuild from meeting</button>}
+        </div>}
+      </Modal>}
+      {ready && <Writing handle={writing} page={page} locked={approved} draftKey={draftKey} title={title}
+        seed={() => initial ?? newBody()} create={() => filing(meeting, "mom", "Minutes", data.userId)}
+        onSaved={() => { if (!meeting.has_mom) void update("meetings", meeting.id, { has_mom: true }); }}
+        actions={linked.length ? <button type="button" className="btn-quiet" onClick={() => setShowTasks(true)}>Linked tasks ({linked.length})</button> : null} />}
+      {showTasks && <Modal title="Linked tasks" onClose={() => setShowTasks(false)}>
+        {() => <div>{linked.map(t => <Link className="studio-row" key={t.id} href={"/tasks/"+t.id}>
+          <span>{t.title}<small className="block font-normal text-muted">{t.assignee_id ? memberName(data,t.assignee_id) : "Unassigned"} · {t.due_date ?? "No date"}{t.status === "done" && " · Done"}</small></span>
+        </Link>)}</div>}
+      </Modal>}
     </div>
   );
 }

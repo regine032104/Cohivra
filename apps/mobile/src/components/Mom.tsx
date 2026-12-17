@@ -1,12 +1,12 @@
 import {
   actionItems, actionRows, attendanceRows, bodyText, formatDateTime, loadBody, memberName, MOM_LABELS, momBody, momColors, momPrompt, momState,
-  newBody, projectKey, safeFileName, savePage, syncActions, toCsv, type Meeting, type PageKind,
+  meetingSources, projectKey, safeFileName, savePage, syncActions, toCsv, type Meeting,
 } from '@cohivra/shared';
 import { useWorkspace } from '@cohivra/shared/react';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
-import { openDocument, shareFile, useDocument } from '../lib/documents';
+import { openDocument, shareFile, useMinutes } from '../lib/documents';
 import { shareWork } from '../lib/share';
 import { Pill } from './Board';
 import { Button, Card, Heading, T } from './ui';
@@ -14,7 +14,8 @@ import { Button, Card, Heading, T } from './ui';
 /** Minutes of meeting: a document that starts from what was recorded and stays fully editable. */
 export function Mom({ meeting }: { meeting: Meeting }) {
   const { data, store, update, insert, fail, canEdit } = useWorkspace();
-  const { create } = useDocument();
+  const minutes = useMinutes();
+  const [more, setMore] = useState(false);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const page = data.pages.find((p) => p.meeting_id === meeting.id && p.kind === 'mom');
@@ -28,21 +29,12 @@ export function Mom({ meeting }: { meeting: Meeting }) {
     return () => clearTimeout(timer);
   }, [note]);
 
-  /** The saved agenda and notes, so their pictures and wording carry into the minutes. */
-  async function sources() {
-    const read = async (kind: PageKind) => { const p = data.pages.find((x) => x.meeting_id === meeting.id && x.kind === kind); return p ? (await loadBody(store, p.id)).doc : undefined; };
-    return { agenda: await read('agenda'), notes: await read('meeting_notes') };
-  }
   async function work(task: () => Promise<unknown>) {
     setBusy(true);
     try { await task(); } catch (e) { fail(e); }
     setBusy(false);
   }
-  const start = (blank: boolean) => work(async () => {
-    const body = blank ? newBody() : momBody(data, meeting, await sources());
-    const made = await create({ title: `Minutes: ${meeting.title}`, kind: 'mom', project_id: meeting.project_id, meeting_id: meeting.id }, body);
-    if (made && (await update('meetings', meeting.id, { has_mom: true }))) openDocument(made.id);
-  });
+  const start = (blank: boolean) => work(() => minutes.open(meeting, blank));
   const text = async () => bodyText(await loadBody(store, page!.id));
   const copy = (what: () => Promise<string>, done: string) => work(async () => { await Clipboard.setStringAsync(await what()); setNote(done); });
   const prompt = async () => momPrompt(data, meeting, (await text()) || [meeting.agenda, meeting.minutes, meeting.decisions].filter(Boolean).join('\n\n'));
@@ -64,20 +56,20 @@ export function Mom({ meeting }: { meeting: Meeting }) {
     { text: 'Cancel', style: 'cancel' },
     { text: 'Rebuild', onPress: () => void work(async () => {
       const previous = (await loadBody(store, page!.id)).doc;
-      const rebuilt = momBody(data, meeting, { ...await sources(), previous });
+      const rebuilt = momBody(data, meeting, { ...await meetingSources(store, data.pages, meeting.id), previous });
       if (await update('pages', page!.id, await savePage(store, page!, rebuilt, true))) setNote('The minutes were rebuilt.');
     }) },
   ]);
   const approve = () => work(() => update('meetings', meeting.id, approved ? { approved_at: null, approved_by: null } : { has_mom: true, approved_at: new Date().toISOString(), approved_by: data.userId }));
   const csv = (name: string, rows: string[][]) => work(() => shareFile(`${file}-${name}.csv`, 'text/csv', toCsv(rows)));
-  const share = () => work(async () => shareWork(await store.load(), store, { projects: [], meetings: [meeting.id], references: false }, true, meeting.title));
+  const share = () => work(async () => shareWork(await store.load(), store, { projects: [], meetings: [meeting.id] }, meeting.title));
 
   return (
     <>
       <Heading>Minutes of meeting</Heading>
       {!page ? (
         <>
-          <Card><T tone="muted">Start with the standard sections filled from this meeting’s details, agenda, notes and action items. Anything not recorded is left blank. You can edit, move or remove every part.</T></Card>
+          <Card><T tone="muted">Start with the agenda, notes and linked tasks.</T></Card>
           {canEdit && <Button label="Create minutes" disabled={busy} onPress={() => void start(false)} />}
           {canEdit && <Button label="Start blank" kind="quiet" disabled={busy} onPress={() => void start(true)} />}
         </>
@@ -89,16 +81,18 @@ export function Mom({ meeting }: { meeting: Meeting }) {
             <T>{page.excerpt || 'Nothing written yet.'}</T>
           </Card>
           <Button label="Open minutes" onPress={() => openDocument(page.id)} />
-          <T tone="muted" size="caption">To download as Word, PDF or another format, open the minutes and tap the ··· button.</T>
           {!!note && <T tone="accent">{note}</T>}
           {canEdit && <Button label={approved ? 'Reopen to edit' : 'Approve minutes'} kind="quiet" disabled={busy} onPress={() => void approve()} />}
           {canEdit && <Button label="Make tasks from action items" kind="quiet" disabled={busy} onPress={() => void makeTasks()} />}
-          <Button label="Copy all" kind="quiet" disabled={busy} onPress={() => void copy(text, 'Minutes copied.')} />
-          <Button label="Copy AI prompt" kind="quiet" disabled={busy} onPress={() => void copy(prompt, 'Prompt copied. Paste it into an AI chat tool, and check its answer before using it.')} />
-          <Button label="Action items (CSV)" kind="quiet" disabled={busy} onPress={() => void csv('action-items', actionRows(data, meeting.id))} />
-          <Button label="Attendance (CSV)" kind="quiet" disabled={busy} onPress={() => void csv('attendance', attendanceRows(data, meeting))} />
-          <Button label="Send view-only page" kind="quiet" disabled={busy} onPress={() => void share()} />
-          {canEdit && !approved && <Button label="Rebuild from meeting" kind="quiet" disabled={busy} onPress={rebuild} />}
+          <Button label={more ? "Fewer options" : "Copy, export and rebuild"} kind="quiet" onPress={() => setMore(!more)} />
+          {more && <>
+            <Button label="Copy all" kind="quiet" disabled={busy} onPress={() => void copy(text, 'Minutes copied.')} />
+            <Button label="Copy AI prompt" kind="quiet" disabled={busy} onPress={() => void copy(prompt, 'Prompt copied. Paste it into an AI chat tool, and check its answer before using it.')} />
+            <Button label="Action items (CSV)" kind="quiet" disabled={busy} onPress={() => void csv('action-items', actionRows(data, meeting.id))} />
+            <Button label="Attendance (CSV)" kind="quiet" disabled={busy} onPress={() => void csv('attendance', attendanceRows(data, meeting))} />
+            <Button label="Send view-only page" kind="quiet" disabled={busy} onPress={() => void share()} />
+            {canEdit && !approved && <Button label="Rebuild from meeting" kind="quiet" disabled={busy} onPress={rebuild} />}
+          </>}
           <T tone="muted" size="caption">In action items, type @name to assign and “due 2026-12-31” to set a date.</T>
         </>
       )}

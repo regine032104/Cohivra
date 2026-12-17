@@ -8,7 +8,7 @@ import { MeetingDetails } from "@/components/MeetingDetails";
 import { Agenda, Notes } from "@/components/MeetingDocuments";
 import { TaskPanel } from "@/components/TaskPanel";
 import { Icon } from "@/components/icons";
-import { Empty, Glide, PageHeader, PageTransition, Segmented, SectionTitle } from "@/components/ui";
+import { Empty, Glide, PageHeader, PageTools, PageTransition, Segmented, SectionTitle } from "@/components/ui";
 
 export default function MeetingPage() {
   const { id } = useParams<{ id: string }>();
@@ -37,9 +37,9 @@ function Detail({ meeting }: { meeting: Meeting }) {
     setVisited((v) => (v.includes(next) ? v : [...v, next]));
     window.history.replaceState(null, "", next === "details" ? window.location.pathname : `?tab=${next}`);
   }
-  if (asked === "mom" || asked === "recordings") redirect(`/documents/minutes/${meeting.id}`);
+  if (asked === "mom") redirect(`/meetings/${meeting.id}/minutes`);
   async function destroy() {
-    if (!window.confirm("Delete this meeting with its recordings, agenda, notes and minutes? Its tasks and attached files are kept.")) return;
+    if (!window.confirm(`Delete this meeting with its ${data.recordings.some(r => r.meeting_id === meeting.id) ? "recordings, " : ""}agenda, notes and minutes? Its tasks and attached files are kept.`)) return;
     for (const r of data.recordings.filter((x) => x.meeting_id === meeting.id)) if (!(await remove("recordings", r.id))) return;
     if (await remove("meetings", meeting.id)) router.push("/meetings", { transitionTypes: ["nav-back"] });
   }
@@ -47,12 +47,14 @@ function Detail({ meeting }: { meeting: Meeting }) {
 
   return (
     <>
-      <PageHeader title={meeting.title} morph={`meeting-${meeting.id}`} back={{ href: "/meetings", label: "Meetings" }} note={`${meetingWhen(meeting)} · ${meeting.duration_minutes} min${meeting.location ? ` · ${meeting.location}` : ""}`}>
-        <Link href={`/documents/minutes/${meeting.id}`} className="btn-quiet"><Icon name="documents" className="size-4" />Meeting minutes</Link>
-      </PageHeader>
-      <div className="mb-5 flex max-w-full overflow-x-auto pb-1">
-        <Segmented label="Meeting section" value={tab} onChange={show} options={[{ id: "details", label: "Details" }, { id: "agenda", label: "Agenda" }, { id: "notes", label: "Notes" }]} />
-      </div>
+      <PageTools>
+        <PageHeader title={meeting.title} morph={`meeting-${meeting.id}`} back={{ href: "/meetings", label: "Meetings" }} note={`${meetingWhen(meeting)} · ${meeting.duration_minutes} min${meeting.location ? ` · ${meeting.location}` : ""}`}>
+          <Link href={`/meetings/${meeting.id}/minutes`} className="btn-primary"><Icon name="documents" className="size-4" />Meeting minutes</Link>
+        </PageHeader>
+        <div className="mb-5 flex max-w-full overflow-x-auto pb-1">
+          <Segmented label="Meeting section" value={tab} onChange={show} options={[{ id: "details", label: "Details" }, { id: "agenda", label: "Agenda" }, { id: "notes", label: "Notes" }]} />
+        </div>
+      </PageTools>
       {panel("details", <div className="mx-auto max-w-3xl"><MeetingDetails meeting={meeting} onDelete={() => void destroy()} /></div>)}
       {panel("agenda", <Agenda meeting={meeting} />)}
       {panel("notes", <div className="space-y-8"><Notes meeting={meeting} /><div className="mx-auto max-w-3xl"><ActionItems meeting={meeting} /></div></div>)}
@@ -105,7 +107,7 @@ function ActionItems({ meeting }: { meeting: Meeting }) {
         <form onSubmit={add} className="mt-3 space-y-2.5">
           <input className="field" aria-label="Action item" placeholder="New action item" value={title} onChange={(e) => setTitle(e.target.value)} />
           <div className="flex flex-wrap gap-2">
-            {data.members.length > 1 && <select aria-label="Person" className="field flex-1" value={assignee} onChange={(e) => setAssignee(e.target.value)}><option value="">Nobody yet</option>{data.members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name}</option>)}</select>}
+            {data.members.length > 1 && <select aria-label="Person" className="field flex-1" value={assignee} onChange={(e) => setAssignee(e.target.value)}><option value="">Unassigned</option>{data.members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name}</option>)}</select>}
             <input aria-label="Due date" type="date" className="field flex-1" value={due} onChange={(e) => setDue(e.target.value)} />
             <button className="btn-quiet">Add</button>
           </div>

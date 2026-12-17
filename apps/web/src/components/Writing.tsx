@@ -14,7 +14,8 @@ export interface WritingHandle {
   /** What is on screen now, saved or not. */
   body(): PageBody;
   /** Saves now. Resolves to the saved document, or null if nothing exists yet. */
-  save(): Promise<Page | null>;
+  save(keepVersion?: boolean): Promise<Page | null>;
+  hasUnsavedChanges(): boolean;
   /** Forget unsaved changes, before deleting the document. */
   discard(): void;
   /** Puts other contents on screen; what was there is kept as a version. */
@@ -42,7 +43,7 @@ interface Props {
   heading?: ReactNode;
   /** Extra buttons beside Download. */
   actions?: ReactNode;
-  beforeEditor?: ReactNode;
+  sidePanel?: ReactNode;
   isTicket?: boolean;
   /** The page puts its own Download button elsewhere, using the handle. */
   noDownloadButton?: boolean;
@@ -79,7 +80,7 @@ export function printBody(body: PageBody, title: string) {
 }
 
 /** A document that saves itself, keeps earlier versions and can be downloaded or printed. */
-export function Writing({ page, seed, create, draftKey, title, placeholder, locked, onSaved, handle, heading, actions, beforeEditor, isTicket, noDownloadButton, whole = (body) => body, exportBlocked, lockedLabel = "Locked", commenter, noVersions }: Props) {
+export function Writing({ page, seed, create, draftKey, title, placeholder, locked, onSaved, handle, heading, actions, sidePanel, isTicket, noDownloadButton, whole = (body) => body, exportBlocked, lockedLabel = "Locked", commenter, noVersions }: Props) {
   const { data, store, insert, update, fail, canEdit } = useWorkspace();
   const [opened, setOpened] = useState<{ key: number; body: PageBody } | null>(null);
   const [recoverable, setRecoverable] = useState<PageBody | null>(null);
@@ -205,7 +206,8 @@ export function Writing({ page, seed, create, draftKey, title, placeholder, lock
 
   useImperativeHandle(handle, () => ({
     body: () => live.current.body ?? seed(),
-    save: () => save(),
+    save,
+    hasUnsavedChanges: () => live.current.dirty,
     discard: () => { live.current.gone = true; clearTimeout(timer.current); keepDraft(latest.current.key, null); },
     replace,
     download: () => download(),
@@ -248,9 +250,8 @@ export function Writing({ page, seed, create, draftKey, title, placeholder, lock
     }
   }
 
-  return (
-    <div className="space-y-2">
-      {beforeEditor}
+  const editor = (
+    <div className="min-w-0 space-y-2">
       {/* With nothing to show, the bar is kept only so that a failed save is still announced. */}
       <div className={heading || actions || !noDownloadButton || !isTicket || status === "failed" ? "flex flex-wrap items-center gap-2" : "sr-only"}>
         {heading &&<div className="min-w-44 flex-1">{heading}</div>}
@@ -275,6 +276,10 @@ export function Writing({ page, seed, create, draftKey, title, placeholder, lock
       {dialog === "versions" && saved && <Versions page={saved} title={title} canRestore={editable} onRestore={replace} onClose={() => setDialog(null)} />}
     </div>
   );
+  return sidePanel ? <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem] 2xl:grid-cols-[minmax(0,1fr)_21rem]">
+    {editor}
+    <aside className="grid min-w-0 gap-4 lg:col-start-2 lg:row-start-1">{sidePanel}</aside>
+  </div> : editor;
 }
 
 function Versions({ page, title, canRestore, onRestore, onClose }: { page: Page; title: string; canRestore: boolean; onRestore: (body: PageBody) => Promise<void>; onClose: () => void }) {

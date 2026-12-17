@@ -2,13 +2,13 @@
 import Link from "next/link";
 import { useWorkspace } from "@cohivra/shared/react";
 import { useAuth } from "@/components/auth";
-import { Icon, type IconName } from "@/components/icons";
+import { Icon } from "@/components/icons";
 import { useSpaces } from "@/components/spaces";
-import { Avatar, PageHeader, PageTransition, SectionTitle } from "@/components/ui";
+import { Avatar, PageHeader, PageTools, PageTransition, SectionTitle } from "@/components/ui";
+import { NAV } from "@/lib/navigation";
 
-const LINKS: readonly (readonly [string, string, IconName])[] = [
-  ["/projects", "Projects and planning", "projects"], ["/tickets", "Tickets", "tickets"], ["/library", "References", "references"], ["/settings", "Settings", "settings"],
-];
+const work = [...NAV[0][1], ...NAV[1][1]].filter(([, label]) => ["Projects", "QA tickets", "Documents"].includes(label));
+const groups = [["Project work", work], ["Workspace tools", NAV[2][1]]] as const;
 
 /** The phone's account screen: who is signed in, which workspace, and the places that are not in the bottom bar. */
 export default function Me() {
@@ -17,8 +17,18 @@ export default function Me() {
   const spaces = useSpaces();
   return (
     <PageTransition>
-      <PageHeader title="Me" />
+      <PageTools><PageHeader title="More" note="Workspace tools, settings and your account." /></PageTools>
       <div className="mx-auto max-w-2xl space-y-7">
+        {groups.map(([heading, links]) => <section key={heading} aria-label={heading}>
+          <SectionTitle>{heading}</SectionTitle>
+          <ul className="group-list">
+            {links.map(([href, label, icon]) => (
+              <li key={href}><Link href={href} transitionTypes={["nav-forward"]} className="row"><Icon name={icon} className="size-5 text-muted" /><span className="flex-1 text-[0.9375rem] font-medium">{label}</span><Icon name="forward" className="size-4 text-muted" /></Link></li>
+            ))}
+          </ul>
+        </section>)}
+
+        <SectionTitle>Account</SectionTitle>
         {account ? (
           <div className="flex items-center gap-4 rounded-2xl bg-sunken px-4 py-4">
             <Avatar name={account.name} large />
@@ -48,16 +58,6 @@ export default function Me() {
             </ul>
           </section>
         )}
-
-        <section aria-label="More">
-          <SectionTitle>More</SectionTitle>
-          <ul className="group-list">
-            <li><Link href="/settings#notifications" className="row"><Icon name="bell" className="size-5 text-muted" /><span className="flex-1 text-[0.9375rem] font-medium">Notification settings</span><Icon name="forward" className="size-4 text-muted" /></Link></li>
-            {LINKS.map(([href, label, icon]) => (
-              <li key={href}><Link href={href} transitionTypes={["nav-forward"]} className="row"><Icon name={icon} className="size-5 text-muted" /><span className="flex-1 text-[0.9375rem] font-medium">{label}</span><Icon name="forward" className="size-4 text-muted" /></Link></li>
-            ))}
-          </ul>
-        </section>
 
         {online && account && <button type="button" className="btn-quiet w-full" onClick={() => void signOut()}><Icon name="signOut" className="size-4" />Sign out</button>}
         <p className="text-center text-[0.8125rem] text-muted">{online ? data.workspace.name : "Cohivra"}</p>

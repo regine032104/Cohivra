@@ -3,7 +3,7 @@ import { createCloudNotifications } from './cloudNotifications';
 import { safeFileName, uuid, type CohivraStore } from './store';
 import type { Invite, Member, Role, Snapshot, TableName, Workspace } from './types';
 
-const TABLES: TableName[] = ['projects', 'sprints', 'tasks', 'comments', 'meetings', 'recordings', 'documents', 'library_references', 'pages'];
+const TABLES: TableName[] = ['projects', 'sprints', 'tasks', 'comments', 'meetings', 'recordings', 'documents', 'library_references', 'pages', 'document_folders'];
 const PAGE = 1000;
 
 export async function listWorkspaces(db: SupabaseClient): Promise<Workspace[]> {
@@ -78,7 +78,10 @@ export function createCloudStore(db: SupabaseClient, workspace: Workspace, userI
   async function all(table: TableName): Promise<unknown[]> {
     const rows: unknown[] = [];
     for (let from = 0; ; from += PAGE) {
-      const page: unknown[] = check(await db.from(table).select('*').eq('workspace_id', workspace.id).order('created_at').order('id').range(from, from + PAGE - 1)) ?? [];
+      const result = await db.from(table).select('*').eq('workspace_id', workspace.id).order('created_at').order('id').range(from, from + PAGE - 1);
+      // Keep older hosted workspaces readable while the folders migration rolls out.
+      if (table === 'document_folders' && ['PGRST205', '42P01'].includes(result.error?.code ?? '')) return [];
+      const page: unknown[] = check(result) ?? [];
       rows.push(...page);
       if (page.length < PAGE) return rows;
     }
@@ -89,13 +92,13 @@ export function createCloudStore(db: SupabaseClient, workspace: Workspace, userI
     notifications: createCloudNotifications(db, workspace.id, userId),
     async load() {
       const [members, tables] = await Promise.all([
-        db.from('workspace_members').select('id,workspace_id,user_id,role,profile:profiles(full_name,email)').eq('workspace_id', workspace.id),
+        db.from('workspace_members').select('*,profile:profiles(full_name,email)').eq('workspace_id', workspace.id),
         Promise.all(TABLES.map(all)),
       ]);
-      const list = (check(members) ?? []) as unknown as (Omit<Member, 'full_name' | 'email'> & { profile: { full_name: string; email: string } | null })[];
+      const list = (check(members) ?? []) as unknown as (Omit<Member, 'full_name' | 'email'> & { display_name?: string | null; profile: { full_name: string; email: string } | null })[];
       return {
         workspace, userId,
-        members: list.map(({ profile, ...m }) => ({ ...m, full_name: profile?.full_name ?? 'Member', email: profile?.email ?? '' })),
+        members: list.map(({ profile, display_name, ...m }) => ({ ...m, full_name: display_name ?? profile?.full_name ?? 'Member', email: profile?.email ?? '' })),
         ...Object.fromEntries(TABLES.map((t, i) => [t, tables[i]])),
       } as Snapshot;
     },
@@ -133,12 +136,16 @@ export function createCloudStore(db: SupabaseClient, workspace: Workspace, userI
     async addMember(email, role) {
       check(await db.rpc('create_invite', { target_workspace: workspace.id, member_email: email, member_role: role }));
     },
-    async invite(email, role) {
-      const made = check(await db.rpc('create_invite', { target_workspace: workspace.id, member_email: email, member_role: role })) as { token: string };
+    async invite(email, role, details) {
+      const args = { target_workspace: workspace.id, member_email: email, member_role: role };
+      const result = details
+        ? await db.rpc('create_invite_with_details', { ...args, invitee_name: details.display_name ?? null, invitee_position: details.position ?? null })
+        : await db.rpc('create_invite', args);
+      const made = check(result) as { token: string };
       return { token: made.token };
     },
     async invites() {
-      return (check(await db.from('workspace_invites').select('email,role,created_at,token,expires_at').eq('workspace_id', workspace.id).is('revoked_at', null).is('accepted_at', null).order('created_at')) ?? []) as Invite[];
+      return (check(await db.from('workspace_invites').select('*').eq('workspace_id', workspace.id).is('revoked_at', null).is('accepted_at', null).order('created_at')) ?? []) as Invite[];
     },
     async cancelInvite(email) {
       check(await db.rpc('revoke_invite', { target_workspace: workspace.id, member_email: email }));

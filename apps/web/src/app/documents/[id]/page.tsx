@@ -8,7 +8,7 @@ import { Comments } from "@/components/Comments";
 import { useFileUpload } from "@/components/Files";
 import { Icon } from "@/components/icons";
 import { Minutes } from "@/components/MeetingDocuments";
-import { Empty, Filter, PageHeader, PageTransition } from "@/components/ui";
+import { Empty, Filter, PageHeader, PageTools, PageTransition } from "@/components/ui";
 import { Writing, type WritingHandle } from "@/components/Writing";
 import { downloadSharePage } from "@/lib/share";
 
@@ -43,7 +43,9 @@ function Detail({ page }: { page: Page }) {
   const me = data.members.find((m) => m.user_id === data.userId)?.full_name;
   // Anyone looking at a task's document can comment on it; the person doing the task can answer and resolve.
   const commenter = { id: data.userId, name: me || "You" };
-  const keepSource = useFileUpload({ project_id: page.project_id });
+  const keepSource = useFileUpload({ project_id: page.project_id, ...(page.folder_id ? { folder_id: page.folder_id } : {}) });
+  const projectId = meeting ? meeting.project_id : task?.project_id ?? page.project_id;
+  const backToDocuments = `/meetings?view=documents${projectId ? `&project=${encodeURIComponent(projectId)}` : ""}${page.folder_id ? `&folder=${encodeURIComponent(page.folder_id)}` : ""}`;
   const rename = () => {
     const next = title.trim();
     if (!next) setTitle(page.title);
@@ -51,12 +53,12 @@ function Detail({ page }: { page: Page }) {
   };
   async function share() {
     await writing.current?.save();
-    await downloadSharePage(data, store, { projects: [], meetings: [], references: false, pages: [page.id] }, false, page.title);
+    await downloadSharePage(data, store, { projects: [], meetings: [], pages: [page.id] }, page.title);
   }
   async function destroy() {
     if (!window.confirm(`Delete "${page.title}" and its earlier versions?`)) return;
     writing.current?.discard();
-    if (await remove("pages", page.id)) router.push("/meetings?view=documents", { transitionTypes: ["nav-back"] });
+    if (await remove("pages", page.id)) router.push(backToDocuments, { transitionTypes: ["nav-back"] });
   }
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -79,24 +81,30 @@ function Detail({ page }: { page: Page }) {
   }
   return (
     <>
-      <PageHeader title={page.title} back={task && !isTicket(task) ? { href: `/projects?project=${task.project_id}`, label: "Tasks" } : { href: "/meetings?view=documents", label: "Documents" }} note={kindLabel(page.kind)} />
+      <PageTools>
+        <PageHeader title={page.title} back={task && !isTicket(task) ? { href: `/projects?project=${task.project_id}`, label: "Tasks" } : { href: backToDocuments, label: "Documents" }} note={kindLabel(page.kind)} />
+      </PageTools>
       {watching && task && (
         <p role="status" className="mb-3 border-l-2 border-accent pl-3 text-[0.9375rem]">
           This is {memberName(data, task.assignee_id)}’s work. You can read it as it is updated. To ask for a change, select the words and press the comment button that appears beside them.{" "}
           {finished ? "The task is done, so you can print and download it." : "Print and download open once the task is done."}
         </p>
       )}
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <input aria-label="Title" className="field min-w-0 flex-1 basis-56" readOnly={!editing} value={title} onChange={(e) => setTitle(e.target.value)} onBlur={rename} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
-        {editing && !page.meeting_id && (
+      {(!taskDoc || meeting) && <div className="mb-3 flex flex-wrap items-center gap-2">
+        {!taskDoc && (
           <>
-            <Filter label="Type" value={page.kind} onChange={(v) => void update("pages", page.id, { kind: v as PageKind })} options={PAGE_KINDS.filter((k) => !["ticket", "agenda", "meeting_notes", "mom", "task"].includes(k.id) || k.id === page.kind)} />
-            {!page.task_id && <Filter label="Project folder" value={page.project_id ?? ""} onChange={(v) => void update("pages", page.id, { project_id: v || null })} options={[{ id: "", label: "No project" }, ...data.projects.map((p) => ({ id: p.id, label: p.name }))]} />}
+            <input aria-label="Title" className="field min-w-0 flex-1 basis-56" readOnly={!editing} value={title} onChange={(e) => setTitle(e.target.value)} onBlur={rename} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+            {editing && !page.meeting_id && (
+              <>
+                <Filter label="Type" value={page.kind} onChange={(v) => void update("pages", page.id, { kind: v as PageKind })} options={PAGE_KINDS.filter((k) => !["ticket", "agenda", "meeting_notes", "mom", "task"].includes(k.id) || k.id === page.kind)} />
+                {!page.task_id && <Filter label="Project" value={page.project_id ?? ""} onChange={(v) => void update("pages", page.id, { project_id: v || null, folder_id: null })} options={[{ id: "", label: "No project" }, ...data.projects.map((p) => ({ id: p.id, label: p.name }))]} />}
+              </>
+            )}
           </>
         )}
         {task && isTicket(task) && <Link className="btn-quiet" href={`/tickets/${task.id}`} transitionTypes={["nav-forward"]}><Icon name={isTicket(task) ? "tickets" : "tasks"} className="size-4" />{task.title}</Link>}
         {meeting && <Link className="btn-quiet" href={`/meetings/${meeting.id}`} transitionTypes={["nav-forward"]}><Icon name="meetings" className="size-4" />{meeting.title}</Link>}
-      </div>
+      </div>}
       <Writing handle={writing} page={page} seed={() => newBody()} create={() => ({ ...page })} draftKey={page.id} title={page.title}
         locked={watching} lockedLabel="Comment only" exportBlocked={waiting} commenter={taskDoc ? commenter : undefined} noVersions={taskDoc}
         actions={(

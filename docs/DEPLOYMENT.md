@@ -16,7 +16,6 @@ Commit first. Check `git status` so no `.env` file is included.
 2. Set **Root Directory** to `apps/web`. The framework is detected as Next.js.
 3. Personal mode needs no variables. Visitors then get their own empty Cohivra saved in their browser; they do not see
    your work (send them a view-only page for that). For online mode add the three variables listed in `SETUP.md`.
-   Note that `/api/lookup` fetches links for whoever calls it: add rate limiting or access protection to a public site.
 4. Deploy a preview, test it, then promote to production.
 
 ## Expo EAS

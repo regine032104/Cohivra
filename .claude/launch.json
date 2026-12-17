@@ -11,6 +11,16 @@
       "port": 3000
     },
     {
+      "name": "cohivra-web-4000",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "web"
+      ],
+      "port": 4000,
+      "autoPort": true
+    },
+    {
       "name": "cohivra-web-online",
       "runtimeExecutable": "npm",
       "runtimeArgs": [

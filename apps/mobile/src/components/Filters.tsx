@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { radius, space, type } from '@cohivra/shared';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { font } from '../lib/fonts';
 import { OptionSheet } from './Board';
 import { selectionHaptic, useColors } from './ui';
 
@@ -12,7 +13,7 @@ export function FilterBar({ children, active, onClear }: { children: ReactNode; 
       {children}
       {active && (
         <Pressable accessibilityRole="button" onPress={() => { selectionHaptic(); onClear(); }} style={styles.pill}>
-          <Text style={{ color: c.accent, fontWeight: '600', fontSize: type.body }}>Clear filters</Text>
+          <Text style={{ color: c.accent, fontFamily: font.semibold, fontSize: type.body }}>Clear filters</Text>
         </Pressable>
       )}
     </View>
@@ -28,8 +29,8 @@ export function Filter<V extends string>({ label, value, options, onChange, plai
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} onPress={() => { selectionHaptic(); setOpen(true); }}
-        style={({ pressed }) => [styles.pill, { backgroundColor: active ? c.accentSoft : c.surface, opacity: pressed ? 0.7 : 1 }]}>
-        <Text numberOfLines={1} style={{ color: active ? c.accent : c.ink, fontWeight: active ? '600' : '400', fontSize: type.body, flexShrink: 1 }}>{shown}</Text>
+        style={({ pressed }) => [styles.pill, { backgroundColor: active ? c.accentSoft : c.surface, borderColor: active ? c.accent : c.line, borderWidth: 1, opacity: pressed ? 0.7 : 1 }]}>
+        <Text numberOfLines={1} style={{ color: active ? c.accent : c.ink, fontFamily: active ? font.semibold : font.regular, fontSize: type.body, flexShrink: 1 }}>{shown}</Text>
         <Ionicons name="chevron-down" size={14} color={active ? c.accent : c.muted} />
       </Pressable>
       {open && <OptionSheet title={label} selected={value} options={options} onPick={onChange} onClose={() => setOpen(false)} />}
@@ -39,5 +40,5 @@ export function Filter<V extends string>({ label, value, options, onChange, plai
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  pill: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, maxWidth: '100%', minHeight: 40, borderRadius: radius.pill, paddingHorizontal: space.lg },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, maxWidth: '100%', minHeight: 44, borderRadius: radius.md, paddingHorizontal: space.lg },
 });

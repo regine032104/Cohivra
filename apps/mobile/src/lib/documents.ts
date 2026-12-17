@@ -1,4 +1,4 @@
-import { isTicket, savePage, type Draft, type Page, type PageBody, type Task } from '@cohivra/shared';
+import { isTicket, meetingSources, momBody, newBody, type Meeting, savePage, type Draft, type Page, type PageBody, type Task } from '@cohivra/shared';
 import { useWorkspace } from '@cohivra/shared/react';
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
@@ -32,6 +32,30 @@ export function useDocument() {
     if (page) openDocument(page.id);
   }
   return { create, open };
+}
+
+/** An explicit Write minutes tap creates one document. Opening meeting details never creates one. */
+export function useMinutes() {
+  const { data, store, update, canEdit, fail } = useWorkspace();
+  const { create } = useDocument();
+  const busy = useRef(false);
+  const existing = (meeting: Meeting) => data.pages.find(p => p.kind === 'mom' && p.meeting_id === meeting.id);
+  async function open(meeting: Meeting, blank = false) {
+    const page = existing(meeting);
+    if (page) return openDocument(page.id);
+    if (!canEdit || busy.current) return;
+    busy.current = true;
+    try {
+      const body = blank ? newBody() : momBody(data, meeting, await meetingSources(store, data.pages, meeting.id));
+      const made = await create({ title: `Minutes: ${meeting.title}`, kind: 'mom', project_id: meeting.project_id, meeting_id: meeting.id }, body);
+      if (made) {
+        await update('meetings', meeting.id, { has_mom: true });
+        openDocument(made.id);
+      }
+    } catch (error) { fail(error); }
+    finally { busy.current = false; }
+  }
+  return { existing, open };
 }
 
 /** Writes a file the app made and offers it to other apps, or to keep in Files or Drive. */

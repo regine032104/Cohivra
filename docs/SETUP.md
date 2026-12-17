@@ -4,11 +4,8 @@
 
 No accounts or keys are needed. `npm install`, then `npm run web` or `npm run mobile`.
 
-- Record on the web in Chrome or Edge at `http://localhost:3000`. Browsers allow the microphone only on `localhost` or
-  `https`, and the preview browser inside coding tools may block it.
 - Web data belongs to one browser at one address. `localhost:3000` and `localhost:3001` keep separate data, and clearing
   browser data deletes it. Use Settings > Backup.
-- Keep the phone app open on the meeting screen while recording.
 
 ## Online mode (optional)
 
@@ -86,5 +83,5 @@ Authentication, URL Configuration, after the web app is deployed.
 - Add the second account as member, then as viewer in another workspace.
 - Change a task on the web and watch it update on a phone, then the reverse.
 - Upload a file on each platform and open it on the other.
-- Record on each platform and play it on the other. Browsers record WebM or MP4 depending on the browser, and iOS cannot play every WebM file.
+- Open minutes from the meeting list and check that saved notes and linked tasks are available.
 - Delete an item and confirm it disappears on the other device (check Realtime delete events).

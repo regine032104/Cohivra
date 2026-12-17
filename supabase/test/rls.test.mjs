@@ -133,6 +133,27 @@ await step('documents keep their text private and take it with them when deleted
   assert.equal((await rows('select * from page_bodies')).length, 0);
   assert.equal((await rows('select meeting_id from documents where id = $1', [file]))[0].meeting_id, null);
 });
+await step('document folders and their entries stay inside the same workspace', async () => {
+  await as(ana);
+  const add = 'insert into document_folders (workspace_id, parent_id, name) values ($1, $2, $3) returning id';
+  const [parent] = await rows(add, [ws, null, 'Research']);
+  const [child] = await rows(add, [ws, parent.id, 'Research']);
+  await denied(add, [ws, null, ' reSEARCH ']);
+  await denied('delete from document_folders where id = $1', [parent.id]);
+
+  const [page] = await rows('insert into pages (workspace_id, folder_id) values ($1, $2) returning id', [ws, child.id]);
+  const file = "insert into documents (workspace_id, folder_id, name, path, mime) values ($1, $2, 'paper', $3, 'text/plain') returning id";
+  await rows(file, [ws, child.id, `${ws}/paper`]);
+  await as(eve);
+  await denied(add, [other, child.id, 'Outside']);
+  await denied('insert into pages (workspace_id, folder_id) values ($1, $2)', [other, child.id]);
+  await denied(file, [other, child.id, `${other}/paper`]);
+  assert.equal((await rows('select id from document_folders where id = $1', [child.id])).length, 0);
+  await as(ana);
+  await db.query('delete from document_folders where id = $1', [child.id]);
+  assert.equal((await rows('select folder_id from pages where id = $1', [page.id]))[0].folder_id, null);
+  assert.equal((await rows("select folder_id from documents where path = $1", [`${ws}/paper`]))[0].folder_id, null);
+});
 await step('moving a ticket renumbers it and keeps linked documents and comments', async () => {
   await as(ana);
   const [to] = await rows("insert into projects (workspace_id, key, name) values ($1, 'TAN', 'Tanaw') returning id", [ws]);

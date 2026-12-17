@@ -42,7 +42,7 @@ function Detail({ task }: { task: Task }) {
       <Input label="Due date (YYYY-MM-DD)" value={value.due_date ?? ''} editable={canEdit} keyboardType="numbers-and-punctuation" onChangeText={(due) => set({ due_date: due || null })} />
       {badDate && <T tone="danger" size="caption">Enter a date like 2026-12-31.</T>}
       {data.members.length > 1 && <Chips label="Assigned to" value={value.assignee_id ?? ''} onChange={(a) => set({ assignee_id: a || null })}
-        options={[{ id: '', label: 'Nobody yet' }, ...data.members.map((m) => ({ id: m.user_id, label: m.full_name }))]} />}
+        options={[{ id: '', label: 'Unassigned' }, ...data.members.map((m) => ({ id: m.user_id, label: m.full_name }))]} />}
       {canEdit && <Button label={dirty ? 'Save changes' : 'Saved'} disabled={!dirty || !value.title.trim() || badDate} onPress={() => void update('tasks', task.id, edits).then((ok) => { if (ok) setEdits({}); })} />}
       {(canEdit || page) && <Button label={page ? 'Open documentation' : 'Write documentation'} kind="quiet" onPress={write} />}
       {canEdit && <Button label="Turn into a ticket" kind="quiet" onPress={() => void update('tasks', task.id, { ...edits, type: 'bug' })} />}

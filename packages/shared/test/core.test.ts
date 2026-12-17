@@ -1,29 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ACCENTS, addSampleData, archivedProjects, BOARD_GROUPS, createLocalStore, dashboard, doesTask, emptyWorkspace, filterTasks, findDoi, formatCitation, formatDuration, fromCrossref, fromHtml, fromPdfBytes, lookupLink, meetingGroups, minutesOfMeeting, momState, PAGE_KINDS, palette, parseBibTeX, parseReferenceList, positionFor, projectKey, recordingFileName, removeSampleData, safeFileName, safeUrl, seed, sharePage, themeColors, toBibTeX, type AccentName, type FetchedPage } from '../src/index';
-
-const ref = seed().library_references[0];
-
-test('APA and IEEE citations', () => {
-  assert.equal(formatCitation(ref, 'apa'), 'Shannon, C. E. (1948). A mathematical theory of communication. Bell System Technical Journal, 27(3), 379-423. https://doi.org/10.1002/j.1538-7305.1948.tb01338.x');
-  assert.equal(formatCitation(ref, 'ieee'), 'C. E. Shannon, "A mathematical theory of communication," Bell System Technical Journal, vol. 27, no. 3, pp. 379-423, 1948, doi: 10.1002/j.1538-7305.1948.tb01338.x.');
-});
-
-test('BibTeX round trip', () => {
-  const [back] = parseBibTeX(toBibTeX([ref]));
-  assert.equal(back.title, ref.title);
-  assert.deepEqual(back.authors, ref.authors);
-  assert.equal(back.year, 1948);
-  assert.equal(back.pages, '379-423');
-  assert.equal(back.type, 'article');
-});
-
-test('BibTeX handles nested braces, quotes, bare values and several entries', () => {
-  const list = parseBibTeX('@book{a, title = {The {TeX} book}, author="Knuth, Donald E.", year = 1984}\n@misc{b,title={Two}}');
-  assert.equal(list.length, 2);
-  assert.equal(list[0].title, 'The TeX book');
-  assert.equal(list[0].year, 1984);
-});
+import { ACCENTS, addSampleData, archivedProjects, BOARD_GROUPS, createLocalStore, dashboard, doesTask, emptyWorkspace, filterTasks, formatDuration, meetingGroups, minutesOfMeeting, momState, PAGE_KINDS, palette, positionFor, projectKey, removeSampleData, safeFileName, seed, sharePage, themeColors, type AccentName } from '../src/index';
 
 test('only the person doing a task writes its work; with nobody assigned anyone can', () => {
   const task = (assignee_id: string | null) => ({ assignee_id }) as Parameters<typeof doesTask>[0];
@@ -132,9 +109,8 @@ test('dashboard and minutes reflect the data', () => {
   assert.match(minutesOfMeeting(s, 'mt-2'), /Run a pilot before recruiting/);
 });
 
-test('unsafe names and links are rejected', () => {
+test('file names cannot include path traversal', () => {
   assert.equal(safeFileName('../../etc/passwd'), 'etc-passwd');
-  assert.equal(safeUrl('javascript:alert(1)'), null);
 });
 
 test('minutes status follows what was written and whether the meeting was held', () => {
@@ -160,33 +136,19 @@ test('task filters combine', () => {
   assert.equal(filterTasks(s.tasks, {}).length, s.tasks.length);
 });
 
-test('long recordings and file names read well', () => {
+test('long durations and file names read well', () => {
   assert.equal(formatDuration(3 * 3600 + 5), '3:00:05');
-  assert.match(recordingFileName('Weekly sync!', new Date(2026, 11, 5, 14, 30).toISOString(), 'audio/mp4'), /^weekly-sync-2026-12-05-1430\.m4a$/);
-});
-
-test('references are read from RIS, web pages, PDFs and the DOI registry', async () => {
-  const [ris] = parseReferenceList('TY  - JOUR\r\nTI  - A title\r\nAU  - Doe, Jane\r\nAU  - Roe, Sam\r\nPY  - 2020/05\r\nJO  - Journal\r\nSP  - 1\r\nEP  - 9\r\nER  - \r\n');
-  assert.deepEqual([ris.type, ris.title, ris.authors.length, ris.year, ris.pages], ['article', 'A title', 2, 2020, '1-9']);
-  assert.equal(findDoi('see https://doi.org/10.1000/xyz(1).'), '10.1000/xyz(1)');
-  const page = fromHtml('<html><head><title>Fallback</title><meta name="citation_title" content="Real &amp; true"><meta content=\'Doe, Jane\' name=citation_author><meta name="citation_author" content="Doe, Jane"><meta property="article:published_time" content="2021-02-03"></head></html>', 'https://www.example.org/a');
-  assert.deepEqual([page.title, page.authors, page.year, page.venue], ['Real & true', ['Doe, Jane'], 2021, 'example.org']);
-  const pdf = fromPdfBytes(new TextEncoder().encode('<dc:title><rdf:Alt><rdf:li xml:lang="x-default">Study</rdf:li></rdf:Alt></dc:title><prism:doi>10.1000/abc</prism:doi>'), 'x.pdf');
-  assert.deepEqual([pdf.title, pdf.doi, pdf.type], ['Study', '10.1000/abc', 'article']);
-  assert.equal(fromCrossref({ type: 'journal-article', title: ['T'], author: [{ given: 'A', family: 'B' }], issued: { 'date-parts': [[1999]] } }).authors[0], 'B, A');
-  const asked: string[] = [];
-  const fetchPage = async (url: string): Promise<FetchedPage> => {
-    asked.push(url);
-    return { url, contentType: 'application/json', text: async () => JSON.stringify({ message: { title: ['From registry'], DOI: '10.1000/abc' } }), bytes: async () => new Uint8Array() };
-  };
-  assert.equal((await lookupLink('doi:10.1000/abc', fetchPage)).reference.title, 'From registry');
-  assert.deepEqual(asked, ['https://api.crossref.org/works/10.1000%2Fabc']);
 });
 
 test('the shared copy shows only what was chosen and cannot run scripts', () => {
   const s = seed();
+  s.library_references.push({
+      id: 'r-1', workspace_id: s.workspace.id, project_id: 'p-1', type: 'article', title: 'A mathematical theory of communication', authors: ['Shannon, Claude E.'],
+      year: 1948, venue: 'Bell System Technical Journal', volume: '27', issue: '3', pages: '379-423', doi: '10.1002/j.1538-7305.1948.tb01338.x', url: '',
+      abstract: '', tags: ['theory'], notes: '', is_read: true, added_by: 'you', created_at: s.projects[0].created_at,
+    });
   s.projects[0].name = '<script>alert(1)</script>';
-  const html = sharePage(s, { projects: ['p-1'], meetings: [], references: false }).join('');
+  const html = sharePage(s, { projects: ['p-1'], meetings: [] }).join('');
   assert.ok(!html.includes('<script'));
   assert.ok(html.includes('&#60;script'));
   assert.ok(html.includes("default-src 'none'"));
@@ -212,10 +174,11 @@ test('an empty personal workspace has one owner', () => {
   assert.equal(dashboard(emptyWorkspace()).open, 0);
 });
 
-test('minutes of meeting list the recordings', () => {
+test('minutes and shares exclude archived recording data', () => {
   const data = seed();
   data.recordings.push({ id: 'rec', workspace_id: 'demo-ws', meeting_id: 'mt-2', path: 'x', mime: 'audio/webm', duration_seconds: 65, size_bytes: 1, created_by: 'you', created_at: data.meetings[1].created_at });
-  assert.match(minutesOfMeeting(data, 'mt-2'), /RECORDINGS\n- .*1:05, recorded by You/);
+  assert.doesNotMatch(minutesOfMeeting(data, 'mt-2'), /recording/i);
+  assert.doesNotMatch(sharePage(data, { projects: [], meetings: ['mt-2'] }).join(''), /<audio|Recordings/i);
 });
 
 test('sample data fills every kind of document, links work to its people, and it can be taken out again', async () => {
@@ -236,8 +199,9 @@ test('sample data fills every kind of document, links work to its people, and it
   assert.ok(s.tasks.some((t) => t.type === 'bug') && s.tasks.some((t) => t.meeting_id), 'tickets and meeting action items');
   assert.deepEqual([...new Set(s.meetings.map((m) => m.status))].sort(), ['cancelled', 'held', 'scheduled']);
   assert.ok(s.meetings.some((m) => m.approved_at) && s.meetings.some((m) => m.has_mom && !m.approved_at));
-  assert.equal(s.recordings.length, 1);
-  assert.ok(s.documents.length >= 4 && s.library_references.length >= 5 && s.sprints.length === 3);
+  assert.equal(s.recordings.length, 0);
+  assert.equal(s.library_references.length, 0);
+  assert.ok(s.documents.length >= 4 && s.sprints.length === 3);
   // A document someone else is writing carries comments on highlighted words.
   const commented = s.pages.filter((p) => saved.get(`cohivra.body.${p.id}`)?.includes('"comments"'));
   assert.ok(commented.length >= 2);

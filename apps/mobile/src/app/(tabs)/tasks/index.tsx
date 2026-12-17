@@ -12,14 +12,15 @@ import { shareWork } from '../../../lib/share';
 
 type Params = { view?: string; board?: string; project?: string; status?: string; priority?: string; due?: string; person?: string };
 
-const VIEWS = [{ id: 'tasks', label: 'Tasks' }, { id: 'tickets', label: 'Tickets' }];
-const BOARD_VIEWS = [{ id: 'table', label: 'Table' }, { id: 'kanban', label: 'Kanban' }];
+const VIEWS = [{ id: 'tasks', label: 'Tasks' }, { id: 'tickets', label: 'QA tickets' }];
+const BOARD_VIEWS = [{ id: 'table', label: 'List' }, { id: 'kanban', label: 'Kanban' }];
 
 export default function Projects() {
   const { data, store, insert, fail, canEdit } = useWorkspace();
   // Filters live in the address, so Home can open this tab already narrowed down.
   const asked = useLocalSearchParams<Params>();
   const [query, setQuery] = useState('');
+  const [more, setMore] = useState(false);
   const { width } = useWindowDimensions();
   const everything = asked.project === 'all';
   const project = everything ? undefined : data.projects.find((p) => p.id === asked.project) ?? data.projects[0];
@@ -31,19 +32,35 @@ export default function Projects() {
   const all = project ? data.tasks.filter((t) => t.project_id === project.id) : data.tasks;
   const shown = filterTasks(all, filter).sort(byPosition);
   const filtering = Object.values(filter).some(Boolean);
+  const refinements = [filter.priority, filter.due, filter.person].filter(Boolean).length;
   const count = (n: number) => `${n} ${n === 1 ? 'task' : 'tasks'}`;
 
   const add = async (title: string, status: TaskStatus) =>
     !!project && !!(await insert('tasks', { project_id: project.id, title, status, assignee_id: filter.person || null, priority: filter.priority || 'medium' }));
 
   const tabs = <Segmented label="Show" value={asked.view === 'tickets' ? 'tickets' : 'tasks'} onChange={(view) => set({ view })} options={VIEWS} />;
-  if (asked.view === 'tickets') return <><Stack.Screen options={{ headerRight: undefined }} /><Tickets tabs={tabs} /></>;
+  if (asked.view === 'tickets') return <><Stack.Screen options={{ title: 'QA tickets', headerRight: undefined }} /><Tickets tabs={tabs} /></>;
 
   return (
     <>
-      <Stack.Screen options={{ headerRight: canEdit ? () => <BarButton label="New project" onPress={() => router.push('/new-project')} /> : undefined }} />
-      <Screen>
+      <Stack.Screen options={{ title: 'Projects', headerRight: canEdit ? () => <BarButton label="New project" onPress={() => router.push('/new-project')} /> : undefined }} />
+      <Screen tools={<>
         {tabs}
+        {!!data.projects.length && <>
+          <Filter plain label="Project" value={project?.id ?? 'all'} onChange={(id) => set({ project: id })} options={[{ id: 'all', label: 'All projects' }, ...data.projects.map((p) => ({ id: p.id, label: p.name }))]} />
+          <Segmented label="Board view" value={asked.board === 'kanban' ? 'kanban' : 'table'} onChange={(board) => set({ board })} options={BOARD_VIEWS} />
+          <SearchField label="Search tasks" value={query} onChangeText={setQuery} />
+          <FilterBar active={filtering} onClear={() => { setQuery(''); set({ status: '', priority: '', due: '', person: '' }); }}>
+            <Filter label="Status" value={asked.status ?? ''} onChange={(status) => set({ status })} options={statusFilters(asked.status)} />
+            <Button kind="quiet" label={more ? 'Fewer filters' : refinements ? 'More filters (' + refinements + ')' : 'More filters'} onPress={() => setMore(!more)} />
+            {more && <>
+              <Filter label="Priority" value={asked.priority ?? ''} onChange={(priority) => set({ priority })} options={[{ id: '', label: 'Any priority' }, ...PRIORITIES.map((p) => ({ id: p, label: priorityLabel(p) }))]} />
+              <Filter label="Due date" value={asked.due ?? ''} onChange={(due) => set({ due })} options={DUE_FILTERS} />
+              {data.members.length > 1 && <Filter label="Person" value={asked.person ?? ''} onChange={(person) => set({ person })} options={[{ id: '', label: 'Anyone' }, ...data.members.map((m) => ({ id: m.user_id, label: m.full_name }))]} />}
+            </>}
+          </FilterBar>
+        </>}
+      </>}>
         {!data.projects.length ? (
           <>
             <Empty icon="folder-outline">Create a project to start listing your tasks.</Empty>
@@ -51,15 +68,6 @@ export default function Projects() {
           </>
         ) : (
           <>
-            <Filter plain label="Project" value={project?.id ?? 'all'} onChange={(id) => set({ project: id })} options={[{ id: 'all', label: 'All projects' }, ...data.projects.map((p) => ({ id: p.id, label: p.name }))]} />
-            <Segmented label="Board view" value={asked.board === 'kanban' ? 'kanban' : 'table'} onChange={(board) => set({ board })} options={BOARD_VIEWS} />
-            <SearchField label="Search tasks" value={query} onChangeText={setQuery} />
-            <FilterBar active={filtering} onClear={() => { setQuery(''); set({ status: '', priority: '', due: '', person: '' }); }}>
-              <Filter label="Status" value={asked.status ?? ''} onChange={(status) => set({ status })} options={statusFilters(asked.status)} />
-              <Filter label="Priority" value={asked.priority ?? ''} onChange={(priority) => set({ priority })} options={[{ id: '', label: 'Any priority' }, ...PRIORITIES.map((p) => ({ id: p, label: priorityLabel(p) }))]} />
-              <Filter label="Due date" value={asked.due ?? ''} onChange={(due) => set({ due })} options={DUE_FILTERS} />
-              {data.members.length > 1 && <Filter label="Person" value={asked.person ?? ''} onChange={(person) => set({ person })} options={[{ id: '', label: 'Anyone' }, ...data.members.map((m) => ({ id: m.user_id, label: m.full_name }))]} />}
-            </FilterBar>
             <T tone="muted">{project?.description ? `${project.description} · ` : ''}{progress(all)}% done</T>
             {filtering && !shown.length ? <Empty icon="search">No tasks match these filters.</Empty> : asked.board === 'kanban' ? (
               <ScrollView horizontal keyboardShouldPersistTaps="handled" nestedScrollEnabled contentContainerStyle={{ gap: space.md, paddingBottom: space.sm }}>
@@ -71,9 +79,9 @@ export default function Projects() {
                         <T bold>{column.label}</T><T tone="muted" size="caption">{count(items.length)}</T>
                       </View>
                       <Group edge={statusColors[column.id].bg}>
-                        {items.map((task) => <TaskRow key={task.id} task={task} showProject={!project} />)}
                         {canEdit && project ? <AddLine label={`Add task to ${column.label}`} onAdd={(title) => add(title, column.id)} />
                           : !items.length && <T tone="muted" style={{ padding: space.md }}>No tasks.</T>}
+                        {items.map((task) => <TaskRow key={task.id} task={task} showProject={!project} />)}
                       </Group>
                     </View>
                   );
@@ -84,15 +92,15 @@ export default function Projects() {
               if (filtering && !items.length) return null;
               return (
                 <BoardSection key={`${project?.id ?? 'all'}-${group.id}`} title={group.title} color={group.color} count={count(items.length)} footer={<StatusBar tasks={items} />}>
-                  {items.map((t) => <TaskRow key={t.id} task={t} showProject={!project} />)}
                   {canEdit && project ? <AddLine key="add" label="Add a task" onAdd={(title) => add(title, group.addStatus)} />
                     : !items.length && <T key="none" tone="muted" style={{ padding: 16 }}>No tasks.</T>}
+                  {items.map((t) => <TaskRow key={t.id} task={t} showProject={!project} />)}
                 </BoardSection>
               );
             })}
-            {project && <Button label="Workspace" kind="quiet" onPress={() => router.navigate({ pathname: '/meetings', params: { project: project.id, view: 'meetings' } })} />}
+            {project && <Button label="Meetings" kind="quiet" onPress={() => router.navigate({ pathname: '/meetings', params: { project: project.id, view: 'meetings' } })} />}
             {project && canEdit && <Button label="+ New meeting" kind="quiet" onPress={() => router.push({ pathname: '/new-meeting', params: { project: project.id } })} />}
-            {project && <Button label="Share this project (view only)" kind="quiet" onPress={() => void shareWork(data, store, { projects: [project.id], meetings: [], references: false }, false, project.name).catch(fail)} />}
+            {project && <Button label="Share this project (view only)" kind="quiet" onPress={() => void shareWork(data, store, { projects: [project.id], meetings: [] }, project.name).catch(fail)} />}
           </>
         )}
       </Screen>

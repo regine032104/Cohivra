@@ -1,4 +1,4 @@
-/** Small made-up pictures and sounds for the sample data, built here so nothing has to be downloaded. */
+/** Small made-up pictures for the sample data, built here so nothing has to be downloaded. */
 
 const crcTable = (() => {
   const table = new Uint32Array(256);
@@ -121,19 +121,4 @@ export function mockScreenshot(kind: 'login' | 'cart' | 'profile'): string {
       rect(150, 136, 70, 10, 6);
     }
   });
-}
-
-/** A short, quiet tone that stands in for a recorded meeting. */
-export function mockRecording(seconds = 3): Uint8Array {
-  const rate = 8000;
-  const samples = rate * seconds;
-  const out = new Uint8Array(44 + samples);
-  const view = new DataView(out.buffer);
-  const tag = (at: number, value: string) => { for (let i = 0; i < value.length; i += 1) out[at + i] = value.charCodeAt(i); };
-  tag(0, 'RIFF'); view.setUint32(4, 36 + samples, true); tag(8, 'WAVE'); tag(12, 'fmt ');
-  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
-  view.setUint32(24, rate, true); view.setUint32(28, rate, true); view.setUint16(32, 1, true); view.setUint16(34, 8, true);
-  tag(36, 'data'); view.setUint32(40, samples, true);
-  for (let i = 0; i < samples; i += 1) out[44 + i] = 128 + Math.round(10 * Math.sin((2 * Math.PI * 330 * i) / rate));
-  return out;
 }

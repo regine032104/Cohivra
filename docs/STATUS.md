@@ -20,19 +20,17 @@ instructions and later requests. Compare it with the master prompt and add what 
 | Agenda, notes and minutes as full documents | Yes | Yes |
 | Minutes: standard sections, approve and lock, rebuild, copy, download, share page | Yes | Yes |
 | Action items to tasks or tickets without duplicates; CSV of action items and attendance | Yes | Yes |
-| Audio recording, no time limit: consent tick, pause, resume, upload, play, save | Yes | Yes |
 | Transcript (typed or pasted) and "Copy AI prompt" for drafting minutes | Yes | Yes |
 | Files | Add, search, filter, download | Documents tab > Files |
-| References | Search and filters, APA/IEEE, export; fill from link, DOI or file | Same, with fewer file types |
 | Light, dark or match-device mode, six colors | Yes | Yes |
 | View-only sharing as a web page | Yes | Yes |
-| Backup and restore, documents and recordings included | Yes | Yes |
+| Backup and restore, including documents and legacy files | Yes | Yes |
 | Online mode: sign-in, workspaces, sync | Optional, off by default; needs the newest migration | Same |
 
 ## Needs an account or key from the owner
 
 - **Google Drive:** needs a Google OAuth client ID. Until then, download or send a file and save it to Drive.
-- **Automatic transcription and AI-written minutes:** needs a speech or AI service key. "Copy AI prompt" works with
+- **AI-written minutes:** needs an AI service key. "Copy AI prompt" works with
   any AI chat tool, and the prompt forbids inventing decisions, people or deadlines.
 - **Google Meet, Teams, Zoom or calendar connections:** only pasted links, calendar files and email drafts today.
 
@@ -44,8 +42,7 @@ the same document together. Personal mode has no accounts, so it shares view-onl
 ## Not built
 
 Comments on documents (tasks and tickets have comments), spreadsheet (XLSX) downloads (CSV instead), reminders other
-than through the calendar file, a live view-only link, sync between devices in personal mode, recording while the phone
-app is closed, renaming or deleting projects, removing people, calendar view, PDF reading and annotation, and
+than through the calendar file, a live view-only link, sync between devices in personal mode, renaming or deleting projects, removing people, calendar view, PDF reading and annotation, and
 end-to-end tests.
 
 ## Verified (2026-12-05)

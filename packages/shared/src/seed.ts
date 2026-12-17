@@ -35,11 +35,8 @@ export function seed(now = new Date()): Snapshot {
     ],
     recordings: [],
     documents: [],
+    document_folders: [],
     pages: [],
-    library_references: [{
-      id: 'r-1', workspace_id: ws, project_id: 'p-1', type: 'article', title: 'A mathematical theory of communication', authors: ['Shannon, Claude E.'],
-      year: 1948, venue: 'Bell System Technical Journal', volume: '27', issue: '3', pages: '379-423', doi: '10.1002/j.1538-7305.1948.tb01338.x', url: '',
-      abstract: '', tags: ['theory'], notes: '', is_read: true, added_by: 'you', created_at,
-    }],
+    library_references: [],
   };
 }

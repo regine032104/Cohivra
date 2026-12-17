@@ -1,21 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import NativeSegmentedControl, { type SegmentedControlProps } from '@react-native-segmented-control/segmented-control';
+import { font } from '../lib/fonts';
 import { radius, space, themeColors, type, type Colors } from '@cohivra/shared';
 import { useWorkspace } from '@cohivra/shared/react';
 import * as Haptics from 'expo-haptics';
-import { Children, isValidElement, type ComponentProps, type ComponentType, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View, type TextInputProps, type TextStyle } from 'react-native';
+import { useState, Children, isValidElement, type ComponentProps, type ReactNode } from 'react';
+import { useWindowDimensions, Pressable, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View, type TextInputProps, type TextStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '../lib/theme';
 
-// The package's class typings predate React Native 0.88, so only its props are reused.
-const SegmentedControl = NativeSegmentedControl as unknown as ComponentType<SegmentedControlProps>;
 
 export function useColors(): Colors {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   return themeColors(scheme, useTheme().accent);
 }
-export const DISPLAY_FONT = 'Newsreader_500Medium';
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 /** Reanimated follows the system Reduce Motion setting for these by default. */
@@ -28,11 +25,14 @@ const ignore = () => {};
 export const selectionHaptic = () => { void Haptics.selectionAsync().catch(ignore); };
 export const impactHaptic = () => { void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(ignore); };
 
-export function Screen({ children }: { children: ReactNode }) {
+export function Screen({ children, tools }: { children: ReactNode; tools?: ReactNode }) {
+  const { height } = useWindowDimensions();
+  const [toolsHeight, setToolsHeight] = useState(0);
   const c = useColors();
   return (
-    <ScrollView style={{ backgroundColor: c.canvas }} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentInsetAdjustmentBehavior="automatic">
+    <ScrollView stickyHeaderIndices={tools && toolsHeight < height * 0.52 ? [1] : undefined} style={{ backgroundColor: c.canvas }} contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentInsetAdjustmentBehavior="automatic">
       <Notices />
+      {tools && <View onLayout={e => setToolsHeight(e.nativeEvent.layout.height)} style={{ backgroundColor: c.canvas, gap: space.sm, paddingVertical: space.xs }}>{tools}</View>}
       {children}
     </ScrollView>
   );
@@ -55,9 +55,11 @@ function Notices() {
   );
 }
 
-export function T({ children, tone = 'ink', size = 'body', bold, serif, selectable, style }: { children: ReactNode; tone?: keyof Colors; size?: keyof typeof type; bold?: boolean; serif?: boolean; selectable?: boolean; style?: TextStyle }) {
+export function T({ children, tone = 'ink', size = 'body', bold, selectable, style }: { children: ReactNode; tone?: keyof Colors; size?: keyof typeof type; bold?: boolean; selectable?: boolean; style?: TextStyle }) {
   const c = useColors();
-  return <Text selectable={selectable} style={[{ color: c[tone], fontSize: type[size] }, bold && { fontWeight: '600' }, serif && { fontFamily: DISPLAY_FONT }, style]}>{children}</Text>;
+  const { fontWeight, ...rest } = style ?? {};
+  const fontFamily = fontWeight === '700' ? font.bold : bold || fontWeight === '600' ? font.semibold : fontWeight === '500' ? font.medium : font.regular;
+  return <Text selectable={selectable} style={[{ color: c[tone], fontSize: type[size], fontFamily }, rest]}>{children}</Text>;
 }
 
 export const Heading = ({ children }: { children: ReactNode }) => (
@@ -75,7 +77,7 @@ export function Group({ children, edge }: { children: ReactNode; edge?: string }
   const items = Children.toArray(children).filter(isValidElement);
   if (!items.length) return null;
   return (
-    <Animated.View layout={MOVE} style={[styles.group, { backgroundColor: c.surface }, !!edge && { borderLeftWidth: 6, borderLeftColor: edge }]}>
+    <Animated.View layout={MOVE} style={[styles.group, { backgroundColor: c.surface }, !!edge && { borderLeftWidth: 3, borderLeftColor: edge }]}>
       <LayoutAnimationConfig skipEntering>
         {items.map((child, i) => (
           <Animated.View key={child.key ?? i} entering={ENTER} exiting={EXIT} layout={MOVE}>
@@ -94,7 +96,7 @@ export function Row({ title, subtitle, tone = 'muted', onPress, leading, trailin
     <>
       {leading}
       <View style={{ flex: 1, gap: 2 }}>
-        <T size="lead">{title}</T>
+        <T bold>{title}</T>
         {!!subtitle && <T tone={tone} size="caption">{subtitle}</T>}
       </View>
       {onPress && !trailing && <Ionicons name="chevron-forward" size={18} color={c.muted} />}
@@ -133,7 +135,7 @@ export function BarButton({ label, onPress }: { label: string; onPress: () => vo
   const c = useColors();
   return (
     <Pressable accessibilityRole="button" hitSlop={8} onPress={onPress} style={({ pressed }) => [styles.barButton, { opacity: pressed ? 0.5 : 1 }]}>
-      <Text style={{ color: c.accent, fontSize: type.lead }}>{label}</Text>
+      <Text style={{ color: c.accent, fontSize: type.body, fontFamily: font.semibold }}>{label}</Text>
     </Pressable>
   );
 }
@@ -142,15 +144,15 @@ export function Button({ label, onPress, kind = 'primary', disabled }: { label: 
   const c = useColors();
   const scale = useSharedValue(1);
   const pressed = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const background = kind === 'primary' ? c.accent : kind === 'danger' ? c.dangerSoft : c.accentSoft;
-  const color = kind === 'primary' ? c.accentInk : kind === 'danger' ? c.danger : c.accent;
+  const background = kind === 'primary' ? c.accent : kind === 'danger' ? c.dangerSoft : c.surface;
+  const color = kind === 'primary' ? c.accentInk : kind === 'danger' ? c.danger : c.ink;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled}
       onPressIn={() => { scale.value = withSpring(0.96, SPRING); }}
       onPressOut={() => { scale.value = withSpring(1, SPRING); }}
       onPress={() => { if (kind === 'primary') impactHaptic(); else selectionHaptic(); onPress(); }}>
-      <Animated.View style={[styles.button, { backgroundColor: background, opacity: disabled ? 0.4 : 1 }, pressed]}>
-        <Text style={{ color, fontWeight: '600', fontSize: type.lead }}>{label}</Text>
+      <Animated.View style={[styles.button, { backgroundColor: background, borderColor: kind === 'quiet' ? c.line : background, opacity: disabled ? 0.4 : 1 }, pressed]}>
+        <Text style={{ color, fontFamily: font.semibold, textAlign: 'center', fontSize: type.body }}>{label}</Text>
       </Animated.View>
     </Pressable>
   );
@@ -162,7 +164,7 @@ export function Input({ label, style, ...props }: TextInputProps & { label: stri
     <View style={{ gap: space.xs + 2 }}>
       <T tone="muted" size="caption" style={styles.label}>{label}</T>
       <TextInput accessibilityLabel={label} placeholderTextColor={c.muted} selectionColor={c.accent} clearButtonMode={props.multiline ? 'never' : 'while-editing'} {...props}
-        style={[styles.input, { color: c.ink, backgroundColor: c.surface }, props.multiline && { minHeight: 112, textAlignVertical: 'top' }, style]} />
+        style={[styles.input, { color: c.ink, backgroundColor: c.surface, borderColor: c.line }, props.multiline && { minHeight: 112, textAlignVertical: 'top' }, style]} />
     </View>
   );
 }
@@ -170,7 +172,7 @@ export function Input({ label, style, ...props }: TextInputProps & { label: stri
 export function SearchField({ label, value, onChangeText }: { label: string; value: string; onChangeText: (text: string) => void }) {
   const c = useColors();
   return (
-    <View style={[styles.search, { backgroundColor: c.surface }]}>
+    <View style={[styles.search, { backgroundColor: c.surface, borderColor: c.line }]}>
       <Ionicons name="search" size={18} color={c.muted} />
       <TextInput accessibilityLabel={label} placeholder={label} placeholderTextColor={c.muted} selectionColor={c.accent} clearButtonMode="while-editing" autoCorrect={false}
         value={value} onChangeText={onChangeText} style={[styles.searchInput, { color: c.ink }]} />
@@ -193,17 +195,23 @@ export function CheckRow({ title, subtitle, checked, onChange }: { title: string
   );
 }
 
-/** The platform segmented control, for a few short, mutually exclusive choices. */
+/** Let labels wrap at large text sizes instead of truncating native segments. */
 export function Segmented<V extends string>({ label, options, value, onChange }: { label: string; options: { id: V; label: string }[]; value: V; onChange: (v: V) => void }) {
   const c = useColors();
-  const dark = useColorScheme() === 'dark';
   return (
     <View style={{ gap: space.xs + 2 }}>
-      <T tone="muted" size="caption" style={styles.label}>{label}</T>
-      <SegmentedControl accessibilityLabel={label} appearance={dark ? 'dark' : 'light'} style={styles.segmented}
-        backgroundColor={c.sunken} tintColor={c.raised} fontStyle={{ color: c.ink }} activeFontStyle={{ color: c.ink, fontWeight: '600' }}
-        values={options.map((o) => o.label)} selectedIndex={options.findIndex((o) => o.id === value)}
-        onChange={(e) => { const next = options[e.nativeEvent.selectedSegmentIndex]; if (next) { selectionHaptic(); onChange(next.id); } }} />
+      {!['Show', 'View', 'Section', 'Board view'].includes(label) && <T tone="muted" size="caption" style={styles.label}>{label}</T>}
+      <View accessibilityLabel={label} style={[styles.segmented, { backgroundColor: c.surface, borderColor: c.line }]}>
+        {options.map(option => {
+          const selected = option.id === value;
+          return <Pressable key={option.id} accessibilityRole="button" accessibilityState={{ selected }}
+            accessibilityLabel={label + ', ' + option.label}
+            onPress={() => { selectionHaptic(); onChange(option.id); }}
+            style={({ pressed }) => [styles.segment, { backgroundColor: selected ? c.accent : pressed ? c.sunken : 'transparent' }]}>
+            <T size="caption" bold={selected} tone={selected ? 'accentInk' : 'muted'} style={{ textAlign: 'center' }}>{option.label}</T>
+          </Pressable>;
+        })}
+      </View>
     </View>
   );
 }
@@ -219,7 +227,7 @@ export function Chips<V extends string>({ label, options, value, onChange }: { l
           return (
             <Pressable key={o.id} accessibilityRole="button" accessibilityState={{ selected: active }} onPress={() => { selectionHaptic(); onChange(o.id); }}
               style={({ pressed }) => [styles.chip, { backgroundColor: active ? c.accent : c.surface, opacity: pressed ? 0.7 : 1 }]}>
-              <Text style={{ color: active ? c.accentInk : c.ink, fontWeight: active ? '600' : '400', fontSize: type.body }}>{o.label}</Text>
+              <Text style={{ color: active ? c.accentInk : c.ink, fontFamily: active ? font.semibold : font.regular, fontSize: type.body }}>{o.label}</Text>
             </Pressable>
           );
         })}
@@ -240,7 +248,7 @@ export function Empty({ children, icon }: { children: ReactNode; icon?: IconName
 
 const styles = StyleSheet.create({
   screen: { padding: space.lg, gap: space.md, paddingBottom: space.xxl * 3 },
-  notice: { padding: space.md, borderRadius: radius.md, overflow: 'hidden', fontSize: type.body },
+  notice: { fontFamily: font.medium, padding: space.md, borderRadius: radius.md, overflow: 'hidden', fontSize: type.body },
   heading: { marginTop: space.md, marginLeft: space.xs },
   card: { borderRadius: radius.lg, borderCurve: 'continuous', padding: space.lg, gap: space.sm },
   group: { borderRadius: radius.lg, borderCurve: 'continuous', overflow: 'hidden' },
@@ -250,13 +258,14 @@ const styles = StyleSheet.create({
   tile: { width: 40, height: 40, borderRadius: radius.md, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
   iconButton: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   barButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space.xs },
-  button: { minHeight: 50, borderRadius: radius.pill, paddingHorizontal: space.xl, alignItems: 'center', justifyContent: 'center' },
-  label: { marginLeft: space.xs, fontWeight: '500' },
-  input: { minHeight: 48, borderRadius: radius.md, borderCurve: 'continuous', paddingHorizontal: space.lg, paddingVertical: space.md, fontSize: type.lead },
-  segmented: { height: 36 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 46, borderRadius: radius.pill, paddingHorizontal: space.lg },
-  searchInput: { flex: 1, fontSize: type.lead, paddingVertical: space.sm },
+  button: { minHeight: 46, borderWidth: 1, borderRadius: radius.md, paddingVertical: space.sm, paddingHorizontal: space.lg, alignItems: 'center', justifyContent: 'center' },
+  label: { marginLeft: space.xs, fontWeight: '600' },
+  input: { fontFamily: font.regular, borderWidth: 1, minHeight: 46, borderRadius: radius.md, borderCurve: 'continuous', paddingHorizontal: space.lg, paddingVertical: space.md, fontSize: type.lead },
+  segmented: { flexDirection: 'row', padding: 3, borderRadius: radius.hero, borderWidth: 1 },
+  segment: { flex: 1, minHeight: 44, justifyContent: 'center', padding: 3, borderRadius: radius.hero },
+  search: { borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 46, borderRadius: radius.pill, paddingHorizontal: space.lg },
+  searchInput: { fontFamily: font.regular, flex: 1, fontSize: type.lead, paddingVertical: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: { minHeight: 40, justifyContent: 'center', borderRadius: radius.pill, paddingHorizontal: space.lg },
+  chip: { minHeight: 44, justifyContent: 'center', borderRadius: radius.pill, paddingHorizontal: space.lg },
   empty: { alignItems: 'center', gap: space.md, padding: space.xl, borderRadius: radius.lg, borderCurve: 'continuous' },
 });

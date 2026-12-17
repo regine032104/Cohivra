@@ -8,9 +8,10 @@ export type ReferenceType = 'article' | 'book' | 'conference' | 'report' | 'web'
 
 export interface Workspace { id: string; name: string; created_at: string; /** IANA name, for example Asia/Manila. Deadlines and reminders are read in it. */ time_zone?: string }
 /** Someone invited by email who has not signed up yet. They join when they do. */
-export interface Invite { email: string; role: Role; created_at: string; token?: string; expires_at?: string; revoked_at?: string | null; accepted_at?: string | null }
-export interface Member { id: string; workspace_id: string; user_id: string; role: Role; full_name: string; email: string }
-export interface Project { id: string; workspace_id: string; key: string; name: string; description: string; created_at: string; next_task_number?: number }
+export interface InviteDetails { display_name?: string | null; position?: string | null }
+export interface Invite extends InviteDetails { email: string; role: Role; created_at: string; token?: string; expires_at?: string; revoked_at?: string | null; accepted_at?: string | null }
+export interface Member { id: string; workspace_id: string; user_id: string; role: Role; full_name: string; email: string; position?: string | null }
+export interface Project { id: string; workspace_id: string; key: string; name: string; description: string; created_at: string; next_task_number?: number; due_date?: string | null }
 export interface Sprint { id: string; workspace_id: string; project_id: string; name: string; goal: string; starts_on: string | null; ends_on: string | null; state: SprintState; created_at: string }
 export interface Task {
   id: string; workspace_id: string; project_id: string; sprint_id: string | null; meeting_id: string | null;
@@ -36,10 +37,12 @@ export interface PageVersion { id: string; saved_at: string; words: number }
 /** A document written inside Cohivra. Its body is stored apart from this record, so lists stay light. */
 export interface Page {
   id: string; workspace_id: string; project_id: string | null; meeting_id: string | null; task_id: string | null;
+  folder_id?: string | null;
   kind: PageKind; title: string; excerpt: string; words: number; versions: PageVersion[]; updated_at: string; created_by: string; created_at: string;
 }
 export interface Recording { id: string; workspace_id: string; meeting_id: string; path: string; mime: string; duration_seconds: number; size_bytes: number; created_by: string; created_at: string }
-export interface DocumentFile { id: string; workspace_id: string; project_id: string | null; name: string; path: string; mime: string; size_bytes: number; version: number; uploaded_by: string; created_at: string; task_id?: string | null; meeting_id?: string | null }
+export interface DocumentFile { id: string; workspace_id: string; project_id: string | null; name: string; path: string; mime: string; size_bytes: number; version: number; uploaded_by: string; created_at: string; task_id?: string | null; meeting_id?: string | null; folder_id?: string | null }
+export interface DocumentFolder { id: string; workspace_id: string; parent_id: string | null; name: string; created_at: string }
 export interface Reference {
   id: string; workspace_id: string; project_id: string | null; type: ReferenceType; title: string; authors: string[];
   year: number | null; venue: string; volume: string; issue: string; pages: string; doi: string; url: string;
@@ -48,7 +51,7 @@ export interface Reference {
 
 export interface Tables {
   projects: Project; sprints: Sprint; tasks: Task; comments: Comment; meetings: Meeting;
-  recordings: Recording; documents: DocumentFile; library_references: Reference; pages: Page;
+  recordings: Recording; documents: DocumentFile; library_references: Reference; pages: Page; document_folders: DocumentFolder;
 }
 export type TableName = keyof Tables;
 export type Snapshot = { workspace: Workspace; userId: string; members: Member[] } & { [K in TableName]: Tables[K][] };

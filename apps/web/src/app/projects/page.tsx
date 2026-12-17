@@ -1,19 +1,21 @@
 "use client";
+import { ProjectOverview } from "@/components/ProjectOverview";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useDeferredValue, useState, type CSSProperties, type DragEvent, type FormEvent } from "react";
-import { archivedProjects, BOARD_GROUPS, byPosition, documentProject, DUE_FILTERS, DUPLICATE_PROJECT_NAME, filterTasks, formatDateTime, isOverdue, isTicket, kindLabel, localDate, memberName, positionFor, PRIORITIES, priorityColors, priorityLabel, projectKey, projectNameTaken, progress, statusColors, statusFilters, STATUSES, type DueFilter, type Priority, type Project, type Task, type TaskFilter, type TaskStatus } from "@cohivra/shared";
+import { useState, type CSSProperties, type DragEvent } from "react";
+import { archivedProjects, BOARD_GROUPS, byPosition, documentProject, DUE_FILTERS, filterTasks, formatDateTime, isOverdue, isTicket, kindLabel, localDate, memberName, positionFor, PRIORITIES, priorityColors, priorityLabel, progress, statusColors, statusFilters, STATUSES, type DueFilter, type Priority, type Project, type Task, type TaskFilter, type TaskStatus } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
 import { AddPerson } from "@/components/AddPerson";
+import { ANY_DATE, CalendarFilter, compareDates, hasPeriod, withinDates } from "@/components/CalendarFilter";
 import { FileList } from "@/components/Files";
-import { useOpenWork } from "@/components/useOpenWork";
 import { AddRow, CellSelect, StatusBar, TableGroup } from "@/components/Board";
-import { NewMeeting } from "@/components/MeetingsPanel";
+import { NewMeeting, NewProject, NewTask } from "@/components/CreationForms";
 import { TaskPanel } from "@/components/TaskPanel";
 import { Icon } from "@/components/icons";
-import { Avatar, Empty, Field, Filter, FilterBar, Glide, Modal, PageHeader, PageTransition, PriorityTag, SearchField, Segmented } from "@/components/ui";
+import { Avatar, Empty, Filter, FilterBar, MoreFilters, Glide, Modal, PageHeader, PageTools, PageTransition, PriorityTag, SearchField, Segmented } from "@/components/ui";
 
 const priorityOptions = PRIORITIES.map((p) => ({ id: p, label: priorityLabel(p) }));
+const dueOptions = DUE_FILTERS.filter(({ id }) => id !== "none");
 const NO_FILTER: TaskFilter = { query: "", status: "", priority: "", person: "", due: "" };
 const TASK_DRAG = "application/x-cohivra-task";
 /** The last choice in a Person list; it opens a small window for a new name instead of picking someone. */
@@ -21,11 +23,26 @@ const ADD_PERSON = "__add_person";
 const count = (n: number, noun = "task") => `${n} ${n === 1 ? noun : `${noun}s`}`;
 
 export default function Projects() {
-  const { data, update, canEdit, store } = useWorkspace();
   const asked = useSearchParams();
-  const selected = asked.get("project") ?? (asked.get("status") || asked.get("due") ? "all" : "");
-  const view = asked.get("view") === "kanban" ? "kanban" : "table";
-  const [filter, setFilter] = useState<TaskFilter>(() => ({ ...NO_FILTER, status: (asked.get("status") ?? "") as TaskFilter["status"], due: (asked.get("due") ?? "") as DueFilter }));
+  return <ProjectWorkspace key={JSON.stringify([asked.get("status"), asked.get("due"), asked.get("person")])} asked={asked} />;
+}
+
+function ProjectWorkspace({ asked }: { asked: ReturnType<typeof useSearchParams> }) {
+  const { data, update, canEdit, store } = useWorkspace();
+  const router = useRouter();
+  const selected = asked.get("project");
+  const viewParam = asked.get("view");
+  const archiveRequested = asked.get("archive") === "1";
+  const view = viewParam === "kanban" ? "kanban" : "table";
+  const [filter, setFilter] = useState<TaskFilter>(() => ({
+    ...NO_FILTER,
+    person: asked.get("person") ?? "",
+    status: (asked.get("status") ?? "") as TaskFilter["status"],
+    due: dueOptions.find(({ id }) => id === asked.get("due"))?.id ?? "",
+  }));
+  const [projectLayout, setLayout] = useState<"cards" | "list">("list");
+  const [projectDates, setProjectDates] = useState(ANY_DATE);
+  const [taskDates, setTaskDates] = useState(ANY_DATE);
   const [open, setOpen] = useState<string | null>(null);
   // The task that asked for a new person from its Person list.
   const [naming, setNaming] = useState<Task | null>(null);
@@ -35,30 +52,37 @@ export default function Projects() {
   const [adding, setAdding] = useState<TaskStatus | null>(null);
   const [meetingProject, setMeetingProject] = useState("");
   const [dropTarget, setDropTarget] = useState("");
-  const openWork = useOpenWork();
-  // A task's name goes to where its work is done; if there is nothing to open, the quick details show instead.
-  const work = (t: Task) => void openWork(t).then((opened) => { if (!opened) setOpen(t.id); });
-  const everything = selected === "all";
-  const project = everything ? undefined : data.projects.find((p) => p.id === selected);
-  // With no project chosen, the page lists every project; choosing one opens its tasks.
-  const listing = !everything && !project;
+  const work = (t: Task) => router.push((isTicket(t) ? "/tickets/" : "/tasks/") + t.id);
+  const project = selected === "all" ? undefined : data.projects.find((p) => p.id === selected);
+  const everything = selected === "all" || (!selected && !archiveRequested && viewParam !== "projects"
+    && (viewParam === "table" || viewParam === "kanban" || !!asked.get("status") || !!asked.get("due")));
+  const listing = !project && !everything;
   // A project whose tasks are all done is archived by itself, with everything that belongs to it.
   const archived = archivedProjects(data);
-  const archiveView = listing && asked.get("archive") === "1";
+  const archiveView = listing && archiveRequested;
   const active = data.projects.filter((p) => !archived.has(p.id));
+  const today = localDate();
+  const projectRows = listing && !archiveView ? active.map((project) => ({ project, summary: summarize(data.tasks.filter((task) => task.project_id === project.id), today, project.due_date) })) : [];
+  const listedProjects = projectRows.filter(({ summary }) => withinDates(summary.due, projectDates))
+    .sort((a, b) => compareDates(a.summary.due, b.summary.due, projectDates.order));
   const showPeople = !!data.members.length;
-  // Deferred so rows and cards glide to their new place when work moves.
-  const tasks = useDeferredValue(data.tasks);
+  // Status, progress and automatic archive must use the same snapshot.
+  const tasks = data.tasks;
   const all = project ? tasks.filter((t) => t.project_id === project.id) : tasks.filter((t) => !archived.has(t.project_id));
   const still = !!open || creating || !!adding || !!dropTarget;
-  const shown = filterTasks(all, filter).sort(byPosition);
-  const filtering = Object.values(filter).some(Boolean);
+  const shown = filterTasks(all, filter).filter((task) => withinDates(task.due_date, taskDates))
+    .sort((a, b) => compareDates(a.due_date, b.due_date, taskDates.order) || byPosition(a, b));
+  const filtering = Object.values(filter).some(Boolean) || hasPeriod(taskDates);
   const set = (patch: TaskFilter) => setFilter({ ...filter, ...patch });
   const projectName = (id: string) => data.projects.find((p) => p.id === id)?.name ?? "";
 
   function setBoardParam(key: "project" | "view", value: string) {
     const url = new URL(window.location.href);
     url.searchParams.set(key, value);
+    if (key === "project") {
+      url.searchParams.delete("archive");
+      if (url.searchParams.get("view") === "projects") url.searchParams.delete("view");
+    }
     window.history.replaceState(null, "", url);
   }
 
@@ -114,9 +138,9 @@ export default function Projects() {
                 }}>
                 <Icon name="grip" className="size-4" />
               </button>}
-              {/* The name opens the task's work. The small button at the end opens the quick details. */}
+              {/* The name opens the task or ticket. The small button at the end opens the quick details. */}
               <button type="button" onClick={() => work(t)} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-2 text-left hover:text-accent">
-                <span className="min-w-0 flex-1 truncate font-medium" title={t.title}>{t.title}</span>
+                <span className="min-w-0 flex-1 truncate font-medium" title={t.title}>{isTicket(t) && <Icon name="tickets" className="mr-1 inline size-4 text-accent" />}{t.title}</span>
                 {!!comments && <span className="tabular rounded-full bg-accent-soft px-1.5 text-[11px] font-semibold text-accent" title={`${comments} comments`}>{comments}</span>}
               </button>
               <button type="button" aria-label={`Details of ${t.title}`} title="Details, comments and delete" onClick={() => setOpen(t.id)} className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-sunken hover:text-accent">
@@ -124,25 +148,25 @@ export default function Projects() {
               </button>
             </div>
           </td>
-          {everything && <td><span className="block truncate px-2 text-center text-[0.8125rem] text-muted">{projectName(t.project_id)}</span></td>}
+          {everything && <td className="task-project"><span className="block px-2 py-1 text-center text-[0.8125rem] text-muted wrap-anywhere">{projectName(t.project_id)}</span></td>}
           {showPeople && (
-            <td>
+            <td className="task-owner">
               <label className="relative flex h-11 items-center justify-center">
                 <Avatar name={memberName(data, t.assignee_id)} />
                 <select aria-label={`Who does ${t.title}`} className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-default" disabled={!canEdit} value={t.assignee_id ?? ""} onChange={(e) => {
                   if (e.target.value === ADD_PERSON) return setNaming(t);
                   void update("tasks", t.id, { assignee_id: e.target.value || null });
                 }}>
-                  <option value="">Nobody yet</option>
+                  <option value="">Unassigned</option>
                   {data.members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name}</option>)}
                   {canEdit && <option value={ADD_PERSON}>+ Add a person…</option>}
                 </select>
               </label>
             </td>
           )}
-          <td><CellSelect label={`Status of ${t.title}`} value={t.status} colors={statusColors[t.status]} options={STATUSES} disabled={!canEdit} onChange={(s) => moveTask(t, s)} /></td>
-          <td><CellSelect<Priority> label={`Priority of ${t.title}`} value={t.priority} colors={priorityColors[t.priority]} options={priorityOptions} disabled={!canEdit} onChange={(priority) => void update("tasks", t.id, { priority })} /></td>
-          <td>
+          <td className="task-state"><CellSelect label={`Status of ${t.title}`} value={t.status} colors={statusColors[t.status]} options={STATUSES} disabled={!canEdit} onChange={(s) => moveTask(t, s)} /></td>
+          <td className="task-priority"><CellSelect<Priority> label={`Priority of ${t.title}`} value={t.priority} colors={priorityColors[t.priority]} options={priorityOptions} disabled={!canEdit} onChange={(priority) => void update("tasks", t.id, { priority })} /></td>
+          <td className="task-date">
             <input type="date" aria-label={`Due date of ${t.title}`} className={`cell-input tabular ${isOverdue(t) ? "font-semibold text-danger" : t.due_date ? "" : "text-muted"}`} disabled={!canEdit} value={t.due_date ?? ""} onChange={(e) => void update("tasks", t.id, { due_date: e.target.value || null })} />
           </td>
         </tr>
@@ -154,7 +178,7 @@ export default function Projects() {
     <Glide key={t.id} id={`card-${t.id}`} still={still}>
       <li draggable={canEdit} onDragStart={(e) => { dragTask(e, t); e.currentTarget.dataset.dragging = ""; }} onDragEnd={(e) => { delete e.currentTarget.dataset.dragging; setDropTarget(""); }}
         onDragOver={dragOver(t.id)} onDrop={drop(t.status, t)} data-drop={dropTarget === t.id || undefined}
-        className={`rounded-xl bg-surface p-3.5 shadow-[0_1px_2px_rgb(0_0_0/0.07)] transition-[box-shadow,opacity,rotate] duration-200 hover:shadow-[var(--shadow-float)] data-dragging:rotate-1 data-dragging:opacity-40 data-[drop]:ring-2 data-[drop]:ring-accent ${canEdit ? "cursor-grab active:cursor-grabbing" : ""}`}>
+        className={`rounded-md border border-line bg-surface p-3 transition-opacity hover:border-accent data-dragging:opacity-40 data-[drop]:ring-2 data-[drop]:ring-accent ${canEdit ? "cursor-grab active:cursor-grabbing" : ""}`}>
         <div className="flex items-start gap-1.5">
           {canEdit && <span draggable aria-hidden="true" title="Drag to move task" className="-ml-1 flex h-7 w-6 shrink-0 items-center justify-center text-muted">
             <Icon name="grip" className="size-4" />
@@ -180,47 +204,73 @@ export default function Projects() {
     </Glide>
   );
 
+  if (project && viewParam === "overview") return <ProjectOverview project={project} />;
   return (
     <PageTransition>
-      <PageHeader title={project?.name ?? (everything ? "All tasks" : archiveView ? "Archive" : "Projects")}
-        back={!listing ? (project && archived.has(project.id) ? { href: "/projects?archive=1", label: "Archive" } : { href: "/projects", label: "Projects" }) : archiveView ? { href: "/projects", label: "Projects" } : undefined}
-        note={!data.projects.length ? undefined : archiveView ? "A project moves here by itself once all its tasks are done." : listing ? count(active.length, "project")
-          : [project?.description, project && archived.has(project.id) && "Archived: all tasks are done", `${progress(all)}% done`].filter(Boolean).join(" · ")}>
-        {listing && !archiveView && !!data.projects.length && (
-          <>
-            <Link href="/projects?archive=1" transitionTypes={["nav-forward"]} className="btn-quiet"><Icon name="archive" className="size-4" />Archive{archived.size ? ` (${archived.size})` : ""}</Link>
-            <Link href="/projects?project=all" transitionTypes={["nav-forward"]} className="btn-quiet"><Icon name="tasks" className="size-4" />View all tasks</Link>
-          </>
+      <PageTools>
+        <PageHeader title={project?.name ?? (everything ? "Tasks" : archiveView ? "Archive" : "Projects")}
+          back={project ? (archived.has(project.id) ? { href: "/projects?archive=1", label: "Archive" } : { href: "/projects", label: "Projects" }) : undefined}
+          calendar={listing
+            ? !archiveView && !!active.length && <CalendarFilter key="projects" value={projectDates} onChange={setProjectDates} dateLabel="Project due date" dates={projectRows.map(({ summary }) => summary.due)} />
+            : <CalendarFilter key="tasks" value={taskDates} onChange={setTaskDates} dateLabel="Task due date" dates={all.map((task) => task.due_date)} />}
+          note={everything ? "View and manage tasks across your active projects."
+            : archiveView ? "Projects move here once all their tasks are done."
+            : listing ? `Track deadlines and progress.${active.length ? ` ${count(listedProjects.length, "project")} shown.` : ""}`
+            : [project?.description?.trim(), project && archived.has(project.id) ? "Archived · All tasks complete" : `${progress(all)}% done`].filter(Boolean).join(" · ")}>
+          {canEdit && listing && !archiveView && <button type="button" className="btn-primary" onClick={() => setCreating(true)}><Icon name="plus" className="size-4" />New project</button>}
+          {!listing && canEdit && !data.projects.length && <Link href="/projects" className="btn-primary">Go to projects</Link>}
+          {!listing && canEdit && !!data.projects.length && <button type="button" className="btn-primary" onClick={() => setAdding("todo")}><Icon name="plus" className="size-4" />New task</button>}
+        </PageHeader>
+        {listing && (
+          <nav aria-label="Project views" className={"mb-4 flex flex-wrap items-center gap-2" + (!archiveView ? "" : " md:hidden")}>
+            {!archiveView && <Segmented label="Project layout" value={projectLayout} options={[{id:"list",label:"List"},{id:"cards",label:"Cards"}]} onChange={setLayout} />}
+            <div className="flex gap-2 md:hidden">
+              {!archiveView ? <Link href="/projects?project=all" className="btn-quiet">Task board</Link> : <Link href="/projects" className="btn-quiet">Projects</Link>}
+              {!archiveView && <Link href="/projects?archive=1" className="btn-quiet">Archive</Link>}
+            </div>
+          </nav>
         )}
-        {/* On a project's board, New project sits beside Table and Kanban instead. */}
-        {((listing && !archiveView) || !data.projects.length) && canEdit && <button className={data.projects.length ? "btn-quiet" : "btn-primary"} onClick={() => setCreating(true)}><Icon name="plus" className="size-4" />New project</button>}
-      </PageHeader>
-      {!data.projects.length ? <Empty icon="projects">Create a project to start listing your tasks.</Empty> : archiveView ? (
-        <ArchiveList onDelete={setDeleting} onOpenTask={work} />
-      ) : listing ? (
-        active.length ? <ProjectTable projects={active} onDelete={setDeleting} /> : <Empty icon="archive">Every project is finished. <Link className="font-semibold text-accent underline" href="/projects?archive=1">Open the archive</Link>.</Empty>
-      ) : (
-        <>
-          <div className="mb-5">
-            <div className="flex flex-wrap items-center gap-3 pb-4">
-              <Segmented label="Board view" value={view} onChange={(mode) => setBoardParam("view", mode)} options={[{ id: "table", label: "Table" }, { id: "kanban", label: "Kanban" }]} />
-              {project && <Link href={`/meetings?project=${encodeURIComponent(project.id)}`} className="btn-quiet"><Icon name="meetings" className="size-4" />Workspace</Link>}
+        {!listing && !!data.projects.length && (
+          <div className="mb-1">
+            <div className="flex flex-wrap items-center gap-3 pb-3">
+              <Segmented label="Board view" value={view} onChange={(mode) => setBoardParam("view", mode)} options={[{ id: "table", label: "List" }, { id: "kanban", label: "Kanban" }]} />
               {project && canEdit && <button type="button" className="btn-quiet" onClick={() => setMeetingProject(project.id)}><Icon name="plus" className="size-4" />New meeting</button>}
-              {canEdit && <button type="button" className="btn-quiet" onClick={() => setCreating(true)}><Icon name="plus" className="size-4" />New project</button>}
             </div>
             <div className="flex flex-wrap items-start gap-x-3">
-              <FilterBar active={filtering} onClear={() => setFilter(NO_FILTER)}>
-                <div className="w-56 max-w-full"><SearchField label="Search tasks" placeholder="Search tasks" value={filter.query ?? ""} onChange={(e) => set({ query: e.target.value })} /></div>
+              <FilterBar active={filtering || !!taskDates.order || !!project} onClear={() => {
+                setFilter(NO_FILTER);
+                setTaskDates(ANY_DATE);
+                const url = new URL(window.location.href);
+                url.searchParams.set("project", "all");
+                for (const key of ["due", "status", "person"]) url.searchParams.delete(key);
+                window.history.replaceState(null, "", url);
+              }}>
+                <div className="w-full max-w-full md:w-56"><SearchField label="Search tasks" placeholder="Search tasks" value={filter.query ?? ""} onChange={(e) => set({ query: e.target.value })} /></div>
+                {(active.length > 0 || project) && <Filter label="Project" value={project?.id ?? ""}
+                  options={[{ id: "", label: "All projects" }, ...data.projects.filter(({ id }) => id === project?.id || !archived.has(id)).map(({ id, name }) => ({ id, label: name }))]}
+                  onChange={(id) => setBoardParam("project", id || "all")} />}
                 <Filter label="Status" value={filter.status ?? ""} onChange={(v) => set({ status: v as TaskFilter["status"] })} options={statusFilters(filter.status)} />
-                <Filter label="Priority" value={filter.priority ?? ""} onChange={(v) => set({ priority: v as Priority | "" })} options={[{ id: "", label: "Any priority" }, ...priorityOptions]} />
-                <Filter label="Due date" value={filter.due ?? ""} onChange={(v) => set({ due: v as DueFilter })} options={DUE_FILTERS} />
-                {showPeople && <Filter label="Person" value={filter.person ?? ""} onChange={(v) => set({ person: v })} options={[{ id: "", label: "Anyone" }, ...data.members.map((m) => ({ id: m.user_id, label: m.full_name }))]} />}
+                <MoreFilters values={[filter.priority, filter.due, filter.person]}>
+                  <Filter label="Priority" value={filter.priority ?? ""} onChange={(v) => set({ priority: v as Priority | "" })} options={[{ id: "", label: "Any priority" }, ...priorityOptions]} />
+                  <Filter label="Due date" value={filter.due ?? ""} onChange={(v) => set({ due: v as DueFilter })} options={dueOptions} />
+                  {showPeople && <Filter label="Person" value={filter.person ?? ""} onChange={(v) => set({ person: v })} options={[{ id: "", label: "Anyone" }, ...data.members.map((m) => ({ id: m.user_id, label: m.full_name }))]} />}
+                </MoreFilters>
               </FilterBar>
             </div>
           </div>
+        )}
+      </PageTools>
+      {archiveView ? (
+        <ArchiveList onDelete={setDeleting} onOpenTask={work} />
+      ) : !data.projects.length ? (
+        <Empty icon="projects">Create a project to start listing your tasks.</Empty>
+      ) : listing ? (
+        active.length ? <ProjectTable cards={projectLayout === "cards"} rows={listedProjects} today={today} onDelete={setDeleting} /> : <Empty icon="archive">Every project is finished.</Empty>
+      ) : (
+        <>
           <div key={`${project?.id ?? "all"}-${view}`} className="rise">
             {filtering && !shown.length ? <Empty icon="search">No tasks match these filters.</Empty> : view === "table" ? (
-              <div className="space-y-6" style={layout}>
+              <div className="task-groups space-y-6" style={layout}>
                 {BOARD_GROUPS.map((group) => {
                   const items = shown.filter((t) => group.statuses.includes(t.status));
                   if (filtering && !items.length) return null;
@@ -228,27 +278,27 @@ export default function Projects() {
                     <TableGroup key={group.id} title={group.title} color={group.color} count={count(items.length)} columns={columns}
                       dropZone={{ active: dropTarget === group.id, onDragOver: dragOver(group.id), onDrop: drop(group.addStatus, undefined, group.statuses) }}
                       footer={<tr>{columns.map((c) => <td key={c} className={c === "Task" ? "board-note" : undefined}>{c === "Task" ? `${progress(items)}% done` : c === "Status" ? <StatusBar tasks={items} /> : null}</td>)}</tr>}>
+                      {canEdit && project && <AddRow label="Add a task" span={columns.length} onOpen={() => setAdding(group.addStatus)} />}
                       {items.map((item) => row(item, group, items))}
                       {!project && !items.length && <tr><td colSpan={columns.length} className="board-note">No tasks.</td></tr>}
-                      {canEdit && project && <AddRow label="Add a task" span={columns.length} onOpen={() => setAdding(group.addStatus)} />}
                     </TableGroup>
                   );
                 })}
               </div>
             ) : (
               <div aria-label="Kanban board" className="-mx-4 grid snap-x snap-mandatory scroll-px-4 auto-cols-[minmax(16rem,1fr)] grid-flow-col gap-3 overflow-x-auto px-4 pb-3 md:mx-0 md:snap-none md:auto-cols-[minmax(13rem,1fr)] md:px-0 xl:auto-cols-[minmax(12rem,1fr)]">
-                  {STATUSES.map((column) => {
+                  {[...STATUSES].sort((a,b) => Number(a.id === "backlog") - Number(b.id === "backlog")).map((column) => {
                     const items = shown.filter((t) => t.status === column.id);
                     return (
                       <section key={column.id} aria-label={column.label} onDragOver={dragOver(column.id)} onDrop={drop(column.id)}
                         data-drop={dropTarget === column.id || undefined} className="min-h-64 snap-start rounded-2xl bg-sunken/70 data-[drop]:bg-accent-soft">
                         <h2 className="flex items-center gap-2 border-b border-line px-3.5 py-2 text-[0.9375rem] font-bold">
-                          <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: statusColors[column.id].bg }} />
+                          <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: statusColors[column.id].ink }} />
                           <span className="flex-1">{column.label}</span><span className="tabular text-sm text-muted">{items.length}</span>
                         </h2>
-                        <ul className="space-y-2.5 p-2.5">{items.map(card)}</ul>
                         {canEdit && <button type="button" aria-label={`Add task to ${column.label}`} onClick={() => setAdding(column.id)}
-                          className="btn-quiet mx-2.5 mb-2.5"><Icon name="plus" className="size-4" />Add task</button>}
+                          className="btn-quiet mx-2.5 mt-2.5"><Icon name="plus" className="size-4" />Add task</button>}
+                        <ul className="space-y-2.5 p-2.5">{items.map(card)}</ul>
                       </section>
                     );
                   })}
@@ -271,100 +321,79 @@ export default function Projects() {
         </Modal>
       )}
       {deleting && <DeleteProject key={deleting} projectId={deleting} onClose={() => setDeleting(null)} />}
-      {creating && <NewProject onClose={() => setCreating(false)} onCreated={(id) => setBoardParam("project", id)} />}
-      {adding && <NewTask projectId={project?.id ?? data.projects[0]?.id ?? ""} status={adding} priority={filter.priority || "medium"}
+      {creating && <NewProject onClose={() => setCreating(false)} onCreated={(id) => router.push("/projects?view=overview&project="+id)} />}
+      {adding && <NewTask projectId={project?.id ?? active[0]?.id ?? data.projects[0]?.id ?? ""} status={adding} priority={filter.priority || "medium"}
         assigneeId={filter.person || ""} onClose={() => setAdding(null)} />}
       {meetingProject && <NewMeeting projectId={meetingProject} onClose={() => setMeetingProject("")} />}
     </PageTransition>
   );
 }
 
-function NewTask({ projectId, status, priority, assigneeId, onClose }: {
-  projectId: string; status: TaskStatus; priority: Priority; assigneeId: string; onClose: () => void;
-}) {
-  const { data, insert, error } = useWorkspace();
-  const [form, setForm] = useState({ title: "", projectId, status, priority, assigneeId, due: "" });
-  const [busy, setBusy] = useState(false);
-  async function submit(e: FormEvent, close: () => void) {
-    e.preventDefault();
-    if (busy || !form.title.trim()) return;
-    setBusy(true);
-    const created = await insert("tasks", { title: form.title.trim(), project_id: form.projectId, status: form.status,
-      priority: form.priority, assignee_id: form.assigneeId || null, due_date: form.due || null });
-    setBusy(false);
-    if (created) close();
-  }
-  return (
-    <Modal title="New task" onClose={onClose}>
-      {(close) => (
-        <form onSubmit={(e) => void submit(e, close)} className="space-y-4">
-          <Field label="Task name"><input autoFocus required className="field" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
-          <Field label="Project"><select required className="field" value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value })}>
-            {data.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select></Field>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Status"><select className="field" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as TaskStatus })}>
-              {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-            </select></Field>
-            <Field label="Priority"><select className="field" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value as Priority })}>
-              {priorityOptions.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-            </select></Field>
-            <Field label="Assigned to"><select className="field" value={form.assigneeId} onChange={(e) => setForm({ ...form, assigneeId: e.target.value })}>
-              <option value="">Unassigned</option>
-              {data.members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name}</option>)}
-            </select></Field>
-            <Field label="Due date"><input type="date" className="field" value={form.due} onChange={(e) => setForm({ ...form, due: e.target.value })} /></Field>
-          </div>
-          {/* Someone new can be added here and is picked straight away. */}
-          <AddPerson label="Add people" onAddedMany={(ids) => setForm((f) => ({ ...f, assigneeId: ids[ids.length - 1] }))} />
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-          <button className="btn-primary w-full" disabled={busy || !form.title.trim()}>Create task</button>
-        </form>
-      )}
-    </Modal>
-  );
-}
-
-const PROJECT_STATES = {
-  empty: { label: "No tasks", colors: null },
-  new: { label: "Not started", colors: statusColors.todo },
-  progress: { label: "In progress", colors: statusColors.in_progress },
-  done: { label: "Done", colors: statusColors.done },
-} as const;
-
-/** A project has no status or due date of its own: both come from its tasks. The due date is when the last task is due. */
-function summarize(tasks: Task[], today: string) {
-  const done = tasks.filter((t) => t.status === "done").length;
+/** Falls back to the last task deadline for projects without a target date. */
+function summarize(tasks: Task[], today: string, targetDate?: string | null) {
   const dates = tasks.flatMap((t) => (t.due_date ? [t.due_date] : [])).sort();
-  const state: keyof typeof PROJECT_STATES = !tasks.length ? "empty" : done === tasks.length ? "done"
-    : tasks.some((t) => t.status !== "todo" && t.status !== "backlog") ? "progress" : "new";
-  return { total: tasks.length, state, value: progress(tasks), late: tasks.filter((t) => isOverdue(t, today)).length, due: dates.at(-1) ?? null };
+  return { total: tasks.length, value: progress(tasks), late: tasks.filter((t) => isOverdue(t, today)).length, due: targetDate ?? dates.at(-1) ?? null, open: tasks.some((t) => t.status !== "done") };
 }
 
-/** Every project on one line: its status, last due date, number of tasks and progress. */
-function ProjectTable({ projects, onDelete }: { projects: Project[]; onDelete: (id: string) => void }) {
-  const { data, canEdit } = useWorkspace();
+/** Every project on one line with its last due date, task count and progress. */
+function ProjectTable({ rows, today, onDelete, cards }: { cards: boolean; rows: { project: Project; summary: ReturnType<typeof summarize> }[]; today: string; onDelete: (id: string) => void }) {
+  const { canEdit, data } = useWorkspace();
   const router = useRouter();
-  const today = localDate();
-  const rows = projects.map((p) => ({ ...p, tasks: data.tasks.filter((t) => t.project_id === p.id) }));
-  const layout = { "--board-min": "46rem", "--col-2": "8.5rem", "--col-3": "9rem", "--col-4": "8rem", "--col-5": "11rem", "--col-6": canEdit ? "3.5rem" : "0rem" } as CSSProperties;
+  const layout = { "--board-min": "35rem", "--col-2": "9rem", "--col-3": "8rem", "--col-4": "11rem", "--col-5": "3.5rem" } as CSSProperties;
+  if (!rows.length) return <Empty icon="calendar">No projects match the selected year or month.</Empty>;
+  const projects = new Map(rows.map(({project}) => [project.id,project.name]));
+  const recent = data.pages.filter(p => p.kind !== "ticket" && projects.has(documentProject(p,data.meetings) ?? ""))
+    .sort((a,b) => b.updated_at.localeCompare(a.updated_at)).slice(0,4);
+  if (cards) return <>
+    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+    {rows.map(({ project: p, summary }) => {
+      const people = new Set(data.tasks.filter(t => t.project_id === p.id).map(t => t.assignee_id));
+      return <article key={p.id} className="panel flex flex-col">
+        <div className="flex items-center justify-between">
+          <span className="text-sm text-muted">{p.key}</span>
+          <span className="tag">{count(summary.total, "task")}</span>
+        </div>
+        <Link href={"/projects?view=overview&project=" + p.id} className="my-5 block flex-1 hover:text-accent">
+          <h2 className="text-xl font-bold tracking-tight wrap-anywhere">{p.name}</h2>
+          <p className="mt-1 line-clamp-2 text-sm text-muted">{p.description}</p>
+        </Link>
+        <div className="meter"><span style={{width:summary.value + "%"}} /></div>
+        <div className="mt-2 flex justify-between text-sm"><span>{summary.value}% complete</span>
+          {summary.due && <time className={summary.due < today ? "text-danger" : ""}>{new Date(summary.due+"T00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"})}</time>}
+        </div>
+        <div className="mt-5 flex items-center gap-2 border-t border-line pt-4">
+          <div className="flex -space-x-1">{data.members.filter(m => people.has(m.user_id)).slice(0,3).map(m => <Avatar key={m.id} name={m.full_name} />)}</div>
+          <Link className="ml-auto text-sm font-bold hover:underline" href={"/projects?view=overview&project=" + p.id}>Open →</Link>
+          {canEdit && <button onClick={() => onDelete(p.id)} aria-label={"Delete "+p.name} className="rounded-lg p-2 text-muted hover:bg-danger-soft hover:text-danger"><Icon name="trash" className="size-4"/></button>}
+        </div>
+      </article>;
+    })}
+    </div>
+    {!!recent.length && <section className="panel mt-5">
+      <div className="panel-heading"><h2>Recently updated</h2><Link href="/meetings?view=documents">Documents →</Link></div>
+      {recent.map(page => <Link key={page.id} href={"/documents/"+page.id} className="studio-row">
+        <Icon name="documents" className="size-4 shrink-0"/>
+        <span className="flex-1 truncate">{page.title}</span>
+        <span className="hidden text-sm font-normal text-muted sm:inline">{projects.get(documentProject(page,data.meetings) ?? "")}</span>
+        <span className="text-xs text-muted">{formatDateTime(page.updated_at)}</span>
+      </Link>)}
+    </section>}
+  </>;
   return (
-    <div className="board-scroll rise" style={layout}>
+    <div className="project-list board-scroll rise" style={layout}>
       <table className="board" aria-label="Projects">
         <thead><tr>
-          <th scope="col">Project</th><th scope="col">Status</th><th scope="col">Due date</th><th scope="col">Tasks</th><th scope="col">Progress</th>
-          <th scope="col"><span className="sr-only">Actions</span></th>
+          <th scope="col">Project</th><th scope="col">Due date</th><th scope="col">Tasks</th><th scope="col">Progress</th>
+          {canEdit && <th scope="col" aria-label="Actions" />}
         </tr></thead>
         <tbody>
-          {rows.map((p) => {
-            const s = summarize(p.tasks, today);
-            const state = PROJECT_STATES[s.state];
-            const open = () => router.push(`/projects?project=${p.id}`, { transitionTypes: ["nav-forward"] });
-            const overdue = !!s.due && s.state !== "done" && s.due < today;
+          {rows.map(({ project: p, summary: s }) => {
+            const open = () => router.push(`/projects?view=overview&project=${p.id}`, { transitionTypes: ["nav-forward"] });
+            const overdue = !!s.due && s.open && s.due < today;
             return (
-              <tr key={p.id} onClick={open} style={{ "--group": state.colors?.bg ?? "var(--c-line)" } as CSSProperties} className="cursor-pointer hover:[&>td]:bg-sunken/40">
+              <tr key={p.id} onClick={open} className="cursor-pointer hover:[&>td]:bg-sunken/40">
                 <td>
-                  <Link href={`/projects?project=${p.id}`} transitionTypes={["nav-forward"]} onClick={(e) => e.stopPropagation()} className="flex min-h-16 min-w-0 items-center gap-3 px-3 py-2 hover:text-accent">
+                  <Link href={`/projects?view=overview&project=${p.id}`} transitionTypes={["nav-forward"]} onClick={(e) => e.stopPropagation()} className="flex min-h-16 min-w-0 items-center gap-3 px-3 py-2 hover:text-accent">
                     <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-[11px] font-bold tracking-wide text-accent">
                       {(p.key || p.name).slice(0, 3).toUpperCase()}
                     </span>
@@ -374,9 +403,6 @@ function ProjectTable({ projects, onDelete }: { projects: Project[]; onDelete: (
                     </span>
                   </Link>
                 </td>
-                <td>{state.colors
-                  ? <span className="cell-label min-h-16" style={{ background: state.colors.bg, color: state.colors.ink }}>{state.label}</span>
-                  : <span className="cell-label min-h-16 font-medium text-muted">{state.label}</span>}</td>
                 <td className="tabular text-center">{s.due
                   ? <span className={overdue ? "font-semibold text-danger" : ""} title={overdue ? "The last task is past its due date" : undefined}>{new Date(`${s.due}T00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</span>
                   : <span className="text-muted">No date</span>}</td>
@@ -392,14 +418,12 @@ function ProjectTable({ projects, onDelete }: { projects: Project[]; onDelete: (
                     <span className="tabular w-9 shrink-0 text-right text-[0.8125rem] text-muted">{s.value}%</span>
                   </div>
                 </td>
-                <td className="text-center">
-                  {canEdit && (
+                {canEdit && <td className="text-center">
                     <button type="button" aria-label={`Delete ${p.name}`} title="Delete project" onClick={(e) => { e.stopPropagation(); onDelete(p.id); }}
                       className="inline-grid size-10 place-items-center rounded-full text-muted transition-colors hover:bg-danger-soft hover:text-danger">
                       <Icon name="trash" className="size-[1.125rem]" />
                     </button>
-                  )}
-                </td>
+                </td>}
               </tr>
             );
           })}
@@ -488,7 +512,7 @@ function DeleteProject({ projectId, onClose }: { projectId: string; onClose: () 
       {(close) => (
         <div className="space-y-4">
           <p className="text-[0.9375rem]">Are you sure you want to delete <strong>{project.name}</strong>? All the information inside it will be deleted for good{goes.length ? <>: {goes.join(", ")}, with their saved versions</> : ""}. This cannot be undone.</p>
-          <p className="text-sm text-muted">Meetings, files, references and other documents are kept, but they will no longer belong to this project.</p>
+          <p className="text-sm text-muted">Meetings, files and documents are kept, but they will no longer belong to this project.</p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button type="button" className="btn-quiet" autoFocus onClick={close}>Keep project</button>
             <button type="button" className="btn-danger" disabled={busy} onClick={() => {
@@ -497,33 +521,6 @@ function DeleteProject({ projectId, onClose }: { projectId: string; onClose: () 
             }}><Icon name="trash" className="size-4" />Delete project</button>
           </div>
         </div>
-      )}
-    </Modal>
-  );
-}
-
-function NewProject({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
-  const { data, insert, error, fail } = useWorkspace();
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  async function submit(e: FormEvent, close: () => void) {
-    e.preventDefault();
-    if (projectNameTaken(data.projects, name)) {
-      fail(new Error(DUPLICATE_PROJECT_NAME));
-      return;
-    }
-    const created = await insert("projects", { name: name.trim(), description, key: projectKey(name, data.projects.map((p) => p.key)) });
-    if (created) { onCreated(created.id); close(); }
-  }
-  return (
-    <Modal title="New project" onClose={onClose}>
-      {(close) => (
-      <form onSubmit={(e) => void submit(e, close)} className="space-y-4">
-        <Field label="Name"><input className="field" required pattern=".*\S.*" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label="Description (optional)"><textarea className="field" value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
-        {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-        <button className="btn-primary w-full">Create project</button>
-      </form>
       )}
     </Modal>
   );

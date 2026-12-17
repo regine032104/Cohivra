@@ -6,7 +6,7 @@ import { Icon } from "./icons";
 import { useSpaces } from "./spaces";
 import { Avatar } from "./ui";
 
-/** Top right on a computer. Signed out: a visible Log in button. Signed in: the person's menu. */
+/** Desktop sidebar control for signing in or opening the account menu. */
 export function AccountMenu() {
   const { account, online, signOut } = useAuth();
   const spaces = useSpaces();
@@ -23,15 +23,16 @@ export function AccountMenu() {
   }, [shown]);
 
   if (!account) {
-    return <Link href="/login" className="btn-primary">Log in</Link>;
+    return <Link href="/login" className="btn-quiet whitespace-nowrap"><Icon name="user" />Log in</Link>;
   }
   return (
     <div ref={box} className="relative">
-      <button type="button" aria-label={`Account menu, ${account.name}`} aria-expanded={shown} aria-haspopup="menu" className="pressable grid size-11 place-items-center rounded-full hover:bg-sunken" onClick={() => setShown(!shown)}>
+      <button type="button" aria-label={`Account menu, ${account.name}`} aria-expanded={shown} aria-haspopup="menu" className="pressable flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-[0.9375rem] font-medium hover:bg-sunken" onClick={() => setShown(!shown)}>
         <Avatar name={account.name} />
+        <span className="min-w-0 flex-1 truncate">{account.name}</span><Icon name="down" className="size-4 text-muted" />
       </button>
       {shown && (
-        <div role="menu" aria-label="Account" className="material absolute right-0 top-full z-40 mt-2 w-72 rounded-2xl border border-line p-2 shadow-xl">
+        <div role="menu" aria-label="Account" className="material absolute top-full right-0 z-40 mt-2 max-h-[min(23rem,70dvh)] w-72 overflow-y-auto overscroll-contain rounded-2xl border border-line p-2 shadow-xl">
           <div className="px-3 py-2">
             <p className="truncate text-[0.9375rem] font-semibold">{account.name}</p>
             <p className="truncate text-[0.8125rem] text-muted">{account.email}</p>

@@ -30,15 +30,16 @@ export function Tickets({ tabs }: { tabs: ReactNode }) {
   }
 
   return (
-    <Screen>
+    <Screen tools={<>
       {tabs}
       <SearchField label="Search tickets" value={query} onChangeText={setQuery} />
       <FilterBar active={filtering} onClear={() => { setQuery(''); setProject(''); setStatus('open'); setPriority(''); }}>
         {!!data.projects.length && <Filter label="Project" value={project} onChange={setProject} options={[{ id: '', label: 'All projects' }, ...data.projects.map((p) => ({ id: p.id, label: p.name }))]} />}
-        <Filter plain label="Status" value={status} onChange={setStatus} options={[{ id: 'open', label: 'Not done' }, { id: '', label: 'Any status' }, ...STATUSES]} />
+        <Filter plain label="Status" value={status} onChange={setStatus} options={[{ id: 'open', label: 'Open' }, { id: '', label: 'Any status' }, ...STATUSES]} />
         <Filter label="Priority" value={priority} onChange={setPriority} options={[{ id: '', label: 'Any priority' }, ...PRIORITIES.map((p) => ({ id: p, label: priorityLabel(p) }))]} />
       </FilterBar>
-      {canEdit && <Group><AddLine label="Add a ticket" onAdd={add} /></Group>}
+    </>}>
+      {canEdit && <Group><AddLine label="New ticket" onAdd={add} /></Group>}
       <Group>
         {shown.map((t) => (
           <Row key={t.id} title={t.title} subtitle={[data.projects.find((p) => p.id === t.project_id)?.name, t.assignee_id && memberName(data, t.assignee_id)].filter(Boolean).join(' · ')} onPress={() => open(t.id)}

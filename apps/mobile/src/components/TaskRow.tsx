@@ -1,4 +1,4 @@
-import { isOverdue, memberName, PRIORITIES, priorityColors, priorityLabel, space, statusColors, statusLabel, STATUSES, type Task } from '@cohivra/shared';
+import { isTicket, isOverdue, localDate, memberName, PRIORITIES, priorityColors, priorityLabel, space, statusColors, statusLabel, STATUSES, type Task } from '@cohivra/shared';
 import { useWorkspace } from '@cohivra/shared/react';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -11,7 +11,10 @@ export function TaskRow({ task, showProject }: { task: Task; showProject?: boole
   const c = useColors();
   const { data, update, canEdit } = useWorkspace();
   const [picking, setPicking] = useState<'status' | 'priority' | null>(null);
+  const late = isOverdue(task);
+  const today = task.due_date === localDate(new Date());
   const about = [
+    isTicket(task) && 'QA ticket',
     showProject && data.projects.find((p) => p.id === task.project_id)?.name,
     data.members.length > 1 && task.assignee_id && memberName(data, task.assignee_id),
   ].filter(Boolean).join(' · ');
@@ -19,9 +22,9 @@ export function TaskRow({ task, showProject }: { task: Task; showProject?: boole
     <View style={styles.line}>
       <Pressable accessibilityRole="button" onPress={() => openTask(task)}
         style={({ pressed }) => [styles.open, pressed && { backgroundColor: c.sunken }]}>
-        <T size="lead">{task.title}</T>
+        <T bold>{task.title}</T>
         {!!about && <T size="caption" tone="muted">{about}</T>}
-        {!!task.due_date && <T size="caption" tone={isOverdue(task) ? 'danger' : 'muted'} bold={isOverdue(task)}>{isOverdue(task) ? 'Overdue' : 'Due'} {task.due_date}</T>}
+        {!!task.due_date && <T size="caption" tone={late ? 'danger' : 'muted'} bold={late}>{late ? 'Overdue' : 'Due'} {today ? 'today' : task.due_date}</T>}
       </Pressable>
       <View style={styles.labels}>
         <Pill label={statusLabel(task.status)} colors={statusColors[task.status]} accessibilityLabel={`Status of ${task.title}: ${statusLabel(task.status)}`} onPress={canEdit ? () => setPicking('status') : undefined} />
