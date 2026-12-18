@@ -1,0 +1,16 @@
+{
+  "explorer.compactFolders": false,
+  "files.exclude": {
+    ".claude": true,
+    ".codex": true,
+    ".cohivra-tools": true,
+    "**/node_modules": true,
+    "frontend/web/dist": true,
+    "**/*.tsbuildinfo": true,
+    "backend/api/vendor": true,
+    "backend/api/bootstrap/cache": true,
+    "backend/api/storage": true,
+    "backend/engine/target": true,
+    "tmp": true
+  }
+}

@@ -3,8 +3,7 @@ import { isTicket } from './pages';
 import type { Snapshot } from './types';
 
 /** One partition of the live workspace. Tickets already exist in tasks. */
-export function attention(data: Snapshot, now: Date) {
-  const archived = archivedProjects(data);
+export function attention(data: Snapshot, now: Date, archived = archivedProjects(data)) {
   const today = localDate(now);
   const { next: pending, upcoming } = dashboard(data, now);
   const open = pending.filter(t => !archived.has(t.project_id));

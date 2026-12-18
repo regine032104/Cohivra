@@ -1,0 +1,144 @@
+:root { --font-body: "Outfit Variable", sans-serif; }
+/* Website surfaces follow the selected light or dark appearance. */
+:root:root {
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --nav-width: 4.25rem;
+  --gutter: clamp(.75rem, 1vw, 1.25rem);
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --radius-pill: 12px;
+  --type-body: .94rem;
+  --type-title: 1.18rem;
+  --type-display: 1.8rem;
+  --glass: color-mix(in srgb, var(--c-surface) 68%,var(--c-canvas));
+  --block: color-mix(in srgb, var(--c-raised) 55%,var(--c-surface));
+  --gauge: var(--c-ink);
+}
+:root:root:not([data-theme=dark]) {
+  --c-canvas: #e2dddd;
+  --c-surface: #f2efee;
+  --c-raised: #fff;
+  --c-sunken: #e9e5e4;
+  --c-ink: #151416;
+  --c-muted: #595557;
+  --c-line: #d9d3d2;
+  --c-danger: #9e2632;
+  --c-danger-soft: #f5dada;
+  --c-signal: #83530b;
+  --c-signal-soft: #f3e6ce;
+  --gauge: #454a47;
+}
+:root:is([data-accent=mono],:not([data-accent])) {
+  --c-accent: #080809;
+  --c-accent-ink: #fff;
+  --c-accent-soft: #e4dfdf;
+}
+:root:root[data-theme=dark] {
+  --c-canvas:#201e20; --c-surface:#302d30; --c-sunken:#262427; --c-raised:#434044;
+  --c-ink:#fbfafa; --c-line:#484447; --c-muted:#c8c4c5;
+}
+:root[data-theme=dark]:is([data-accent=mono],:not([data-accent])) {
+  --c-accent:#faf8f8; --c-accent-ink:#181618; --c-accent-soft:#494548;
+}
+@media (prefers-color-scheme:dark) {
+  :root:root:not([data-theme]) {
+    --c-canvas:#201e20; --c-surface:#302d30; --c-sunken:#262427; --c-raised:#434044;
+    --c-ink:#fbfafa; --c-line:#484447; --c-muted:#c8c4c5; --gauge:#eee;
+    --c-danger:#ffaaa9; --c-danger-soft:#482b2b; --c-signal:#efc788; --c-signal-soft:#463924;
+  }
+  :root:not([data-theme]):is([data-accent=mono],:not([data-accent])) {
+    --c-accent:#faf8f8; --c-accent-ink:#181618; --c-accent-soft:#494548;
+  }
+}
+body { font-weight: 375; letter-spacing: -.006em }
+body .brand { font-size: 1.6rem; font-weight: 475; letter-spacing: -.04em; gap: .65rem }
+body .brand::before { background: currentColor; mask: url(/cohivra-mark.svg) center / contain no-repeat; width: 1.48em; height: 1.48em }
+:is(.studio-top, .studio-side, .overview) svg { stroke-width: 1.55 }
+#main h1:not(.ce-root *), #main .section-heading h1 { font-size: clamp(1.55rem, 2.15vw, 2rem); font-weight: 415; letter-spacing: -.035em; color: var(--c-ink) }
+#main h2:not(.ce-content *) { font-weight: 445; letter-spacing: -.02em; font-size: clamp(1.1rem, 1.48vw, 1.34rem) }
+#main .section-heading, #main .section-heading .heading-copy, .work-shell .dashboard-header { padding: 0; background: none; color: var(--c-ink) }
+#main .section-heading .heading-copy p, .dashboard-titles p { color: var(--c-muted); font-weight: 350 }
+#main .section-heading .heading-actions :focus-visible { outline-color:var(--c-accent) }
+body :is(.btn-primary,.btn-quiet,.btn-danger) { font-weight: 415; min-height: 2.55rem; padding: .58rem 1.02rem; border-radius: 12px; box-shadow: none; font-size: .875rem }
+body .btn-primary { background: var(--c-accent); color: var(--c-accent-ink) }
+body .btn-primary:enabled:hover, body a.btn-primary:hover { opacity: .84 }
+body :is(.btn-quiet,.field) { background:var(--c-surface); border:1px solid transparent; min-height:2.55rem }
+body .btn-quiet:hover { background: var(--c-raised) }
+.work-shell .page-heading .btn-primary { box-shadow:none }
+.work-shell :is(.panel,.card,.settings-stack>section,.group-list,.board-scroll,.task-timeline,.agenda,.date-picker) { background: var(--glass); border-color:transparent; border-radius:var(--radius-lg) }
+.work-shell :is(.segments, .segments .slider,.segments button) { border-radius:12px; border-color:transparent }
+.work-shell .segments { background:var(--glass) }
+.work-shell .segments button { font-weight:425 }
+.work-shell .segments .slider { background:var(--c-raised); box-shadow:0 1px 3px #19141809 }
+.work-shell .segments button[aria-pressed=true] { color:var(--c-ink); font-weight:530 }
+.work-shell .segments button:focus-visible { outline-color:var(--c-ink) }
+.work-shell .board :is(th,td), .work-shell .work-table :is(th,td) { border-inline:0; border-color:var(--c-line) }
+.work-shell .board thead th,.work-shell .work-table thead th { font-weight:400; background:var(--glass) }
+.work-shell :is(.board, .work-table, .group-list) .font-semibold { font-weight:490 }
+.work-shell .studio-avatar { font-weight:500 }
+.entry-panel::before { display:none }
+.welcome nav { background:var(--glass); padding-top:0; border-radius:var(--radius-lg) }
+.welcome nav a:first-child svg { color:var(--c-ink) }
+.work-shell .dashboard-header::before { background:currentColor; mask:url(/cohivra-mark.svg) left center / contain no-repeat }
+.work-shell .dashboard-actions > .btn-quiet { background:var(--c-surface); color:var(--c-ink); border:0 }
+.work-shell :is(.priority,.overview-tag,.ticket-status span) { display:inline-block; font-weight:435; font-size:.78rem; border-radius:7px; padding:.25rem .52rem; white-space:nowrap }
+.work-shell :is(.task-groups,.meeting-groups) h2 button span:first-of-type { font-weight:480 }
+.work-shell .work-table .row-link { font-weight:465 }
+.work-shell .board :is(.task-state,.task-priority) .cell-select { width:auto; max-width:100%; height:1.85rem; padding-inline:.6rem; font-size:.775rem; font-weight:440; border-radius:7px }
+.work-shell .ticket-list { border-radius:var(--radius-lg); overflow:hidden; border-collapse:separate; border-spacing:0 }
+.work-shell .ticket-list th { border-top:none }
+.work-shell .ticket-list tr:last-child td { border-bottom:0 }
+.schedule .date-picker .grid { gap:3px }
+.schedule .date-picker button[aria-pressed] { min-width:0; border-radius:8px; font-size:.8rem }
+.schedule .date-picker button[aria-pressed=false] { background:var(--c-surface) }
+.schedule .date-picker button[aria-pressed=false]:hover { background:var(--c-raised) }
+.schedule .agenda strong { font-weight:460 }
+@media screen and (min-width:48rem) {
+  /* Don't keep the workspace inert while individual table rows appear on navigation. */
+  ::view-transition-group(*), ::view-transition-new(*), ::view-transition-old(*) {
+    animation: none !important;
+  }
+  :root:root { --workspace-top:4.25rem; --tools-gap:.5rem }
+  .work-shell { grid-template-rows:var(--workspace-top) 1fr }
+  #main { padding-top:var(--tools-gap); max-width:none }
+  .studio-top { grid-column:1/-1; padding:0 var(--gutter); gap:.75rem; background:var(--c-canvas); border:0; min-height:0; height:var(--workspace-top) }
+  .studio-top .brand { font-size:1.45rem; margin-right:auto; gap:.45rem }
+  .studio-top .studio-profile { display:flex; align-items:center; gap:.6rem; min-width:0; max-width:18rem }
+  .studio-identity { font-weight:450; font-size:.9rem; line-height:1.25; min-width:0 }
+  .studio-identity > * { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:13rem }
+  .studio-identity small { color:var(--c-muted); margin-top:3px; font-weight:350; font-size:.8rem }
+  .studio-profile > .btn-quiet, .studio-top > div > button[aria-haspopup=dialog] {
+    width:2.5rem; height:2.5rem; min-height:0; background:var(--glass); padding:0;
+    display:grid; place-items:center; border-radius:10px; position:relative; flex-shrink:0
+  }
+  .studio-top > div > button[aria-haspopup=dialog] > span[aria-hidden] { position:absolute; top:-.2rem; right:-.2rem; font-size:.63rem }
+  .studio-top > div > button[aria-haspopup=dialog]:hover { background:var(--c-raised) }
+  .studio-top .studio-profile > div.relative { min-width:0 }
+  .studio-top .studio-profile button .studio-avatar { width:2.5rem; height:2.5rem; font-size:.9rem; border-radius:10px; background:var(--glass) }
+  .studio-side { position:sticky; top:var(--workspace-top); height:calc(100dvh - var(--workspace-top)); z-index:22; border:0; padding:var(--tools-gap) 0 .75rem .75rem; background:none }
+  .studio-side nav { height:100%; display:flex; flex-direction:column; justify-content:space-between; gap:12px }
+  .rail-group { display:grid; gap:5px }
+  .studio-side nav .rail-group a {
+    display:grid; place-items:center; width:3rem; height:3rem;
+    min-height:0; padding:0; border-radius:11px; margin:0; background:var(--glass); position:relative; color:var(--c-muted)
+  }
+  .studio-side nav .rail-group a:is(:hover,[aria-current],:focus-visible) { color:var(--c-ink); background:var(--c-raised) }
+  .studio-side nav a svg, .studio-top > div > button svg { width:1.375rem; height:1.375rem }
+  .studio-side nav a span { position:absolute; left:calc(100% + 8px); width:max-content; background:var(--c-ink); color:var(--c-surface); font-size:.8rem; padding:.35rem .75rem; border-radius:7px; pointer-events:none; opacity:0; transition:opacity .1s ease }
+  .studio-side nav a:is(:hover,:focus-visible) span { opacity:1 }
+  @media (max-height:700px) {
+    .studio-side nav .rail-group a { height:clamp(32px,calc(9dvh - 14px),48px) }
+  }
+  @media (max-height:550px) {
+    .studio-side { top:0; position:relative; height:auto; padding-top:1rem }
+    .studio-side nav { justify-content:start }
+  }
+  @media (max-width:66rem) {
+    .studio-top .studio-identity { display:none }
+    .studio-top .studio-profile { margin:0 }
+  }
+}
+
+.profile-preview .studio-avatar { width: 4.5rem; height: 4.5rem; font-size: 1.25rem; }
+.profile-form .field { width: 100%; }

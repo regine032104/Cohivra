@@ -1,0 +1,93 @@
+.settings-layout { display:grid; grid-template-columns:14rem minmax(0,1fr); align-items:start; gap:1.5rem }
+.settings-groups { display:grid; gap:.25rem; padding-right:.85rem; border-right:1px solid var(--c-line); max-height:calc(100dvh - var(--workspace-top) - 6rem); overflow:auto; position:sticky; top:calc(var(--workspace-top) + 5.5rem) }
+.settings-groups a { display:flex; align-items:center; gap:.65rem; border-radius:.65rem; padding:.65rem .75rem; font-size:.9rem }
+.settings-groups a:hover { background:var(--glass) }
+.settings-groups a[aria-current] { background:var(--c-raised); font-weight:550 }
+.settings-pages { display:flex; flex-wrap:wrap; column-gap:1.15rem; border-bottom:1px solid var(--c-line); margin-bottom:1rem }
+.settings-pages a { padding:.6rem .1rem; color:var(--c-muted); font-size:.9rem; border-bottom:2px solid transparent }
+.settings-pages a:hover { color:var(--c-ink) }
+.settings-pages a[aria-current] { color:var(--c-ink); font-weight:550; border-color:currentColor }
+.settings-picker { display:none }
+.settings-layout #notifications legend {font-weight:475}
+.settings-layout .studio-row { overflow-wrap:anywhere }
+.settings-layout textarea.field { min-height:6rem; resize:vertical }
+.settings-activity { container-type:inline-size }
+.settings-activity li { display:grid; align-items:center; gap:.15rem 1rem; padding:.65rem 0; overflow-wrap:anywhere }
+.settings-activity li + li { border-top:1px solid var(--c-line) }
+@container (min-width: 28rem) and (width < 38rem) {
+  .settings-activity li { grid-template-columns:minmax(0,1fr) auto }
+  .settings-activity time { grid-column:2; grid-row:1 / 3 }
+}
+@container (min-width: 38rem) {
+  .settings-activity li { grid-template-columns:minmax(0,2fr) minmax(10rem,1fr) 12rem }
+  .settings-activity time { text-align:right; font-variant-numeric:tabular-nums }
+}
+@media(max-width:55rem) {
+  .settings-layout {grid-template-columns:minmax(0,1fr); gap:1rem}
+  .settings-groups {display:none}
+  .settings-pages {column-gap:.8rem}
+  .settings-picker {display:grid; gap:.3rem; font-size:.9rem}
+}
+
+.kanban-board {display:grid; grid-auto-flow:column; grid-auto-columns:minmax(14rem,1fr); gap:1rem; overflow:auto; padding:2px 2px 1rem; scroll-snap-type:x proximity}
+.kanban-board section {background:var(--glass); padding:.65rem; border-radius:15px; scroll-snap-align:start; min-height:16rem}
+.kanban-board section[data-drop], .kanban-task[data-drop] {outline:2px solid var(--c-accent); outline-offset:-2px}
+.kanban-board header,.kanban-task > div,.kanban-project {display:flex; align-items:center; gap:.45rem; min-width:0}
+.kanban-board header {min-height:2.25rem; margin:0 .25rem .55rem}
+#main .kanban-board h2,.kanban-board header span {font-size:.85rem; font-weight:470; line-height:1.4; padding:.32rem .65rem; border-radius:7px; color:white; background:#242328}
+#main [data-lane=in_progress] h2 {background:#2c58c5}
+#main [data-lane=done] h2 {background:#08786c}
+#main [data-lane=overdue] h2 {background:#b52d31}
+.kanban-board header span {background:var(--c-surface); color:var(--c-ink); min-width:1.9rem; text-align:center}
+.kanban-board header button,.kanban-task div button {display:grid; place-items:center; min-width:2rem; height:2rem; margin-left:auto; border-radius:7px}
+.kanban-board button:hover {background:var(--c-sunken)}
+.kanban-board section > p {font-size:.78rem; color:var(--c-muted); margin:.45rem}
+.kanban-task {background:var(--c-raised); border-radius:12px; border:1px solid var(--c-line); padding:.45rem .85rem .7rem; margin-bottom:.55rem}
+.kanban-task[draggable=true] {cursor:grab}
+.kanban-task[data-dragging] {opacity:.45}
+.kanban-task > div {justify-content:space-between; font-size:.79rem}
+.kanban-project b {border-radius:6px; padding:.14rem .4rem; color:var(--c-accent); background:var(--c-accent-soft)}
+.kanban-title {width:100%; text-align:left; font-size:1rem; line-height:1.35; font-weight:460; overflow-wrap:anywhere; margin:.25rem 0 .9rem}
+.kanban-task .priority {border:1px solid currentColor; background:transparent!important; border-radius:1rem; padding:.1rem .65rem}
+.kanban-task > div:last-child {margin-top:.5rem; border-top:1px solid var(--c-line); padding-top:.4rem}
+.kanban-task select {cursor:pointer; font-size:.8rem; color:var(--c-muted); padding:.25rem 0; background:var(--c-raised)}
+
+/* Project folders, file browser and inspector */
+.doc-folders, .doc-files.tiles {display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr)); gap:.8rem}
+.doc-folders a {display:flex; gap:.9rem; align-items:center; background:var(--c-raised); padding:1.25rem 1rem; border:1px solid var(--c-line); border-radius:14px; font-weight:500; overflow-wrap:anywhere}
+.doc-folders a:hover,.doc-files li:hover {border-color:var(--c-muted)}
+.doc-folders svg:first-child {width:2rem; height:2rem; color:var(--c-accent)}
+.doc-folders svg:last-child {margin-left:auto}
+.doc-folders small,.doc-files small {display:block; color:var(--c-muted); margin-top:.24rem; font-size:.78rem; font-weight:400}
+.doc-heading {display:flex; gap:.25rem; align-items:center; margin:1rem 0 .75rem; flex-wrap:wrap}
+.doc-heading h2 {margin-right:.55rem}
+.doc-heading button, .doc-open {padding:.4rem .7rem; border-radius:8px; font-size:.85rem; text-transform:capitalize}
+.doc-heading [aria-pressed=true], .doc-heading button:hover,.doc-open:hover {background:var(--c-raised); box-shadow:inset 0 0 0 1px var(--c-line)}
+.doc-layout {display:grid; grid-template-columns:minmax(0,1fr) clamp(17rem,25vw,22rem); align-items:start; gap:1rem}
+.doc-files.tiles {grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr))}
+.doc-files li {display:flex; align-items:center; background:var(--c-raised); border:1px solid var(--c-line); border-radius:12px; min-width:0; padding:.35rem}
+.doc-files li[data-selected=true] {border-color:var(--c-accent); box-shadow:0 0 0 1px var(--c-accent)}
+.doc-files.lines li {margin-bottom:.45rem}
+.doc-files.tiles li {flex-direction:column; align-items:stretch}
+.doc-select {display:flex; gap:.75rem; align-items:center; flex:1; min-width:0; text-align:left; font-size:.91rem; padding:.45rem; overflow-wrap:anywhere; border-radius:9px}
+.doc-select strong {font-weight:500}
+.tiles .doc-select {flex-direction:column; align-items:stretch}
+.doc-open {align-self:center; color:var(--c-accent); font-weight:500}
+.tiles .doc-open {align-self:flex-end; margin-right:.25rem}
+.doc-thumb {display:flex; flex-direction:column; justify-content:center; align-items:center; gap:.3rem; height:8rem; background:#e1ebff center / contain no-repeat; color:#28457b; border-radius:8px; overflow:hidden; font-size:.8rem; padding:.6rem}
+.doc-thumb svg {height:2.15rem; width:2.15rem}
+.doc-thumb:is([data-type=PDF],[data-type=PPTX]) {background-color:#fee5da; color:#953816}
+.doc-thumb:is([data-type=CSV],[data-type=XLSX]) {background-color:#d7f0e4; color:#146046}
+.doc-thumb > span {background:white; padding:.8rem; width:85%; height:100%; overflow:hidden; font-size:.69rem; color:#36363e; overflow-wrap:anywhere}
+.doc-info.panel {display:grid; gap:.65rem; min-width:0; padding:1rem; font-size:.9rem}
+.doc-info .doc-thumb {height:clamp(4.5rem,12vh,8rem)}
+.doc-info dl {display:grid; grid-template-columns:auto minmax(0,1fr); gap:.48rem .75rem; font-size:.82rem; overflow-wrap:anywhere}
+.doc-info dt {color:var(--c-muted)}
+.doc-info dd {text-align:right}
+.doc-info details {border-top:1px solid var(--c-line); padding-top:.75rem}
+.doc-info summary {cursor:pointer}
+.doc-info details > :is(button,a,p) {display:block; margin-top:.6rem; color:var(--c-accent); font-size:.82rem}
+@media(max-width:830px) {
+  .doc-layout {grid-template-columns:minmax(0,1fr)}
+  .doc-files {max-height:48vh; overflow:auto; padding:2px}
+}

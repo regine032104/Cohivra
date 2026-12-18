@@ -1,0 +1,125 @@
+import { Link, useParams, useNavigate } from "react-router-dom";
+import { useRef, useState, type ChangeEvent } from "react";
+import { doesTask, isTicket, kindLabel, memberName, newBody, PAGE_KINDS, type Page, type PageKind } from "@cohivra/shared";
+import { useWorkspace } from "@cohivra/shared/react";
+import { NewDocument } from "@/components/DocumentsPanel";
+import { Comments } from "@/components/Comments";
+import { useFileUpload } from "@/components/Files";
+import { Icon } from "@/components/icons";
+import { Minutes } from "@/components/MeetingDocuments";
+import { EditorBar, Empty, Field, Filter, Modal, PageTools, PageTransition } from "@/components/ui";
+import { Writing, type WritingHandle } from "@/components/Writing";
+import { downloadSharePage } from "@/lib/share";
+
+export default function DocumentPage() {
+  const { id = "" } = useParams<"id">();
+  const { data } = useWorkspace();
+  const page = data.pages.find((p) => p.id === id);
+  const meeting = page?.kind === "mom" ? data.meetings.find((item) => item.id === page.meeting_id) : undefined;
+  return (
+    <PageTransition>
+      {page ? (meeting ? <Minutes key={page.id} meeting={meeting} document={page} /> : <Detail key={page.id} page={page} />)
+        : <Empty icon="documents">This document was not found. <Link className="font-semibold text-accent underline" to="/meetings?view=documents">Back to documents</Link></Empty>}
+    </PageTransition>
+  );
+}
+
+function Detail({ page }: { page: Page }) {
+  const { data, store, update, remove, fail, canEdit } = useWorkspace();
+  const navigate = useNavigate();
+  const writing = useRef<WritingHandle>(null);
+  const [title, setTitle] = useState(page.title);
+  const [info, setInfo] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const task = data.tasks.find((t) => t.id === page.task_id);
+  const meeting = data.meetings.find((m) => m.id === page.meeting_id);
+  // The work of a task belongs to the person doing it. Everyone else reads it and comments, and can print or download it once the task is done.
+  const watching = !!task && !isTicket(task) && !doesTask(task, data.userId);
+  // A task's document keeps to the writing: no Share, Delete, Versions or link back to the task (the Tasks link above goes back).
+  const taskDoc = !!task && !isTicket(task);
+  const finished = task?.status === "done";
+  const waiting = watching && !finished ? "Print and download open once the task is done" : undefined;
+  const editing = canEdit && !watching;
+  const me = data.members.find((m) => m.user_id === data.userId)?.full_name;
+  // Anyone looking at a task's document can comment on it; the person doing the task can answer and resolve.
+  const commenter = { id: data.userId, name: me || "You" };
+  const keepSource = useFileUpload({ project_id: page.project_id, ...(page.folder_id ? { folder_id: page.folder_id } : {}) });
+  const projectId = meeting ? meeting.project_id : task?.project_id ?? page.project_id;
+  const backToDocuments = `/meetings?view=documents${projectId ? `&project=${encodeURIComponent(projectId)}` : ""}${page.folder_id ? `&folder=${encodeURIComponent(page.folder_id)}` : ""}`;
+  const closeHref = taskDoc ? `/projects?project=${task.project_id}` : backToDocuments;
+  const canCreate = editing && !task && !meeting && !!projectId;
+  const rename = () => {
+    const next = title.trim();
+    if (!next) setTitle(page.title);
+    else if (next !== page.title) void update("pages", page.id, { title: next });
+  };
+  async function share() {
+    await writing.current?.save();
+    await downloadSharePage(data, store, { projects: [], meetings: [], pages: [page.id] }, page.title);
+  }
+  async function destroy() {
+    if (!window.confirm(`Delete "${page.title}" and its earlier versions?`)) return;
+    writing.current?.discard();
+    if (await remove("pages", page.id)) navigate(backToDocuments);
+  }
+  async function importFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setImporting(true);
+    try {
+      const { importDocument } = await import("@cohivra/editor");
+      const { body, notes } = await importDocument(file).catch(() => {
+        throw new Error(`${file.name} could not be opened. It may be damaged or password protected.`);
+      });
+      const editor = writing.current;
+      if (!editor) return;
+      if (!editor.append(body.doc.content ?? [])) throw new Error("The file could not be added to this document.");
+      await editor.save();
+      await keepSource(file);
+      if (notes.length && writing.current) window.alert(notes.join("\n"));
+    } catch (e) { fail(e); }
+    finally { setImporting(false); }
+  }
+  return (
+    <>
+      <PageTools>
+        <EditorBar href={closeHref} label={taskDoc ? "Tasks" : "Documents"}>
+          {!taskDoc && <button type="button" className="btn-quiet" onClick={() => setInfo(true)}>Document details</button>}
+          {task && isTicket(task) && <Link className="btn-quiet" to={`/tickets/${task.id}`}><Icon name="tickets" className="size-4" />{task.title}</Link>}
+          {meeting && <Link className="btn-quiet" to={`/meetings/${meeting.id}`}><Icon name="meetings" className="size-4" />{meeting.title}</Link>}
+          {editing && !task && !meeting && <label className="btn-quiet cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent has-disabled:opacity-50" title="Add the file contents to this document">
+            <Icon name="upload" className="size-4" />{importing ? "Importing…" : "Import file"}
+            <input type="file" accept=".docx,.html,.htm,.md,.txt,.json" className="sr-only" disabled={importing} onChange={(e) => void importFile(e)} />
+          </label>}
+          {!taskDoc && <button type="button" className="btn-quiet" title="A view-only web page you can send to anyone" onClick={() => void share().catch(fail)}><Icon name="share" className="size-4" />Share</button>}
+          {editing && !taskDoc && <button type="button" aria-label="Delete document" title="Delete document" className="btn-danger px-3!" onClick={() => void destroy()}><Icon name="trash" className="size-4" /></button>}
+        </EditorBar>
+      </PageTools>
+      {watching && task && (
+        <p role="status" className="mb-3 border-l-2 border-accent pl-3 text-[0.9375rem]">
+          This is {memberName(data, task.assignee_id)}’s work. You can read it as it is updated. To ask for a change, select the words and press the comment button that appears beside them.{" "}
+          {finished ? "The task is done, so you can print and download it." : "Print and download open once the task is done."}
+        </p>
+      )}
+      {info && !taskDoc && <Modal title="Document details" onClose={() => setInfo(false)}>
+        {close => <div className="grid gap-3">
+          <Field label="Title"><input aria-label="Title" className="field" readOnly={!editing} value={title} onChange={(e) => setTitle(e.target.value)} onBlur={rename} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} /></Field>
+          {editing && !page.meeting_id && (
+            <>
+              <Field label="Type"><Filter label="Type" value={page.kind} onChange={(v) => void update("pages", page.id, { kind: v as PageKind })} options={PAGE_KINDS.filter((k) => !["ticket", "agenda", "meeting_notes", "mom", "task"].includes(k.id) || k.id === page.kind)} /></Field>
+              {!page.task_id && <Field label="Project"><Filter label="Project" value={page.project_id ?? ""} onChange={(v) => void update("pages", page.id, { project_id: v || null, folder_id: null })} options={[{ id: "", label: "No project" }, ...data.projects.map((p) => ({ id: p.id, label: p.name }))]} /></Field>}
+            </>
+          )}
+          <button type="button" className="btn-primary justify-self-end" onClick={close}>Done</button>
+        </div>}
+      </Modal>}
+      {creating && canCreate && <NewDocument projectId={projectId} folder={page.folder_id ?? null} onClose={() => setCreating(false)} />}
+      <Writing handle={writing} page={page} seed={() => newBody()} create={() => ({ ...page })} draftKey={page.id} title={page.title}
+        file={{ label: kindLabel(page.kind), info: taskDoc ? undefined : () => setInfo(true), openHref: backToDocuments, closeHref, create: canCreate ? () => setCreating(true) : undefined }}
+        locked={watching} lockedLabel="Comment only" exportBlocked={waiting} commenter={taskDoc ? commenter : undefined} noVersions={taskDoc} />
+      {task && !isTicket(task) && <div className="mt-8 max-w-3xl"><Comments taskId={task.id} /></div>}
+    </>
+  );
+}

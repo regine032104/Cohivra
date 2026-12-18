@@ -11,4 +11,9 @@ dist/
 .codex/
 .DS_Store
 *.log
-supabase/.temp/
+backend/supabase/.temp/
+.cohivra-tools/
+backend/api/vendor/
+backend/api/bootstrap/cache/*.php
+backend/api/storage/
+backend/engine/target/

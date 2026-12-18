@@ -3,26 +3,43 @@
 A personal project management tool for projects, tasks, tickets with screenshots, written documents, meetings,
 minutes, files and documents, on the web and on mobile.
 
+Open [Cohivra.code-workspace](Cohivra.code-workspace) in VS Code for a two-folder Explorer.
+The workspace terminal starts at the repository root so `npm run dev` starts both services.
+Open the repository folder directly to browse the shared packages, mobile app, docs and root configuration.
+
 | Folder | Contents |
 | --- | --- |
-| `apps/web` | Next.js web app |
+| `frontend/web` | React and TypeScript website with Vite and React Router |
+| `backend/api` | Laravel API for website workspace reads, writes and invitations |
+| `backend/engine` | Rust workspace validation and project reports |
+| `backend/supabase` | PostgreSQL migrations and access-rule tests |
+| `backend/scripts` | Development server, setup and backend test launcher |
 | `apps/mobile` | React Native (Expo) app for Android and iOS |
 | `packages/shared` | Design tokens, types, business rules, data stores |
 | `packages/editor` | The Word-style editor, screenshot markup, import and download formats (used by both apps) |
-| `supabase` | Database migrations and access-rule tests (optional online mode) |
 | `docs` | Setup, deployment, design and feature status |
 
 ## Run it
 
+For the website use Node.js 22.12 or newer, PHP 8.3+ with cURL, Composer 2 and stable Rust with Cargo.
+See [Website backend setup](docs/BACKEND.md) for prerequisites and deployment.
+
 ```powershell
 npm install
+npm run setup:backend
 ```
 
 ```powershell
-npm run web
+npm run dev
 ```
 
-Open http://localhost:3000 in Chrome or Edge. For the phone app:
+Open [Cohivra](http://localhost:3000) in Chrome or Edge. To use port 4000, run `npm run dev -- --port 4000`.
+Keep using the same port to access your existing local browser data.
+
+Run `npm run build` for a type-checked website build in `frontend/web/dist`.
+Run `npm run preview` to serve it with the local API, or use `npm run preview -- --port 4000` alongside development.
+
+For the phone app
 
 ```powershell
 npm run mobile
@@ -30,14 +47,15 @@ npm run mobile
 
 ## Where your work is kept
 
-There is no sign-in. The web app saves everything in the browser on your computer, and the phone app saves it on the
-phone. Nothing syncs between them, and there are no count, length or word limits: only free storage space.
+Personal mode saves work on the device. Signed-in website workspaces use Supabase PostgreSQL through Laravel
+and Rust. Google sign-in, file storage and live updates use Supabase directly. Changing modes keeps the two
+sets of records separate.
 
 - **Backup:** Settings > Backup saves everything, including files and any legacy audio, as one file. Restoring that file works
   on either app, which is also how to move work between computer and phone.
 - **Sharing:** Settings > Share my work makes a view-only web page that anyone can open without an account.
 
-An online mode with sign-in and sync still exists; see [docs/SETUP.md](docs/SETUP.md).
+For online mode see [docs/SETUP.md](docs/SETUP.md).
 
 ## Check it
 

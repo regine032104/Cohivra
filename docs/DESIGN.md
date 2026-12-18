@@ -2,7 +2,7 @@
 
 See the [Cohivra usability review](UI-AUDIT.md) for the page-by-page decisions, accessibility checks, palette previews and workflow test results.
 
-The web and native apps use [shared tokens](../packages/shared/src/tokens.ts) for color, type size, and radius. The web generates CSS variables and mobile reads the same values directly. Use [studio.css](../apps/web/src/app/studio.css) and [mobile controls](../apps/mobile/src/components/ui.tsx) for shared components.
+The web and native apps use [shared tokens](../packages/shared/src/tokens.ts) for color, type size, and radius. The web generates CSS variables and mobile reads the same values directly. Use [studio.css](../frontend/web/src/app/studio.css) and [mobile controls](../apps/mobile/src/components/ui.tsx) for shared components.
 
 ## Look
 

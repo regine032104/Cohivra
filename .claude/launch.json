@@ -34,7 +34,7 @@
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "-e",
-        "process.env.NEXT_PUBLIC_SUPABASE_URL='';process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY='';require('child_process').spawn('npm run dev -w @cohivra/web -- -p '+(process.env.PORT||3001),{stdio:'inherit',shell:true})"
+        "process.env.VITE_SUPABASE_URL='';process.env.VITE_SUPABASE_PUBLISHABLE_KEY='';require('child_process').spawn('npm run dev -w @cohivra/web -- --port '+(process.env.PORT||3001),{stdio:'inherit',shell:true})"
       ],
       "port": 3001
     },

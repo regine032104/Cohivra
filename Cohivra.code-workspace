@@ -1,0 +1,33 @@
+{
+  "folders": [
+    { "name": "Backend", "path": "backend" },
+    { "name": "Frontend", "path": "frontend" }
+  ],
+  "settings": {
+    "terminal.integrated.cwd": "${workspaceFolder:Backend}/..",
+    "explorer.compactFolders": false,
+    "files.exclude": {
+      "**/node_modules": true,
+      "web/dist": true,
+      "**/*.tsbuildinfo": true,
+      "api/vendor": true,
+      "api/bootstrap/cache": true,
+      "api/storage": true,
+      "engine/target": true
+    }
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "Cohivra - Start website and API",
+        "type": "shell",
+        "command": "npm run dev",
+        "windows": { "command": "npm.cmd run dev" },
+        "options": { "cwd": "${workspaceFolder:Backend}/.." },
+        "isBackground": true,
+        "problemMatcher": []
+      }
+    ]
+  }
+}

@@ -2,23 +2,27 @@
 
 ## Personal mode (default)
 
-No accounts or keys are needed. `npm install`, then `npm run web` or `npm run mobile`.
+No accounts or keys are needed. Run `npm install`. For the website, follow the [backend setup](BACKEND.md)
+and run `npm run dev`. The phone app uses `npm run mobile`.
 
 - Web data belongs to one browser at one address. `localhost:3000` and `localhost:3001` keep separate data, and clearing
   browser data deletes it. Use Settings > Backup.
 
 ## Online mode (optional)
 
-The website uses Supabase for online work. The current web project has all ten SQL migrations through
-`20261208092000_invite_person_details.sql`, applied in order in the SQL Editor. Check migration history before using the CLI to push later changes.
+The website uses Laravel and Rust with Supabase PostgreSQL for online work.
+Check migration history before using the CLI to push later changes.
 For a new project, apply the migrations in order and configure the app's environment. The website's cloud flag is optional.
 
 | App | File | Variables |
 | --- | --- | --- |
-| Web | `apps/web/.env.local` | `NEXT_PUBLIC_COHIVRA_CLOUD=1`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
+| Web | `frontend/web/.env.local` | `VITE_COHIVRA_CLOUD=1`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` |
 | Mobile | `apps/mobile/.env.local` | `EXPO_PUBLIC_COHIVRA_CLOUD=1`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
 
-Run `npm run web` on port 3000 or `npm run dev -w @cohivra/web -- --port 4000` on port 4000.
+Existing web settings with the `NEXT_PUBLIC_` prefix still work. The corresponding `VITE_` values take precedence.
+Keep secrets out of both prefixes. Restart the server after changing settings and rebuild before previewing.
+
+Run `npm run dev` on port 3000 or `npm run dev -- --port 4000` on port 4000.
 Choose **Log in** to switch to online mode. To start directly in online mode, use `npm run web:online` (port 3000).
 
 Git ignores `.env.local`. Only the **publishable** key belongs in an app. Online mode shows the data in Supabase, not

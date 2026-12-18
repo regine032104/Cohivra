@@ -1,0 +1,158 @@
+.overview {
+  --space:clamp(.8rem, calc(6dvh - 1.35rem), 1.8rem);
+  --pad:clamp(.9rem, 1.35vw, 1.5rem);
+  font-size:.91rem;
+}
+.overview p, .overview small { font-weight: 350; font-size: .815rem; line-height: 1.48; color: var(--c-muted) }
+.overview :is(.btn-primary,.btn-quiet) { min-height: 2.6rem; padding: .55rem 1.05rem; gap: .6rem; white-space:nowrap; font-size:.875rem }
+.overview :is(.btn-primary,.btn-quiet) svg { width: 1.04rem; height: 1.04rem }
+.overview-header, .overview-actions, .overview-period, .overview-heading, .overview-month, .overview-due,
+.overview-meter, .overview-agenda a, .overview-stats a span { display:flex; align-items:center }
+.overview-header, .overview-heading { justify-content:space-between; gap:.8rem; flex-wrap:wrap }
+.overview-header { margin-bottom:var(--space); position:relative; z-index:3 }
+#main .overview-header h1 { line-height:1.23; font-size:clamp(1.6rem,2.1vw,2.1rem); font-weight:390 }
+.overview-header p { margin-top:.25rem; font-size:.945rem; font-weight:325 }
+.overview-actions { gap:.5rem; flex-wrap:wrap }
+.overview-layout { display:grid; grid-template-columns:minmax(0,1.86fr) minmax(17rem,1fr); grid-template-rows:minmax(0,1fr); gap:clamp(1rem,1.85vw,2rem) }
+.overview-main,.overview-side { display:flex; flex-direction:column; gap:var(--space); min-width:0 }
+.overview-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem }
+.overview-stats a { color:var(--c-muted); font-size:clamp(.82rem,1.02vw,1rem); font-weight:340 }
+.overview-stats a span { color:var(--c-ink); font-size:clamp(1.6rem,2.25vw,2.25rem); line-height:1.3; font-weight:355; letter-spacing:-.035em; gap:.45rem; margin-bottom:.45rem }
+.overview-stats a svg { width:1.55rem; height:1.55rem; padding:.32rem; border-radius:7px; background:var(--glass); color:var(--c-muted) }
+.overview-stats a:hover span { text-decoration:underline; text-decoration-thickness:1px }
+.overview-heading { margin-bottom:.75rem }
+.overview-heading p { margin-top:.14rem }
+.overview-panel { background:var(--glass); padding:var(--pad); border-radius:17px; min-width:0 }
+.overview-projects { padding-bottom:.65rem }
+.overview-table-wrap { overflow-x:auto }
+.overview-table-wrap table { text-align:left; width:100%; table-layout:fixed; font-size:clamp(.81rem,1vw,.965rem) }
+.overview-table-wrap th { color:var(--c-muted); font-weight:350; white-space:nowrap; padding:.45rem .35rem .65rem 0 }
+.overview-table-wrap th:nth-child(1) { width:25% }
+.overview-table-wrap th:nth-child(2) { width:15% }
+.overview-table-wrap th:nth-child(3) { width:26% }
+.overview-table-wrap th:nth-child(4) { width:13% }
+.overview-table-wrap th:nth-child(5) { width:13% }
+.overview-table-wrap th:last-child, .overview-table-wrap td:last-child { text-align:right; padding-right:0 }
+.overview-table-wrap td { vertical-align:middle; padding-block:clamp(.55rem,calc(4dvh - 1rem),1.15rem); padding-right:.5rem }
+.overview-table-wrap tr + tr { border-top:1px solid var(--c-line) }
+.overview-table-wrap td:first-child a { display:block; font-weight:435; overflow-wrap:anywhere; line-height:1.28 }
+.overview-table-wrap td p { margin-top:.27rem; font-size:.76rem }
+.overview-table-wrap td:last-child a,.overview-due { white-space:nowrap; display:inline-flex; align-items:center; gap:.4rem; font-weight:340 }
+.overview-table-wrap td a:hover, .overview-month a:hover, .overview-agenda a:hover { text-decoration:underline }
+.overview-table-wrap td svg { width:1rem; height:1rem }
+.overview :is(.overview-tag, .priority) { font-size:clamp(.7rem,.82vw,.8rem); padding:.24rem .5rem }
+.overview-meter { gap:.5rem; font-size:.82rem; margin-right:1.7vw; color:var(--c-muted); font-weight:340 }
+.overview-meter > div { flex:1; height:7px; border-radius:5px; background:var(--c-line) }
+.overview-meter > div > span { display:block; height:100%; background:var(--gauge); border-radius:inherit }
+.overview-empty { text-align:center; padding:1.4rem .5rem }
+.overview-calendar { padding:var(--pad); container-type:inline-size }
+.overview-month { margin-bottom:.8rem; gap:.35rem; flex-wrap:wrap }
+.overview-month a { margin-right:auto; font-size:1.05rem; font-weight:450; letter-spacing:-.02em }
+.overview-month button,.overview-days button { border-radius:8px; background:var(--c-surface) }
+.overview-month button { min-width:2rem; min-height:2rem; display:grid; place-items:center }
+.overview-period { gap:.2rem; margin-right:auto }
+.overview-period button { padding:.25rem .35rem; font-size:.8rem }
+.overview-period button[aria-pressed=true] { background:var(--c-accent); color:var(--c-accent-ink) }
+@container (max-width: 26rem) {
+  .overview-period { order:1; flex-basis:100% }
+  .overview-period button { flex:1; padding-inline:.2rem }
+}
+.overview-month svg { width:.95rem; height:.95rem }
+.overview-days { display:grid; grid-template-columns:repeat(7,1fr); gap:clamp(4px,.45vw,8px) }
+.overview-days span { text-align:center; color:var(--c-muted); font-size:.78rem; font-weight:350; padding-bottom:.4rem }
+.overview-days button { min-width:0; aspect-ratio:1.05; font-size:clamp(.7rem,.84vw,.875rem); font-weight:355; display:flex; flex-direction:column; justify-content:space-between; align-items:start; padding:clamp(.26rem,.43vw,.55rem); color:var(--c-ink) }
+.overview-days button[data-outside] { color:var(--c-muted); background:transparent }
+.overview-days button[aria-current] { box-shadow:inset 0 0 0 1px var(--c-muted) }
+.overview-days button:hover,.overview-month button:hover { background:var(--c-raised) }
+.overview-days button[aria-pressed=true] { background:var(--c-accent); color:var(--c-accent-ink) }
+.overview-days i { width:5px; height:5px; border-radius:50%; background:currentColor; align-self:center }
+.overview-days button[aria-pressed=false] i[data-late] { background:var(--c-danger) }
+.overview-agenda { margin-top:1rem; max-height:17rem; overflow:auto }
+.overview-agenda a { padding:.58rem 0; gap:.5rem; justify-content:space-between; border-bottom:1px solid var(--c-line); overflow-wrap:anywhere }
+.overview-agenda small { flex-shrink:0 }
+.overview-agenda button { margin-top:.6rem }
+.overview .attention-section { margin:0 }
+.overview .attention-list { padding-inline:0 }
+.overview .attention-row {
+  padding-inline:1rem;
+  grid-template-columns:6rem minmax(0,2fr) minmax(0,1fr) minmax(9rem,1.2fr) minmax(5rem,.8fr) max-content;
+}
+.overview .attention-row > span:nth-child(4) { text-wrap:balance }
+.overview .attention-row:is(:hover,:focus-visible) { background:var(--block); outline-offset:-3px }
+.overview .attention-list li > .text-link { padding-left:2.7rem }
+
+/* Fit the desktop dashboard to the space below the workspace header. */
+@media screen and (min-width:768px) {
+  #main:has(.overview) { height:calc(100dvh - var(--workspace-top)); padding-block:clamp(.5rem,calc(4dvh - .85rem),1.5rem) .75rem; padding-inline:clamp(1rem,1.6vw,2rem); display:flex; flex-direction:column }
+  #main > div:has(> .overview), .overview, .overview-layout { flex:1; min-height:0 }
+  #main > div:has(> .overview), .overview { display:flex; flex-direction:column }
+  .overview > .btn-quiet { align-self:flex-start; margin-bottom:.5rem }
+  .overview-header, .overview-stats { flex-shrink:0 }
+  .overview-projects, .overview .attention-section, .overview-side > section:first-child {
+    display:flex; flex-direction:column; min-height:0;
+  }
+  .overview-table-wrap, .overview .attention-list, .overview-calendar, .overview-side > .overview-panel {
+    overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+  }
+  .overview-table-wrap th { position:sticky; top:0; background:var(--glass); z-index:1; border-bottom:1px solid var(--c-line) }
+  .overview-projects > .text-link { padding-top:.45rem }
+  .overview-days button { width:100%; max-height:8.5dvh }
+  .overview-side > section:first-child:not(:last-child) { flex-shrink:0; max-height:calc(100% - 8rem) }
+  .overview-side:has(> section + section) .overview-days button { max-height:clamp(1.75rem,calc(11dvh - 2.6rem),3rem); padding:.15rem .35rem }
+  .overview-agenda { overflow:visible; max-height:none }
+  /* Let longer lists use a little of the vertical spacing before they scroll. */
+  .overview-main:has(.attention-list li:nth-child(3), tbody tr:nth-child(3)) {
+    gap:clamp(.65rem,calc(4dvh - 1rem),1.3rem);
+    --pad:clamp(.75rem,1.8dvh,1.15rem);
+  }
+  .overview :where(.attention-list:has(li:nth-child(3))) .attention-row { min-height:clamp(2.5rem,6dvh,3.28rem) }
+}
+@media screen and (max-height:820px) {
+  .overview-stats a span { font-size:1.6rem; margin-bottom:.2rem }
+  .overview .attention-links { margin-top:.7rem }
+  .overview-days:has(button:nth-of-type(36)) button { max-height:6.6dvh }
+}
+@media screen and (max-height:680px) {
+  .overview-header p, .overview-heading p { display:none }
+  .overview-stats a { display:flex; align-items:center; gap:.4rem }
+  .overview-stats a span { font-size:1.2rem }
+  .overview-stats svg { display:none }
+  .overview .attention-row { min-height:2.6rem; padding-block:.35rem }
+  .overview-table-wrap th { padding-block:.3rem }
+  .overview-calendar { padding:.55rem }
+  .overview-days button { max-height:6dvh; padding:.18rem .35rem }
+}
+@media screen and (max-height:600px) {
+  .overview-table-wrap td p { display:none }
+  .overview-table-wrap td { padding-block:.4rem }
+  .overview .attention-row { min-height:2.35rem }
+}
+@media screen and (max-height:550px) {
+  .overview { --space:.45rem }
+  .overview .panel-heading { margin-bottom:.3rem }
+  .work-shell:has(.overview) .studio-side { height:calc(100dvh - var(--workspace-top)); overflow:auto; scrollbar-width:thin }
+  .overview-main > section, .overview-side > section:first-child { display:block; overflow:auto; scrollbar-width:thin }
+  .overview .attention-list { overflow:clip }
+  .overview-calendar { overflow:visible }
+}
+@media (max-width:79rem) {
+  .overview-side .overview-heading { flex-wrap:nowrap }
+  .overview-side .overview-heading .btn-primary { padding-inline:.7rem }
+  .overview-side .overview-heading p { font-size:.76rem }
+  .overview-table-wrap th:nth-child(4),.overview-table-wrap td:nth-child(4) { display:none }
+  .overview-table-wrap th:nth-child(3) { width:23% }
+  .overview-table-wrap th:nth-child(5) { width:17% }
+  .overview-meter { margin-right:.6rem }
+  .overview .attention-row { grid-template-columns: 6rem minmax(0,1fr) auto }
+  .overview .attention-row > span:nth-child(3),.overview .attention-row > span:nth-child(4),.overview .attention-row > span:nth-child(5) { display:none }
+}
+@media (max-width:60rem) {
+  .overview { --pad:.65rem }
+  .overview-stats { gap:.4rem }
+  .overview-heading p, .overview-table-wrap :is(th,td):last-child, .overview-due svg { display:none }
+  .overview-table-wrap th:first-child { width:32% }
+  .overview-table-wrap th:nth-child(2) { width:26% }
+  .overview-table-wrap th:nth-child(5) { width:19% }
+  .overview-table-wrap td { padding-block:.55rem; height:auto }
+  .overview .attention-links { gap:.4rem .65rem }
+}

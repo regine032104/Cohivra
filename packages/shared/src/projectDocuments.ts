@@ -14,8 +14,7 @@ export function documentGroup(page: Pick<Page, 'kind' | 'meeting_id' | 'task_id'
   return 'project';
 }
 
-export function documentProjects(data: Snapshot) {
-  const archived = archivedProjects(data);
+export function documentProjects(data: Snapshot, archived = archivedProjects(data)) {
   const projects = [...data.projects].sort((a, b) =>
     Number(archived.has(a.id)) - Number(archived.has(b.id)) || a.name.localeCompare(b.name, undefined, { numeric: true }));
   return { archived, projects };
