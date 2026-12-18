@@ -35,7 +35,7 @@ export function ProjectOverview({ project }: { project: Project }) {
             <div className="flex justify-between text-sm"><span>{tasks.filter(t => t.status === "done").length} of {tasks.length} tasks complete</span><strong>{percent}%</strong></div>
             <div className="mt-5 flex flex-wrap justify-between gap-2 border-t border-line pt-4 text-sm font-bold">
               <Link to={"/projects"+query+"&view=kanban"}>Kanban →</Link>
-              <Link to={"/projects"+query+"&view=timeline"}>Timeline →</Link>
+              <Link to={"/timeline"+query}>Timeline →</Link>
               <Link to={"/reports"+query}>View report →</Link>
             </div>
           </section>

@@ -28,6 +28,22 @@ Choose **Log in** to switch to online mode. To start directly in online mode, us
 Git ignores `.env.local`. Only the **publishable** key belongs in an app. Online mode shows the data in Supabase, not
 the data saved on the device, and nothing is moved between them. Online files are limited to 50 MB.
 
+## Mobile Google sign-in
+
+Use the website's Supabase URL and publishable key in the mobile environment above.
+Set `EXPO_PUBLIC_COHIVRA_CLOUD=1` and allow the exact URL `cohivra://auth/callback`
+under **Authentication → URL Configuration → Redirect URLs** in that project.
+Keep the existing website redirects and the Google OAuth client callback unchanged.
+Remote builds need the same three public variables in their own build environment because
+`.env.local` stays on the developer's computer.
+
+Install a native Cohivra build with the current browser and crypto modules.
+Expo Go cannot handle the custom callback. Choose **Continue with Google** and use the same
+verified Gmail account as on the website. Pick a workspace if asked. Open **Projects**,
+select the project, then **QA tickets → All statuses** to include completed issues.
+Use **Settings → Switch workspace** to change workspaces when several are available.
+The sign-in screen also offers **Use files on this device** for separate personal data.
+
 ## Document downloads
 
 | Format | What to expect |

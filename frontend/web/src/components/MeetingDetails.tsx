@@ -73,7 +73,7 @@ export function MeetingDetails({ meeting, onDelete }: { meeting: Meeting; onDele
       </div>
       <details className="border-t border-line pt-3">
         <summary className="cursor-pointer font-semibold">{canEdit ? "Edit meeting details" : "Full meeting details"}{dirty && " · Unsaved changes"}</summary>
-      <form className="mt-4" onSubmit={(e) => void save(e)}>
+      <form className="meeting-form mt-4" onSubmit={(e) => void save(e)}>
         <fieldset disabled={!canEdit} className="space-y-5">
           <Field label="Title"><input className="field" required pattern=".*\S.*" value={value.title} onChange={(e) => set({ title: e.target.value })} /></Field>
           <Field label="Description"><textarea className="field min-h-20" value={value.description ?? ""} onChange={(e) => set({ description: e.target.value })} /></Field>
@@ -100,7 +100,7 @@ export function MeetingDetails({ meeting, onDelete }: { meeting: Meeting; onDele
               <legend className="eyebrow mb-1.5 px-1">Absent</legend>
               <div className="flex flex-wrap gap-2">
                 {data.members.filter((m) => !value.attendee_ids.includes(m.user_id)).map((m) => (
-                  <label key={m.user_id} className="pressable flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full bg-sunken py-1.5 pl-2 pr-4 text-[0.9375rem] font-medium has-checked:bg-signal-soft">
+                  <label key={m.user_id} className="meeting-person pressable flex min-h-11 cursor-pointer items-center gap-2.5 rounded-full py-1.5 pl-2 pr-4 text-[0.9375rem] font-medium">
                     <input type="checkbox" className="check" checked={!!value.absent_ids?.includes(m.user_id)} onChange={(e) => set({ absent_ids: e.target.checked ? [...(value.absent_ids ?? []), m.user_id] : (value.absent_ids ?? []).filter((x) => x !== m.user_id) })} />
                     {m.full_name}
                   </label>

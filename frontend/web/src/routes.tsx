@@ -55,6 +55,7 @@ export function AppRoutes() {
         <Route path="/meetings/:id/minutes" element={<Minutes />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/projects" element={<Projects />} />
+        <Route path="/timeline" element={<Projects timeline />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/tasks" element={<Tasks />} />

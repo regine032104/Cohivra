@@ -1,4 +1,4 @@
-import { attention, formatDateTime, progress } from '@cohivra/shared';
+import { attention, formatDateTime, isTicket, progress } from '@cohivra/shared';
 import { useWorkspace } from '@cohivra/shared/react';
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from "react";
@@ -42,7 +42,7 @@ export default function Home() {
           <Row title={`Open tasks (${open.length})`} onPress={() => showTasks({ status:'open' })} />
           <Row title={`Done (${data.tasks.filter(t => t.status === 'done').length})`} onPress={() => showTasks({ status:'done' })} />
           <Row title="Meetings" onPress={() => router.navigate({ pathname: '/meetings', params: { view: 'meetings', project: '' } })} />
-          <Row title={`Open QA tickets (${issues.length})`} onPress={() => router.navigate({ pathname:'/tasks', params:{ view:'tickets', project:'all' } })} />
+          <Row title={`QA tickets (${data.tasks.filter(isTicket).length})`} onPress={() => router.navigate({ pathname:'/tasks', params:{ view:'tickets', project:'all', ticketStatus:'' } })} />
         </Group>
         {!!data.projects.length && <Heading>Project progress</Heading>}
         <Group>

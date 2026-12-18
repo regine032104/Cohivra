@@ -1,13 +1,13 @@
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState, type ReactNode } from "react";
-import { doesTask, formatWhen, isTicket, localDate, memberName, priorityLabel, statusLabel, submissionResult, type Task } from "@cohivra/shared";
+import { doesTask, formatWhen, isTicket, localDate, memberName, statusLabel, submissionResult, type Task } from "@cohivra/shared";
 import { statusColors } from "@/lib/workColors";
 import { useWorkspace } from "@cohivra/shared/react";
 import { Comments } from "@/components/Comments";
 import { Icon } from "@/components/icons";
 import { nextStep } from "@/components/PhoneTasks";
 import { TaskPanel } from "@/components/TaskPanel";
-import { Empty, PageHeader, PageTools, PageTransition } from "@/components/ui";
+import { Empty, PageHeader, PageTools, PageTransition, PriorityTag } from "@/components/ui";
 import { useOpenWork } from "@/components/useOpenWork";
 import { dueLabel } from "@/lib/dates";
 
@@ -78,7 +78,7 @@ function Detail({ task }: { task: Task }) {
               <Fact label="Assigned to">{task.assignee_id ? memberName(data, task.assignee_id) : "Unassigned"}</Fact>
               {task.start_at && <Fact label="Starts">{formatWhen(Date.parse(task.start_at), zone ?? undefined)}</Fact>}
               <Fact label="Due date">{task.due_date ? <>{task.due_date}{due && <span className={due.tone}> · {due.text}</span>}</> : "No due date"}</Fact>
-              <Fact label="Priority">{priorityLabel(task.priority)}</Fact>
+              <Fact label="Priority"><PriorityTag priority={task.priority} /></Fact>
             </dl>
           </section>
           <section className="panel">

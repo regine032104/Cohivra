@@ -10,7 +10,7 @@ import { Tickets } from '../../../components/Tickets';
 import { BarButton, Button, Empty, Group, Screen, SearchField, Segmented, T } from '../../../components/ui';
 import { shareWork } from '../../../lib/share';
 
-type Params = { view?: string; board?: string; project?: string; status?: string; priority?: string; due?: string; person?: string };
+type Params = { view?: string; board?: string; project?: string; status?: string; priority?: string; due?: string; person?: string; ticketStatus?: string };
 
 const VIEWS = [{ id: 'tasks', label: 'Tasks' }, { id: 'tickets', label: 'QA tickets' }];
 const BOARD_VIEWS = [{ id: 'table', label: 'List' }, { id: 'kanban', label: 'Kanban' }];
@@ -38,8 +38,10 @@ export default function Projects() {
   const add = async (title: string, status: TaskStatus) =>
     !!project && !!(await insert('tasks', { project_id: project.id, title, status, assignee_id: filter.person || null, priority: filter.priority || 'medium' }));
 
-  const tabs = <Segmented label="Show" value={asked.view === 'tickets' ? 'tickets' : 'tasks'} onChange={(view) => set({ view })} options={VIEWS} />;
-  if (asked.view === 'tickets') return <><Stack.Screen options={{ title: 'QA tickets', headerRight: undefined }} /><Tickets tabs={tabs} /></>;
+  const tabs = <Segmented label="Show" value={asked.view === 'tickets' ? 'tickets' : 'tasks'} onChange={(view) => set({ view, ticketStatus: '' })} options={VIEWS} />;
+  if (asked.view === 'tickets') return <><Stack.Screen options={{ title: 'QA tickets', headerRight: undefined }} />
+    <Tickets tabs={tabs} project={project?.id ?? ''} onProject={id => set({ project: id || 'all' })}
+      status={asked.ticketStatus ?? ''} onStatus={ticketStatus => set({ ticketStatus })} /></>;
 
   return (
     <>

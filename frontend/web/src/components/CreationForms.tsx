@@ -2,13 +2,13 @@ import { activeProjects } from "@/lib/projectArchive";
 import { workspaceDefaults } from "@/lib/workspaceDefaults";
 import { useNavigate } from "react-router-dom";
 import { useId, useState, type ReactNode } from "react";
-import { DUPLICATE_PROJECT_NAME, localDate, localZone, MEETING_MODES, type MeetingMode, memberName, PRIORITIES, priorityLabel, projectKey, projectNameTaken, STATUSES, statusLabel, type Priority, type TaskStatus } from "@cohivra/shared";
+import { DUPLICATE_PROJECT_NAME, localDate, localZone, MEETING_MODES, type MeetingMode, memberName, priorityLabel, projectKey, projectNameTaken, STATUSES, statusLabel, type Priority, type TaskStatus } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
 import { fromLocalInput } from "@/lib/dates";
 import { AddPerson } from "./AddPerson";
 import { Attendees } from "./Attendees";
 import { Icon } from "./icons";
-import { Field, Modal } from "./ui";
+import { Field, Modal, PrioritySelect } from "./ui";
 
 function CreationDialog({ title, action, onClose, onSubmit, busy, disabled, error, children }: {
   title: string; action: string; onClose: () => void; onSubmit: (close: () => void) => Promise<void>;
@@ -53,9 +53,7 @@ function Options({ label, summary, children }: { label: string; summary: string;
 }
 
 function PriorityField({ value, onChange }: { value: Priority; onChange: (value: Priority) => void }) {
-  return <Field label="Priority"><select className="field" value={value} onChange={(e) => onChange(e.target.value as Priority)}>
-    {PRIORITIES.map((p) => <option key={p} value={p}>{priorityLabel(p)}</option>)}
-  </select></Field>;
+  return <Field label="Priority"><PrioritySelect value={value} onChange={onChange} /></Field>;
 }
 
 function AssigneeField({ value, onChange }: { value: string; onChange: (value: string) => void }) {

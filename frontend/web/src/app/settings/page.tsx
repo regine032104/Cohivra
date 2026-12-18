@@ -1,7 +1,7 @@
 import { SampleData } from "@/components/SampleData";
 import { SettingsLayout } from "./SettingsLayout";
 import { useState, type ChangeEvent } from "react";
-import { ACCENTS, themeColors, type AccentName, type ThemeMode } from "@cohivra/shared";
+import type { ThemeMode } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
 import { Icon } from "@/components/icons";
 import { PageHeader, PageTools, PageTransition, Segmented, SectionTitle } from "@/components/ui";
@@ -31,23 +31,6 @@ function Appearance() {
           <span className="text-[0.9375rem] font-medium">Mode</span>
           <Segmented label="Mode" value={theme.mode} onChange={(mode) => setTheme({ mode })} options={modes} />
         </div>
-        <fieldset>
-          <legend className="mb-2 text-[0.9375rem] font-medium">Color</legend>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" aria-pressed={theme.accent === "mono"} onClick={() => setTheme({ accent: "mono" })}
-              className="pressable flex min-h-11 items-center gap-2 rounded-full bg-sunken py-1.5 pl-2 pr-4 text-[0.9375rem] font-medium aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-accent">
-              <span aria-hidden="true" className="size-6 rounded-full border border-line bg-black" />Monochrome
-            </button>
-            {(Object.keys(ACCENTS) as AccentName[]).map((name) => (
-              <button key={name} type="button" aria-pressed={theme.accent === name} onClick={() => setTheme({ accent: name })}
-                className="pressable flex min-h-11 items-center gap-2 rounded-full bg-sunken py-1.5 pl-2 pr-4 text-[0.9375rem] font-medium aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-accent">
-                {/* Each swatch previews the color as it looks in light and in dark. */}
-                <span aria-hidden="true" className="size-6 rounded-full" style={{ background: `linear-gradient(135deg, ${themeColors("light", name).accent} 50%, ${themeColors("dark", name).accent} 50%)` }} />
-                {ACCENTS[name].label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
       </div>
     </section>
   );

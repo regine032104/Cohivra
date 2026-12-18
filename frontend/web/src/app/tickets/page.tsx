@@ -1,16 +1,15 @@
 import { archivedProjects } from "@/lib/projectArchive";
 import { displayDeadline } from "@/lib/workspaceDefaults";
 import { Link, useSearchParams } from "react-router-dom";
-import { PalettePreview } from "@/components/PalettePreview";
 import { Suspense, useDeferredValue, useState } from "react";
-import { isTicket, memberName, PRIORITIES, priorityLabel, STATUSES, statusLabel, type Task } from "@cohivra/shared";
+import { isTicket, memberName, STATUSES, statusLabel, type Priority, type Task } from "@cohivra/shared";
 import { statusColors } from "@/lib/workColors";
 import { useWorkspace } from "@cohivra/shared/react";
 
 import { ANY_DATE, CalendarFilter, compareDates, hasPeriod, withinDates } from "@/components/CalendarFilter";
 import { NewTicket } from "@/components/CreationForms";
 import { Icon } from "@/components/icons";
-import { Empty, Filter, FilterBar, Glide, PageHeader, PageTools, PageTransition, PriorityTag, SearchField } from "@/components/ui";
+import { Empty, Filter, FilterBar, Glide, PageHeader, PageTools, PageTransition, PrioritySelect, PriorityTag, SearchField } from "@/components/ui";
 
 export default function Tickets() {
   return <Suspense><TicketList /></Suspense>;
@@ -22,7 +21,7 @@ function TicketList() {
   const [query, setQuery] = useState("");
   const [project, setProject] = useState(asked.get("project") ?? "");
   const [status, setStatus] = useState(asked.get("status") ?? "");
-  const [priority, setPriority] = useState("");
+  const [priority, setPriority] = useState<Priority | "">("");
   const [person, setPerson] = useState("");
   const [dates, setDates] = useState(ANY_DATE);
   const [creating, setCreating] = useState(false);
@@ -47,7 +46,6 @@ function TicketList() {
 
   return (
     <PageTransition>
-      <PalettePreview />
       <PageTools>
         <PageHeader title="QA tickets" note="Track issues, review screenshots and verify fixes."
           calendar={<CalendarFilter value={dates} onChange={setDates} dateLabel="Ticket due date" dates={tickets.map((ticket) => ticket.due_date)} />}>
@@ -62,7 +60,7 @@ function TicketList() {
           <SearchField label="Search tickets" placeholder="Search tickets" className="max-w-64" value={query} onChange={(e) => setQuery(e.target.value)} />
           {!!data.projects.length && <Filter label="Project" value={project} onChange={setProject} options={[{ id: "", label: "All projects" }, ...data.projects.filter((p) => p.id === project || !archived.has(p.id)).map((p) => ({ id: p.id, label: p.name }))]} />}
           <Filter label="Status" value={status} onChange={setStatus} options={[{ id: "", label: "Any status" }, { id: "open", label: "Open" }, ...STATUSES]} />
-          <Filter label="Priority" value={priority} onChange={setPriority} options={[{ id: "", label: "Any priority" }, ...PRIORITIES.map((p) => ({ id: p, label: priorityLabel(p) }))]} />
+          <PrioritySelect variant="filter" label="Priority" value={priority} onChange={setPriority} />
           {data.members.length > 1 && <Filter label="Person" value={person} onChange={setPerson} options={[{ id: "", label: "Anyone" }, ...data.members.map((m) => ({ id: m.user_id, label: m.full_name }))]} />}
         </FilterBar>
       </PageTools>

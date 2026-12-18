@@ -184,7 +184,7 @@ export function GoogleButton({ next, label = "Continue with Google" }: { next?: 
 export function LoginScreen({ next }: { next?: string }) {
   const { online, available, notice, clearNotice, goPersonal } = useAuth();
   return (
-    <div className="mx-auto grid min-h-dvh max-w-7xl items-center gap-10 px-6 py-10">
+    <div className="login-scene grid min-h-dvh items-center gap-10 px-6 py-10">
       <div className="rise entry-panel mx-auto w-full max-w-sm space-y-6">
         <div className="text-center">
           <Link to="/welcome" className="brand">Cohivra</Link>
@@ -232,22 +232,38 @@ function PasswordForm() {
 export function Welcome() {
   const { online, account, notice } = useAuth();
   const start = online && !account ? "/login" : "/";
-  return <div className="welcome mx-auto flex min-h-dvh max-w-[1450px] flex-col justify-between px-[5vw] py-6">
-    <header className="flex items-center justify-between gap-4 border-b border-line pb-5">
+  const areas = [
+    ["projects","Projects","/projects"], ["timeline","Timeline","/timeline"],
+    ["meetings","Meetings","/meetings"], ["tickets","QA tickets","/tickets"],
+  ] as const;
+  return <div className="welcome" id="home">
+    <header>
       <Link className="brand" to="/">Cohivra</Link>
-      {!account && <Link to="/login" className="text-link">Log in</Link>}
-    </header>
-    <main className="my-auto grid items-center gap-12 py-12 lg:grid-cols-[1.15fr_1fr]">
-      <div>
-        <h1 className="max-w-xl text-[clamp(2rem,4.5vw,3.7rem)] font-semibold leading-[1.08] tracking-[-.04em]">From meeting notes to finished work.</h1>
-        <p className="my-6 max-w-md text-lg text-muted">Keep decisions, assignments and QA feedback together for each project.</p>
-        {notice && <p role="alert" className="mb-4 text-danger">{notice}</p>}
-        <Link className="btn-primary" to={start}>{start === "/" ? "Open workspace" : "Get started"} →</Link>
-      </div>
-      <nav aria-label="Explore Cohivra" className="divide-y divide-line border-y border-line">
-        {([["meetings","Meeting minutes","Turn decisions into assigned tasks.","/meetings"],["projects","Task board","Track owners and deadlines across projects.","/projects?project=all&view=kanban"],["tickets","QA tickets","Mark up a screenshot beside the requested fix.","/tickets"]] as const).map(([icon,title,note,href]) =>
-          <Link to={href} className="flex items-center gap-4 py-5 hover:text-accent" key={title}><Icon name={icon}/><span className="flex-1"><b>{title}</b><span className="mt-1 block text-sm text-muted">{note}</span></span>→</Link>)}
+      <nav aria-label="Explore Cohivra">
+        <a href="#home" aria-current="page">Home</a>
+        <a href="#features">Features</a>
+        <Link to="/meetings?view=documents">Documents</Link>
+        {!account && <Link to="/login">Log in</Link>}
       </nav>
+      <Link className="btn-primary" to={start}>{start === "/" ? "Open workspace" : "Get started"} <span aria-hidden="true">→</span></Link>
+    </header>
+    <main>
+      <div className="welcome-copy">
+        <p className="welcome-eyebrow">Professional</p>
+        <h1>Project Management <span>Made Simple</span></h1>
+        <p>Plan tasks, record decisions and track QA with your team.</p>
+        {notice && <p role="alert">{notice}</p>}
+      </div>
+      <img className="welcome-photo" src="/cohivra-studio.webp" width="1672" height="941" fetchPriority="high" alt="" />
+      <section id="features" aria-label="Workspace features">
+        {areas.map(([icon,title,href]) => <Link key={href} to={href}>
+          <span><Icon name={icon}/></span>{title}
+        </Link>)}
+      </section>
+      <footer>
+        <Link className="brand" to="/">Cohivra</Link>
+        <Link to={account ? "/" : "/login"}>{account ? "Dashboard" : "Log in"} →</Link>
+      </footer>
     </main>
   </div>;
 }

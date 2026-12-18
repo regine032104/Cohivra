@@ -7,7 +7,7 @@ import { useSpaces } from "@/components/spaces";
 import { PageHeader, PageTools, PageTransition, SectionTitle } from "@/components/ui";
 import { NAV } from "@/lib/navigation";
 
-const work = [...NAV[0][1], ...NAV[1][1]].filter(([, label]) => ["Projects", "QA tickets", "Documents"].includes(label));
+const work = [...NAV[0][1], ...NAV[1][1]].filter(([, label]) => ["Projects", "Timeline", "QA tickets", "Documents"].includes(label));
 const groups = [["Project work", work], ["Workspace tools", NAV[2][1]]] as const;
 
 /** The phone's account screen: who is signed in, which workspace, and the places that are not in the bottom bar. */

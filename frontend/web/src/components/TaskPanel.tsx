@@ -1,11 +1,11 @@
 import { useNavigate } from "react-router-dom";
 import { useState, type FormEvent } from "react";
-import { isTicket, PRIORITIES, priorityLabel, STATUSES, submissionResult, type Task } from "@cohivra/shared";
+import { isTicket, STATUSES, submissionResult, type Task } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
 import { fromLocalInput, toLocalInput } from "@/lib/dates";
 import { Comments } from "./Comments";
 import { Icon } from "./icons";
-import { Field, Modal } from "./ui";
+import { Field, Modal, PrioritySelect } from "./ui";
 
 export function TaskPanel({ taskId, onClose, proposedDates }: {
   taskId: string; onClose: () => void; proposedDates?: Partial<Pick<Task, "start_at" | "due_date">>;
@@ -47,7 +47,7 @@ export function TaskPanel({ taskId, onClose, proposedDates }: {
           {(canEdit || page || ticket) && <button type="button" className="btn-quiet w-full" onClick={() => void openWriting()}><Icon name={ticket ? "tickets" : "documents"} className="size-4" />{ticket ? "Open full ticket" : page ? "Open documentation" : "Write documentation"}</button>}
           <div className="grid grid-cols-2 gap-3">
             <Field label="Status"><select className="field" value={value.status} onChange={(e) => set({ status: e.target.value as Task["status"] })}>{STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></Field>
-            <Field label="Priority"><select className="field" value={value.priority} onChange={(e) => set({ priority: e.target.value as Task["priority"] })}>{PRIORITIES.map((p) => <option key={p} value={p}>{priorityLabel(p)}</option>)}</select></Field>
+            <Field label="Priority"><PrioritySelect value={value.priority} onChange={priority => set({ priority })} /></Field>
             <Field label="Due date"><input className="field" type="date" value={value.due_date ?? ""} onChange={(e) => set({ due_date: e.target.value || null })} /></Field>
             <Field label="Starts (optional)"><input className="field" type="datetime-local" value={toLocalInput(value.start_at)} onChange={(e) => set({ start_at: fromLocalInput(e.target.value) })} /></Field>
             {showPeople && <Field label="Assigned to"><select className="field" value={value.assignee_id ?? ""} onChange={(e) => set({ assignee_id: e.target.value || null })}><option value="">Unassigned</option>{data.members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name}</option>)}</select></Field>}

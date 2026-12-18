@@ -2,11 +2,11 @@ import { MemberAvatar } from "@/components/MemberAvatar";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Icon } from "@/components/icons";
 import { useLayoutEffect, useState, type ReactNode } from "react";
-import { formatBytes, formatDateTime, PRIORITIES, priorityLabel, type Priority } from "@cohivra/shared";
+import { formatBytes, formatDateTime } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
 import { useAuth } from "@/components/auth";
 import { ProfileSettings } from "@/components/ProfileSettings";
-import { Field, SectionTitle } from "@/components/ui";
+import { Field, PrioritySelect, SectionTitle } from "@/components/ui";
 import { NotificationSettings, WorkspaceZone } from "@/components/NotificationSettings";
 import { supabase } from "@/lib/supabase";
 import { dateKey, preferenceKey, workspaceDefaults } from "@/lib/workspaceDefaults";
@@ -136,9 +136,9 @@ function Defaults({ section, title }: { section: "general" | "projects" | "qa" |
   const template = (label: string, field: "projectTemplate" | "description" | "taskTemplate" | "ticketTemplate" | "agenda") =>
     <Field label={label}><textarea className="field min-h-28" maxLength={500} value={prefs[field]} onChange={e => setPrefs({ ...prefs, [field]: e.target.value })} /></Field>;
   const priority = (field: "ticketPriority" | "taskPriority") =>
-    <Field label={field === "taskPriority" ? "Default task priority" : "Default ticket priority"}><select className="field" value={prefs[field]} onChange={e => setPrefs({ ...prefs, [field]: e.target.value as Priority })}>
-      {PRIORITIES.map(id => <option key={id} value={id}>{priorityLabel(id)}</option>)}
-    </select></Field>;
+    <Field label={field === "taskPriority" ? "Default task priority" : "Default ticket priority"}>
+      <PrioritySelect value={prefs[field]} onChange={value => setPrefs({ ...prefs, [field]: value })} />
+    </Field>;
   return <section><SectionTitle>{title}</SectionTitle>
     <form onSubmit={e => { e.preventDefault(); void save(); }} onChange={() => setNote("")}>
       <fieldset disabled={!allowed || busy} className="space-y-4">

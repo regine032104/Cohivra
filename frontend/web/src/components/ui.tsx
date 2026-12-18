@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { useId, useCallback, useEffect, useRef, useState, ViewTransition, type InputHTMLAttributes, type PointerEvent, type ReactNode } from "react";
-import { initials, type Priority } from "@cohivra/shared";
-import { priorityColors } from "@/lib/workColors";
+import { initials, PRIORITIES, priorityLabel, type Priority } from "@cohivra/shared";
 import { Icon, type IconName } from "./icons";
 
 const PAGE_MOTION = { "nav-forward": "push", "nav-back": "pop", default: "tab" };
@@ -194,8 +193,29 @@ export function Avatar({ name, large, picture }: { name: string; large?: boolean
 }
 
 export function PriorityTag({ priority }: { priority: Priority }) {
-  const tone = priorityColors[priority];
-  return <span className="priority capitalize" style={{color: tone.ink, backgroundColor: tone.bg}}>{priority}</span>;
+  return <span className="priority" data-priority={priority}>{priorityLabel(priority)}</span>;
+}
+
+type PrioritySelectProps = { label?: string; disabled?: boolean } & (
+  | { variant?: "field" | "cell"; value: Priority; onChange: (priority: Priority) => void }
+  | { variant: "filter"; value: Priority | ""; onChange: (priority: Priority | "") => void }
+);
+
+export function PrioritySelect(props: PrioritySelectProps) {
+  const filter = props.variant === "filter";
+  const style = props.variant === "cell" ? "cell-select" : filter ? "field w-auto max-w-52" : "field";
+  return (
+    <select className={`priority-select ${style}`} aria-label={props.label} disabled={props.disabled}
+      value={props.value} data-priority={props.value || undefined}
+      onChange={e => {
+        const value = e.target.value as Priority | "";
+        if (value) props.onChange(value);
+        else if (filter) props.onChange("");
+      }}>
+      {filter && <option value="">Any priority</option>}
+      {PRIORITIES.map(id => <option key={id} value={id} data-priority={id}>{priorityLabel(id)}</option>)}
+    </select>
+  );
 }
 
 /**

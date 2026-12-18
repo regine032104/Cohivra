@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { NOTIFICATION_KINDS, targetExists, timeAgo, unreadCount, type AppNotification } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
 import { Icon } from "./icons";
-import { Segmented } from "./ui";
+import { PageTools, Segmented } from "./ui";
 
 interface Center {
   /** null until the first load finishes. */
@@ -130,17 +130,20 @@ export function NotificationItem({ n, onOpen }: { n: AppNotification; onOpen?: (
 }
 
 /** The list with its filter, mark-all and its loading, error and empty states. Used by the dropdown and the full page. */
-export function NotificationList({ limit, onOpen }: { limit?: number; onOpen?: () => void }) {
+export function NotificationList({ limit, onOpen, header }: { limit?: number; onOpen?: () => void; header?: ReactNode }) {
   const { items, error, refresh, unread, markAll, missing, clearMissing } = useNotifications();
   const [view, setView] = useState<"all" | "unread">("all");
   const shown = (items ?? []).filter((n) => view === "all" || !n.read_at);
   const list = limit ? shown.slice(0, limit) : shown;
+  const filters = (
+    <div className="notification-filters mb-2 flex items-center justify-between gap-3">
+      <Segmented label="Show" value={view} onChange={setView} options={[{ id: "all", label: "All" }, { id: "unread", label: unread ? `Unread (${unread})` : "Unread" }]} />
+      <button type="button" className="btn-quiet min-h-10! px-3! text-[0.8125rem]!" disabled={!unread} onClick={() => void markAll()}><Icon name="check" className="size-4" />Mark all read</button>
+    </div>
+  );
   return (
     <div>
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <Segmented label="Show" value={view} onChange={setView} options={[{ id: "all", label: "All" }, { id: "unread", label: unread ? `Unread (${unread})` : "Unread" }]} />
-        <button type="button" className="btn-quiet min-h-10! px-3! text-[0.8125rem]!" disabled={!unread} onClick={() => void markAll()}><Icon name="check" className="size-4" />Mark all read</button>
-      </div>
+      {header ? <PageTools>{header}{filters}</PageTools> : filters}
       {missing && (
         <p role="alert" className="mb-2 flex items-start justify-between gap-3 rounded-2xl bg-sunken px-4 py-3 text-sm">
           <span>{missing}</span>

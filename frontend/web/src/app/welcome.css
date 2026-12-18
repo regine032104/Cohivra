@@ -1,0 +1,59 @@
+.welcome {
+  background:radial-gradient(ellipse at 70% 88%,#0a2f62,transparent 45%),#070e1e;
+  color:#f9fbff;min-height:100dvh;font-family:var(--font-display);isolation:isolate;
+}
+.welcome header,.welcome footer {
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  width:min(89%,90rem);margin:auto;padding-block:clamp(1.2rem,3vw,2.75rem)
+}
+.welcome header nav {display:flex;align-items:center;gap:clamp(1rem,3vw,3rem);font-size:.92rem;font-weight:500;color:#c7d4ed}
+.welcome header nav a {padding-block:.8rem;position:relative}
+.welcome a:focus-visible {outline-color:#70dfff}
+.welcome header nav a:is(:hover,[aria-current]) {color:white}
+.welcome header nav [aria-current]::after {
+  content:"";position:absolute;inset:auto 0 0;height:2px;background:#3fccff;box-shadow:0 0 10px #0c96ff
+}
+.welcome .btn-primary {background:linear-gradient(110deg,#004eff,#006ae4 65%,#139fd9);color:white;gap:12px;font-weight:650;box-shadow:0 4px 23px #0053ff35}
+.welcome .btn-primary span {font-size:1.25rem;line-height:1}
+.welcome-copy {text-align:center;padding:clamp(1rem,2vw,2rem) 1rem 0}
+.welcome-eyebrow {display:flex;align-items:center;justify-content:center;gap:1rem;color:#219bff;font-size:clamp(1.3rem,2.75vw,2.6rem);font-style:italic}
+.welcome-eyebrow::before,.welcome-eyebrow::after {content:"";width:clamp(2rem,5vw,5rem);height:1px;background:linear-gradient(90deg,transparent,#3aa8ff)}
+.welcome-eyebrow::after {transform:rotate(180deg)}
+.welcome .welcome-copy h1 {font-size:clamp(2.1rem,5.55vw,5.35rem);line-height:1.06;color:white;margin:.4rem auto 1rem;letter-spacing:-.048em}
+.welcome-copy h1 span {
+  display:block;width:fit-content;max-width:100%;margin:auto;
+  background:linear-gradient(24deg,#006aff 4%,#12afff 54%,#6ff7ff);color:transparent;background-clip:text
+}
+.welcome-copy h1 + p {font-size:clamp(1rem,1.7vw,1.5rem);color:#e0e7f7;text-wrap:balance}
+.welcome-copy::after {content:"";display:block;height:3px;width:5rem;margin:1.45rem auto 0;background:linear-gradient(90deg,transparent,#08aaff,#59ddff,transparent);box-shadow:0 0 14px #178affab}
+.welcome-photo {
+  position:relative;z-index:-1;width:100%;height:auto;margin:max(-10vw,-11rem) auto 0;
+  mask-image:linear-gradient(transparent,#000 24%,#000 83%,transparent);
+}
+.welcome #features {
+  width:min(86%,66rem);margin:-4.5vw auto 1.5rem;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(.65rem,1.6vw,1.5rem)
+}
+.welcome #features a {
+  background:linear-gradient(137deg,#fffffff5,#d6e0f9cf);backdrop-filter:var(--blur);color:#07132e;border:1px solid #e8f4ff;border-radius:15px;
+  display:grid;place-items:center;gap:.6rem;padding:clamp(.85rem,2vw,1.8rem) .4rem;font-weight:700;letter-spacing:-.02em
+}
+.welcome #features span {display:grid;place-items:center;color:#0559de}
+.welcome #features svg {width:1.8rem;height:1.8rem}
+.welcome #features a:is(:nth-child(2),:hover,:focus-visible) span {color:#63d4ff}
+.welcome #features a:is(:nth-child(2),:hover,:focus-visible) {
+  color:white;background:linear-gradient(153deg,#153a80,#070e1e 70%);box-shadow:inset 0 1px 6px #297dff,0 0 20px #1574fe66;border-color:#4395ff
+}
+.welcome #features a:hover {transform:translateY(-3px)}
+.welcome footer {border-top:1px solid #203859;color:#d4e5ff}
+.login-scene {background:linear-gradient(90deg,#040c1caa,#071122c9),url(/cohivra-studio.webp) center/cover}
+.login-scene .entry-panel {background:var(--frost);backdrop-filter:var(--blur);border-color:var(--glass-line);box-shadow:0 22px 80px #0006,inset 0 1px 0 #ffffff35;border-radius:20px}
+@media(max-width:50rem) {
+  .welcome header nav {display:none}
+  .welcome header .btn-primary {padding-inline:.85rem;font-size:.78rem}
+  .welcome .brand {font-size:1.12rem}
+  .welcome #features {grid-template-columns:repeat(2,1fr);font-size:.86rem}
+  .welcome-photo {margin-top:-5vw}
+}
+@media(forced-colors:active) {
+  .welcome-copy h1 span,.overview-header h1 span {color:CanvasText}
+}

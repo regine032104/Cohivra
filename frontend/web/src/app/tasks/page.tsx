@@ -32,11 +32,11 @@ export default function Tasks() {
       <PageTools>
         <PageHeader title="Tasks" note={`Review assignments and update their status.${overdue ? ` ${overdue} overdue.` : ""}`}>
           {canEdit && !first && <Link to="/projects" className="btn-primary">Go to projects</Link>}
-          {canEdit && first && <button className="btn-primary" onClick={() => setCreating(true)}><Icon name="plus" className="size-4" />New task</button>}
         </PageHeader>
         {creating && first && <NewTask projectId={first.id} assigneeId={view === "mine" ? data.userId : ""} onClose={() => setCreating(false)} onCreated={id => navigate("/tasks/"+id)} />}
-        <div className="mb-4 flex overflow-x-auto">
+        <div className="task-view-tools mb-4 flex items-center gap-2">
           <Segmented label="Show" value={view} onChange={setView} options={[{ id: "mine", label: "Mine" }, { id: "overdue", label: "Overdue" }, { id: "all", label: "All open" }, { id: "done", label: "Done" }]} />
+          {canEdit && first && <button className="btn-primary shrink-0" onClick={() => setCreating(true)}><Icon name="plus" className="size-4" />New task</button>}
         </div>
       </PageTools>
       {shown.length ? <ul className="group-list mx-auto max-w-3xl">{shown.map((t) => <TaskCard key={t.id} task={t} today={today} />)}</ul>

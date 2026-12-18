@@ -1,16 +1,17 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { ACCENTS, type AccentName, type ThemeMode } from "@cohivra/shared";
+import type { ThemeMode } from "@cohivra/shared";
 
-export interface Theme { mode: ThemeMode; accent: AccentName | "mono" }
+export interface Theme { mode: ThemeMode }
 const KEY = "cohivra.theme";
 const EVENT = "cohivra-theme";
 
 function parse(raw: string): Theme {
   try {
-    const saved = JSON.parse(raw || "{}") as Partial<Theme> & {version?: number};
-    return { mode: saved.mode === "system" || saved.mode === "dark" ? saved.mode : "light", accent: saved.accent && (saved.accent !== "green" || saved.version === 2) && saved.accent in ACCENTS ? saved.accent : "mono" };
+    const saved = JSON.parse(raw || "{}") as Partial<Theme>;
+    const mode = saved.mode === "system" || saved.mode === "light" ? saved.mode : "dark";
+    return { mode };
   } catch {
-    return { mode: "light", accent: "mono" };
+    return { mode: "dark" };
   }
 }
 
@@ -20,11 +21,10 @@ function subscribe(onChange: () => void) {
   return () => { window.removeEventListener(EVENT, onChange); window.removeEventListener("storage", onChange); };
 }
 
-function apply({ mode, accent }: Theme) {
+function apply({ mode }: Theme) {
   const root = document.documentElement;
   if (mode === "system") delete root.dataset.theme;
   else root.dataset.theme = mode;
-  root.dataset.accent = accent;
 }
 
 export function initializeTheme() {

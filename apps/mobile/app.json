@@ -15,7 +15,9 @@
       }
     },
     "android": {
-      "blockedPermissions": ["android.permission.RECORD_AUDIO"],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
       "package": "com.regine032104.cohivra",
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
@@ -35,7 +37,8 @@
         }
       ],
       "expo-sharing",
-      "expo-font"
+      "expo-font",
+      "expo-web-browser"
     ],
     "platforms": [
       "ios",

@@ -1,6 +1,44 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { dayNumber, dayString, monday, pack, schedule, shiftDates } from "../src/lib/timeline";
+import type { Snapshot } from "@cohivra/shared";
+import { dayNumber, dayString, monday, pack, schedule, shiftDates, taskCategory, timelineEvents } from "../src/lib/timeline";
+import { timelineReport } from "../src/lib/timelinePdf";
+
+test("category uses the task origin before matching its subject", () => {
+  const task = { type: "task", meeting_id: null, title: "Update the README" } as const;
+  assert.equal(taskCategory(task), "Documents");
+  assert.equal(taskCategory({ ...task, meeting_id: "mt" }), "Meetings");
+  assert.equal(taskCategory({ ...task, meeting_id: "mt", type: "bug" }), "Tickets");
+  assert.equal(taskCategory({ ...task, title: "Triage QA tickets" }), "Tickets");
+  assert.equal(taskCategory({ ...task, title: "Prepare meeting agenda" }), "Meetings");
+  assert.equal(taskCategory({ ...task, title: "System documentation" }), "Documents");
+  assert.equal(taskCategory({ ...task, title: "[System] Fix document upload" }), "System");
+  assert.equal(taskCategory({ ...task, title: "Documents: Write meeting guide" }), "Documents");
+  assert.equal(taskCategory({ ...task, title: "Update system login" }), "System");
+  assert.equal(taskCategory({ ...task, title: "Improve dashboard loading" }), "System");
+});
+
+test("category timeline includes project events once and respects document visibility and archives", () => {
+  const stamp = new Date(2026, 11, 19, 0, 30).toISOString();
+  const page = { project_id: "p", created_at: stamp, created_by: "me", kind: "doc", title: "Guide" };
+  const file = { project_id: "p", created_at: stamp, uploaded_by: "me", name: "Launch.pdf" };
+  const meeting = { project_id: "p", starts_at: stamp, title: "Planning" };
+  const data = {
+    userId: "me", projects: [{id:"p",name:"App"}, {id:"q",archived_at:stamp}], tasks: [],
+    meetings: [{...meeting,id:"m"}, {...meeting,id:"cancel",status:"cancelled"}, {...meeting,id:"past",project_id:"q"}, {...meeting,id:"all",project_id:null}],
+    pages: [{...page,id:"a"}, {...page,id:"b",created_by:"other"}, {...page,id:"c",task_id:"task"}, {...page,id:"d",kind:"mom"}],
+    documents: [{...file,id:"f"}, {...file,id:"g",meeting_id:"m"}, {...file,id:"h",task_id:"bug"}],
+  } as unknown as Snapshot;
+  const events = timelineEvents(data,"cloud");
+  assert.deepEqual(events.map(e => e.id), ["meeting-m","meeting-all","page-a","file-f"]);
+  assert.ok(events.every(e => e.date === "2026-12-19"));
+  assert.deepEqual(timelineEvents(data,"cloud","p").map(e => e.id), ["meeting-m","page-a","file-f"]);
+  assert.deepEqual(timelineEvents(data,"cloud","q").map(e => e.id), ["meeting-past"]);
+  const report = JSON.stringify(timelineReport(data,data.projects[0],"2026-12-19",events));
+  assert.match(report,/Documents.*Guide/);
+  assert.match(report,/Launch.pdf/);
+  assert.equal(report.match(/Planning/g)?.length, 1);
+});
 
 test("start and due dates are inclusive and follow local calendar days", () => {
   const start = new Date(2026, 11, 30, 0, 30).toISOString();

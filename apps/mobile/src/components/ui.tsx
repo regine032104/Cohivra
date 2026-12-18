@@ -148,8 +148,8 @@ export function Button({ label, onPress, kind = 'primary', disabled }: { label: 
   const color = kind === 'primary' ? c.accentInk : kind === 'danger' ? c.danger : c.ink;
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled}
-      onPressIn={() => { scale.value = withSpring(0.96, SPRING); }}
-      onPressOut={() => { scale.value = withSpring(1, SPRING); }}
+      onPressIn={() => scale.set(withSpring(0.96, SPRING))}
+      onPressOut={() => scale.set(withSpring(1, SPRING))}
       onPress={() => { if (kind === 'primary') impactHaptic(); else selectionHaptic(); onPress(); }}>
       <Animated.View style={[styles.button, { backgroundColor: background, borderColor: kind === 'quiet' ? c.line : background, opacity: disabled ? 0.4 : 1 }, pressed]}>
         <Text style={{ color, fontFamily: font.semibold, textAlign: 'center', fontSize: type.body }}>{label}</Text>

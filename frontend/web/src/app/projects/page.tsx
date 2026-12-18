@@ -3,10 +3,10 @@ import { archivedProjects } from "@/lib/projectArchive";
 import { ProjectOverview } from "@/components/ProjectOverview";
 import { ArchiveProject } from "@/components/ArchiveProject";
 import { workspaceDefaults, displayDeadline } from "@/lib/workspaceDefaults";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useState, type CSSProperties, type DragEvent } from "react";
-import { BOARD_GROUPS, byPosition, documentProject, DUE_FILTERS, filterTasks, formatDateTime, isOverdue, isTicket, kindLabel, localDate, positionFor, PRIORITIES, priorityLabel, progress, statusLabel, statusFilters, STATUSES, type Priority, type Project, type Task, type TaskFilter, type TaskStatus } from "@cohivra/shared";
-import { priorityColors, statusColors } from "@/lib/workColors";
+import { BOARD_GROUPS, byPosition, documentProject, DUE_FILTERS, filterTasks, formatDateTime, isOverdue, isTicket, kindLabel, localDate, positionFor, progress, statusLabel, statusFilters, STATUSES, type Project, type Task, type TaskFilter, type TaskStatus } from "@cohivra/shared";
+import { statusColors } from "@/lib/workColors";
 import { useWorkspace } from "@cohivra/shared/react";
 import { AddPerson } from "@/components/AddPerson";
 import { ANY_DATE, CalendarFilter, compareDates, hasPeriod, withinDates } from "@/components/CalendarFilter";
@@ -16,9 +16,8 @@ import { NewMeeting, NewProject, NewTask } from "@/components/CreationForms";
 import { TaskPanel } from "@/components/TaskPanel";
 import { TaskTimeline } from "@/components/TaskTimeline";
 import { Icon } from "@/components/icons";
-import { Empty, Filter, FilterBar, Glide, Modal, PageHeader, PageTools, PageTransition, PriorityTag, SearchField, Segmented } from "@/components/ui";
+import { Empty, Filter, FilterBar, Glide, Modal, PageHeader, PageTools, PageTransition, PrioritySelect, PriorityTag, SearchField, Segmented } from "@/components/ui";
 
-const priorityOptions = PRIORITIES.map((p) => ({ id: p, label: priorityLabel(p) }));
 const dueOptions = DUE_FILTERS.filter(({ id }) => id !== "none");
 const NO_FILTER: TaskFilter = { query: "", status: "", priority: "", person: "", due: "" };
 const TASK_DRAG = "application/x-cohivra-task";
@@ -26,18 +25,23 @@ const TASK_DRAG = "application/x-cohivra-task";
 const ADD_PERSON = "__add_person";
 const count = (n: number, noun = "task") => `${n} ${n === 1 ? noun : `${noun}s`}`;
 
-export default function Projects() {
+export default function Projects({ timeline = false }: { timeline?: boolean }) {
   const [asked] = useSearchParams();
-  return <ProjectWorkspace key={JSON.stringify([asked.get("status"), asked.get("due"), asked.get("person")])} asked={asked} />;
+  if (!timeline && asked.get("view") === "timeline") {
+    const params = new URLSearchParams(asked);
+    params.delete("view");
+    return <Navigate replace to={{ pathname: "/timeline", search: params.toString() }} />;
+  }
+  return <ProjectWorkspace key={JSON.stringify([timeline, asked.get("status"), asked.get("due"), asked.get("person")])} asked={asked} timeline={timeline} />;
 }
 
-function ProjectWorkspace({ asked }: { asked: URLSearchParams }) {
+function ProjectWorkspace({ asked, timeline }: { asked: URLSearchParams; timeline: boolean }) {
   const { data, update, canEdit, store } = useWorkspace();
   const navigate = useNavigate();
   const selected = asked.get("project");
-  const viewParam = asked.get("view");
+  const viewParam = timeline ? null : asked.get("view");
   const archiveRequested = asked.get("archive") === "1";
-  const view = viewParam === "kanban" || viewParam === "timeline" ? viewParam : "table";
+  const view = viewParam === "kanban" ? "kanban" : "table";
   const [filter, setFilter] = useState<TaskFilter>(() => ({
     ...NO_FILTER,
     person: asked.get("person") ?? "",
@@ -58,8 +62,8 @@ function ProjectWorkspace({ asked }: { asked: URLSearchParams }) {
   const [dropTarget, setDropTarget] = useState("");
   const work = (t: Task) => navigate((isTicket(t) ? "/tickets/" : "/tasks/") + t.id);
   const project = selected === "all" ? undefined : data.projects.find((p) => p.id === selected);
-  const everything = selected === "all" || (!selected && !archiveRequested && viewParam !== "projects"
-    && (viewParam === "table" || viewParam === "kanban" || viewParam === "timeline" || !!asked.get("status") || !!asked.get("due")));
+  const everything = (timeline && !project) || selected === "all" || (!selected && !archiveRequested && viewParam !== "projects"
+    && (viewParam === "table" || viewParam === "kanban" || !!asked.get("status") || !!asked.get("due")));
   const listing = !project && !everything;
   const archived = archivedProjects(data);
   const archiveView = listing && archiveRequested;
@@ -167,7 +171,7 @@ function ProjectWorkspace({ asked }: { asked: URLSearchParams }) {
             </td>
           )}
           <td className="task-state"><CellSelect label={`Status of ${t.title}`} value={t.status} colors={statusColors[t.status]} options={STATUSES} disabled={!canEdit} onChange={(s) => moveTask(t, s)} /></td>
-          <td className="task-priority"><CellSelect<Priority> label={`Priority of ${t.title}`} value={t.priority} colors={priorityColors[t.priority]} options={priorityOptions} disabled={!canEdit} onChange={(priority) => void update("tasks", t.id, { priority })} /></td>
+          <td className="task-priority"><PrioritySelect variant="cell" label={`Priority of ${t.title}`} value={t.priority} disabled={!canEdit} onChange={(priority) => void update("tasks", t.id, { priority })} /></td>
           <td className="task-date">
             <input type="date" aria-label={`Due date of ${t.title}`} className={`cell-input tabular ${isOverdue(t) ? "font-semibold text-danger" : t.due_date ? "" : "text-muted"}`} disabled={!canEdit} value={t.due_date ?? ""} onChange={(e) => void update("tasks", t.id, { due_date: e.target.value || null })} />
           </td>
@@ -210,12 +214,29 @@ function ProjectWorkspace({ asked }: { asked: URLSearchParams }) {
     </Glide>;
   };
 
+  const back = project ? (archived.has(project.id) ? { href: "/projects?archive=1", label: "Archive" } : { href: "/projects", label: "Projects" }) : undefined;
+  if (timeline) return (
+    <PageTransition>
+      <PageTools>
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+          {back && <Link to={back.href} className="inline-flex min-h-8 items-center gap-1 font-medium text-accent">
+            <Icon name="back" className="size-4" />{back.label}
+          </Link>}
+          <p className="text-sm text-muted">{project ? `Schedule and deadlines for ${project.name}.` : "Track schedules and deadlines across your projects."}</p>
+        </div>
+        {(!data.projects.length || (filtering && !shown.length)) && <h1>Timeline</h1>}
+      </PageTools>
+      {!data.projects.length ? <Empty icon="projects">Create a project to start listing your tasks.</Empty>
+        : filtering && !shown.length ? <Empty icon="search">No tasks match these filters.</Empty>
+        : <TaskTimeline key={project?.id ?? "all"} tasks={shown} project={project} today={today} filtered={filtering} />}
+    </PageTransition>
+  );
   if (project && viewParam === "overview") return <ProjectOverview project={project} />;
   return (
     <PageTransition>
       <PageTools>
         <PageHeader title={project?.name ?? (everything ? "Tasks" : archiveView ? "Archive" : "Projects")}
-          back={project ? (archived.has(project.id) ? { href: "/projects?archive=1", label: "Archive" } : { href: "/projects", label: "Projects" }) : undefined}
+          back={back}
           calendar={listing
             ? !archiveView && !!active.length && <CalendarFilter key="projects" value={projectDates} onChange={setProjectDates} dateLabel="Project due date" dates={projectRows.map(({ summary }) => summary.due)} />
             : <CalendarFilter key="tasks" value={taskDates} dateLabel="Task due date" dates={all.map((task) => task.due_date)}
@@ -250,13 +271,13 @@ function ProjectWorkspace({ asked }: { asked: URLSearchParams }) {
             for (const key of ["due", "status", "person"]) url.searchParams.delete(key);
             navigate(url.pathname + url.search, { replace: true });
           }}>
-            <Segmented label="Board view" value={view} onChange={(mode) => setBoardParam("view", mode)} options={[{ id: "table", label: "List" }, { id: "kanban", label: "Kanban" }, { id: "timeline", label: "Timeline" }]} />
+            <Segmented label="Board view" value={view} onChange={(mode) => setBoardParam("view", mode)} options={[{ id: "table", label: "List" }, { id: "kanban", label: "Kanban" }]} />
             <div className="min-w-0 w-full md:max-w-56 md:flex-[1_1_10rem]"><SearchField label="Search tasks" placeholder="Search tasks" value={filter.query ?? ""} onChange={(e) => set({ query: e.target.value })} /></div>
             {(active.length > 0 || project) && <Filter label="Project" value={project?.id ?? ""}
               options={[{ id: "", label: "All projects" }, ...data.projects.filter(({ id }) => id === project?.id || !archived.has(id)).map(({ id, name }) => ({ id, label: name }))]}
               onChange={(id) => setBoardParam("project", id || "all")} />}
             <Filter label="Status" value={filter.status ?? ""} onChange={(v) => set({ status: v as TaskFilter["status"] })} options={statusFilters(filter.status)} />
-            <Filter label="Priority" value={filter.priority ?? ""} onChange={(v) => set({ priority: v as Priority | "" })} options={[{ id: "", label: "Any priority" }, ...priorityOptions]} />
+            <PrioritySelect variant="filter" label="Priority" value={filter.priority ?? ""} onChange={priority => set({ priority })} />
             {showPeople && <Filter label="Person" value={filter.person ?? ""} onChange={(v) => set({ person: v })} options={[{ id: "", label: "Anyone" }, ...data.members.map((m) => ({ id: m.user_id, label: m.full_name }))]} />}
             {project && canEdit && <button type="button" className="btn-quiet" onClick={() => setMeetingProject(project.id)}><Icon name="plus" className="size-4" />New meeting</button>}
           </FilterBar>
@@ -271,9 +292,7 @@ function ProjectWorkspace({ asked }: { asked: URLSearchParams }) {
       ) : (
         <>
           <div key={`${project?.id ?? "all"}-${view}`} className="rise">
-            {filtering && !shown.length ? <Empty icon="search">No tasks match these filters.</Empty> : view === "timeline" ? (
-              <TaskTimeline tasks={shown} project={project} today={today} />
-            ) : view === "table" ? (
+            {filtering && !shown.length ? <Empty icon="search">No tasks match these filters.</Empty> : view === "table" ? (
               <div className="task-groups space-y-6" style={layout}>
                 {BOARD_GROUPS.map((group) => {
                   const items = shown.filter((t) => group.statuses.includes(t.status));

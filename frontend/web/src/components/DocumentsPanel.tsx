@@ -254,7 +254,7 @@ function DocumentEntries({ pages, documents, query, project, folder, kind, filte
           return <li key={entry.id} data-selected={current.id===entry.id}>
             <button type="button" aria-label={"File information for "+entry.title} aria-pressed={current.id===entry.id}
               onClick={()=>select(entry.id)} className="doc-select">
-              {grid ? <Thumbnail entry={entry}/> : <Icon name={entry.file ? "paperclip" : "documents"} />}
+              {grid ? <Thumbnail entry={entry}/> : entry.file ? <Icon name="paperclip" /> : <img src="/document.svg" alt="" className="size-6 shrink-0" />}
               <span><strong>{marks.favorites.includes(entry.id) && "★ "}{entry.title}{entry.file && entry.file.version>1 ? " · v"+entry.file.version : ""}</strong>
               <small>{caption} · {formatDate(entry.modified)}</small></span>
             </button>
@@ -321,7 +321,7 @@ function Thumbnail({entry}: {entry:Entry}) {
     return ()=>{active=false;};
   },[path,store]);
   return <span aria-hidden="true" className="doc-thumb" data-type={entryType(entry)} style={url ? {backgroundImage:"url("+JSON.stringify(url)+")"} : undefined}>
-    {!url && (entry.page?.excerpt ? <span>{entry.page.excerpt}</span> : <><Icon name="documents"/>{entryType(entry)}</>)}
+    {!url && (entry.page?.excerpt ? <span>{entry.page.excerpt}</span> : <><img src="/document.svg" alt="" />{entryType(entry)}</>)}
   </span>;
 }
 

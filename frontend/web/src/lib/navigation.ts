@@ -3,6 +3,7 @@ export const NAV = [
     ["/", "Dashboard", "home"],
     ["/projects", "Projects", "folder"],
     ["/projects?project=all", "Tasks", "projects"],
+    ["/timeline", "Timeline", "timeline"],
     ["/tickets", "QA tickets", "tickets"],
   ]],
   ["Collaboration", [

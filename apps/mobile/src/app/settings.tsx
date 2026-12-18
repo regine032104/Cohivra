@@ -2,7 +2,8 @@ import { ACCENTS, initials, radius, space, themeColors, type AccentName, type Ro
 import { useWorkspace } from '@cohivra/shared/react';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { ChangeWorkspace } from '../components/Gate';
 import { Alert, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 import { AddPerson } from '../components/People';
 import { Button, CheckRow, Group, Heading, Input, Row, Screen, Segmented, selectionHaptic, T, useColors } from '../components/ui';
@@ -12,11 +13,14 @@ import { supabase } from '../lib/supabase';
 import { setTheme, useTheme } from '../lib/theme';
 
 export default function Settings() {
+  const { store } = useWorkspace();
+  const change = useContext(ChangeWorkspace);
   return (
     <Screen>
+      {change && <Button label={store.mode === 'cloud' ? 'Switch workspace' : 'Return to sign in'} kind="quiet" onPress={change} />}
       <Appearance />
       <ShareMyWork />
-      {!supabase && <Backup />}
+      {store.mode !== 'cloud' && <Backup />}
       <People />
     </Screen>
   );
@@ -131,7 +135,7 @@ function People() {
           <Button label="Invite" disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} onPress={() => void addMember(email.trim(), role, '').then((ok) => { if (ok) setEmail(''); })} />
         </>
       )}
-      {supabase && <Button label="Sign out" kind="quiet" onPress={() => void supabase?.auth.signOut()} />}
+      {store.mode === 'cloud' && <Button label="Sign out" kind="quiet" onPress={() => void supabase?.auth.signOut({ scope: 'local' })} />}
     </>
   );
 }

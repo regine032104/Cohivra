@@ -21,19 +21,23 @@ function rememberedFolder(data: Snapshot, id: string) {
   try { return localStorage.getItem(key) === "1"; } catch { return false; }
 }
 
-export function personalDocuments(data: Snapshot, project: string, mode: CohivraStore["mode"]) {
-  const scoped = projectDocuments(data, project);
+export function personalDocumentItems(data: Snapshot, mode: CohivraStore["mode"]) {
   const samples = mode === "local" ? readSampleManifest() : null;
   const samplePages = new Set(Array.isArray(samples?.pages) ? samples.pages : []);
   const sampleFiles = new Set(Array.isArray(samples?.documents) ? samples.documents : []);
-  const pages = scoped.pages.filter(page =>
+  const pages = data.pages.filter(page =>
     page.created_by === data.userId && !samplePages.has(page.id) &&
     !page.meeting_id && !page.task_id && standalone.has(page.kind)
   );
-  const documents = scoped.documents.filter(file =>
+  const documents = data.documents.filter(file =>
     file.uploaded_by === data.userId && !sampleFiles.has(file.id)
   );
 
+  return { pages, documents };
+}
+
+export function personalDocuments(data: Snapshot, project: string, mode: CohivraStore["mode"]) {
+  const { pages, documents } = projectDocuments({ ...data, ...personalDocumentItems(data, mode) }, project);
   const entries = [...pages, ...documents];
   const { folders } = projectFolderTree(data, project, entries);
   if (mode === "local") return { pages, documents, tree: folders };

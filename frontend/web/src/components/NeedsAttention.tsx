@@ -1,4 +1,5 @@
 import { Icon } from "./icons";
+import { PriorityTag } from "./ui";
 import { TaskStep } from "./PhoneTasks";
 import { Link } from "react-router-dom";
 import { type attention, isOverdue, isTicket, localDate, memberName, statusLabel, type Task } from "@cohivra/shared";
@@ -14,7 +15,7 @@ export function NeedsAttention({ items, phone }: { phone?: boolean; items: Retur
     return <li key={t.id}>
       <Link className="attention-row" to={(isTicket(t) ? "/tickets/" : "/tasks/")+t.id}>
         <span className={overdue ? "text-danger" : "text-muted"}><Icon name={isTicket(t) ? "tickets" : overdue ? "alert" : "tasks"} />{isTicket(t) ? "QA issue" : overdue ? "Overdue" : "Task"}</span>
-        <span>{t.title} {t.priority === "urgent" && <small className="ml-2 text-danger">Urgent</small>}</span>
+        <span>{t.title} {t.priority === "urgent" && <PriorityTag priority={t.priority} />}</span>
         <span>{project(t.project_id)}</span>
         <span>{t.assignee_id ? memberName(data,t.assignee_id) : "Unassigned"}</span>
         <span>{statusLabel(t.status)}</span>

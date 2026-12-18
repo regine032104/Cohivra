@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 180" fill="none">
+  <defs>
+    <linearGradient id="s" x1="0" x2="1" y1="0" y2="0"><stop stop-color="#244fff" stop-opacity="0"/><stop offset=".5" stop-color="#1476ff"/><stop offset=".74" stop-color="#28daff"/><stop offset="1" stop-color="#1660ff" stop-opacity=".3"/></linearGradient>
+    <pattern id="p" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.1" fill="#80beff"/></pattern>
+    <filter id="b" x="-10%" width="120%" y="-80%" height="260%"><feGaussianBlur stdDeviation="7"/></filter>
+    <path id="l" d="M0 145 Q200 215 441 164 T820 115 Q950 100 1040 10"/>
+  </defs>
+  <path fill="url(#p)" opacity=".16" d="M130 180Q400 -28 550 120T1000 0V180Z"/>
+  <g stroke="url(#s)">
+    <use href="#l" stroke-width="7" opacity=".6" filter="url(#b)"/>
+    <use href="#l" stroke-width="1.4"/>
+    <g opacity=".34">
+      <use href="#l" transform="rotate(2 530 147)"/><use href="#l" transform="rotate(4 530 147)"/>
+      <use href="#l" transform="rotate(6 530 147)"/><use href="#l" transform="rotate(8 530 147)"/>
+      <use href="#l" transform="rotate(10 530 147)"/><use href="#l" transform="rotate(12 530 147)"/>
+    </g>
+  </g>
+</svg>

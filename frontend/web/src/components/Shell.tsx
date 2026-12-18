@@ -59,14 +59,20 @@ function Frame({ children }: { children: ReactNode }) {
   const { account } = useAuth();
   const [query] = useSearchParams();
   const { unread } = useNotifications();
-  // These comparison URLs are temporary previews. Never write a preference.
   const phone = usePhone();
-  const preview = path === "/tickets" ? query.get("palette") : null;
   const matches = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`) || (href === "/meetings" && path.startsWith("/documents/")));
   const inDocuments = matches("/documents") || (path === "/meetings" && query.get("view") === "documents");
   const matched = inDocuments ? -1 : PHONE_NAV.findIndex(([href]) => matches(href));
   const phoneCurrent = matched < 0 ? PHONE_NAV.length - 1 : matched;
   const view = query.get("view");
+  const project = query.get("project");
+  function workLink(href: string) {
+    if (!project || project === "all") return href;
+    const scope = "?project=" + encodeURIComponent(project);
+    if (path === "/projects" && href === "/timeline") return "/timeline" + scope;
+    if (path === "/timeline" && href === "/projects?project=all") return "/projects" + scope;
+    return href;
+  }
   const page = data.pages.find(p => path === "/documents/" + p.id);
   const active = path === "/projects" ? query.has("archive") ? "Archive"
     : view !== "overview" && (query.has("project") || query.has("status") || query.has("due")) ? "Tasks" : "Projects"
@@ -85,12 +91,36 @@ function Frame({ children }: { children: ReactNode }) {
       <span className="min-w-0 max-w-full truncate">{label}{href === "/notifications" && unread > 0 && <span className="sr-only">, {unread} unread</span>}</span>
     </Link>
   ));
+  const navLink = ([href, label, icon]: (typeof NAV)[number][1][number]) => (
+    <Link key={href} to={workLink(href)} aria-current={active === label ? "page" : undefined}>
+      <Icon name={icon} /><span>{label}</span>
+    </Link>
+  );
+  const moreActive = NAV[2][1].some(([, label]) => label === active);
   return (
-    <div data-preview={preview === "ink" || preview === "paper" ? preview : undefined} className="work-shell md:grid md:min-h-dvh md:grid-cols-[var(--nav-width)_minmax(0,1fr)]">
+    <div className="work-shell">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-surface focus:p-2">Skip to content</a>
 
       <header className="studio-top hidden md:flex">
           <Link to="/" className="brand">Cohivra</Link>
+          <nav className="studio-nav" aria-label="Main">
+            {NAV[0][1].map(navLink)}
+            {NAV[1][1].map(navLink)}
+            <details className="nav-more" key={path + query.toString()} data-active={moreActive || undefined}
+              onBlur={e => {if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;}}
+              onKeyDown={e => {
+                if (e.key === "Escape") {
+                  e.currentTarget.open = false;
+                  e.currentTarget.querySelector("summary")?.focus();
+                }
+              }}>
+              <summary>More <Icon name="down" /></summary>
+              <div>
+                {NAV[1][1].map(navLink)}
+                {NAV[2][1].map(navLink)}
+              </div>
+            </details>
+          </nav>
           {!phone && <WorkspaceSearch shortcutOnly />}
           <NotificationBell />
           <div className="studio-profile">
@@ -98,22 +128,6 @@ function Frame({ children }: { children: ReactNode }) {
             {!account && <div className="studio-identity"><span>{data.workspace.name}</span><small>Saved on this device</small></div>}
           </div>
       </header>
-      <aside style={{ viewTransitionName: "app-nav" }} className="studio-side hidden md:block">
-        <nav aria-label="Main">
-          <div className="rail-group">
-            {[...NAV[0][1], ...NAV[1][1], NAV[2][1][0]].map(([href, label, icon]) =>
-              <Link key={href} to={href} aria-label={label} aria-current={active === label ? "page" : undefined}>
-                <Icon name={label === "Dashboard" ? "dashboard" : label === "Tasks" ? "tasks" : icon} /><span>{label}</span>
-              </Link>)}
-          </div>
-          <div className="rail-group rail-extra">
-            {NAV[2][1].slice(1, account ? -1 : undefined).map(([href, label, icon]) =>
-              <Link key={href} to={href} aria-label={label} aria-current={active === label ? "page" : undefined}>
-                <Icon name={icon} /><span>{label}</span>
-              </Link>)}
-          </div>
-        </nav>
-      </aside>
       <div className="min-w-0">
       <main id="main" tabIndex={-1}>
         {!canEdit && <p className="mb-4 rounded-2xl bg-sunken px-4 py-3 text-sm">You can look at this work but not change it.</p>}

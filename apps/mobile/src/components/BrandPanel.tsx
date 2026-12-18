@@ -4,11 +4,13 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Empty, Group, Row, SearchField, T } from './ui';
+import corner from '../../assets/corner.png';
+import mark from '../../assets/cohivra-mark.png';
 
 export function BrandPanel({ title, note, children }: { title: string; note: string; children?: ReactNode }) {
   return <View style={styles.panel}>
-    <Image accessible={false} source={require('../../assets/corner.png')} style={styles.corner} />
-    <Image accessible={false} source={require('../../assets/cohivra-mark.png')} style={styles.mark} />
+    <Image accessible={false} source={corner} style={styles.corner} />
+    <Image accessible={false} source={mark} style={styles.mark} />
     <View style={{ gap: space.xs }}>
       <T size="display" style={{ color: brand.onCharcoal, fontWeight: '700', letterSpacing: -0.6 }}>{title}</T>
       <T size="caption" style={{ color: brand.caption }}>{note}</T>
