@@ -8,7 +8,7 @@ import { MeetingDetails } from "@/components/MeetingDetails";
 import { Agenda, Notes } from "@/components/MeetingDocuments";
 import { TaskPanel } from "@/components/TaskPanel";
 import { Icon } from "@/components/icons";
-import { Empty, Glide, PageHeader, PageTools, PageTransition, Segmented, SectionTitle } from "@/components/ui";
+import { EditorBar, Empty, Glide, PageHeader, PageTools, PageTransition, Segmented, SectionTitle } from "@/components/ui";
 
 export default function MeetingPage() {
   const { id } = useParams<{ id: string }>();
@@ -45,19 +45,21 @@ function Detail({ meeting }: { meeting: Meeting }) {
   }
   const panel = (id: Tab, content: React.ReactNode) => visited.includes(id) && <div hidden={tab !== id} className="rise">{content}</div>;
 
+  const sections = <>
+    <Segmented label="Meeting section" value={tab} onChange={show} options={[{ id: "details", label: "Details" }, { id: "agenda", label: "Agenda" }, { id: "notes", label: "Notes" }]} />
+    <Link href={`/meetings/${meeting.id}/minutes`} className="btn-primary"><Icon name="documents" className="size-4" />Meeting minutes</Link>
+  </>;
+
   return (
     <>
       <PageTools>
-        <PageHeader title={meeting.title} morph={`meeting-${meeting.id}`} back={{ href: "/meetings", label: "Meetings" }} note={`${meetingWhen(meeting)} · ${meeting.duration_minutes} min${meeting.location ? ` · ${meeting.location}` : ""}`}>
-          <Link href={`/meetings/${meeting.id}/minutes`} className="btn-primary"><Icon name="documents" className="size-4" />Meeting minutes</Link>
-        </PageHeader>
-        <div className="mb-5 flex max-w-full overflow-x-auto pb-1">
-          <Segmented label="Meeting section" value={tab} onChange={show} options={[{ id: "details", label: "Details" }, { id: "agenda", label: "Agenda" }, { id: "notes", label: "Notes" }]} />
-        </div>
+        {tab === "details" && <PageHeader title={meeting.title} morph={`meeting-${meeting.id}`} back={{ href: "/meetings", label: "Meetings" }} note={`${meetingWhen(meeting)} · ${meeting.duration_minutes} min${meeting.location ? ` · ${meeting.location}` : ""}`} />}
+        {tab === "details" ? <div className="mb-4 flex flex-wrap items-center justify-between gap-2">{sections}</div>
+          : <EditorBar href="/meetings" label="Meetings">{sections}</EditorBar>}
       </PageTools>
       {panel("details", <div className="mx-auto max-w-3xl"><MeetingDetails meeting={meeting} onDelete={() => void destroy()} /></div>)}
-      {panel("agenda", <Agenda meeting={meeting} />)}
-      {panel("notes", <div className="space-y-8"><Notes meeting={meeting} /><div className="mx-auto max-w-3xl"><ActionItems meeting={meeting} /></div></div>)}
+      {panel("agenda", <Agenda meeting={meeting} onClose={() => show("details")} />)}
+      {panel("notes", <div className="space-y-8"><Notes meeting={meeting} onClose={() => show("details")} /><div className="mx-auto max-w-3xl"><ActionItems meeting={meeting} /></div></div>)}
     </>
   );
 }

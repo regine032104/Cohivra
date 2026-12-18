@@ -9,15 +9,17 @@ No accounts or keys are needed. `npm install`, then `npm run web` or `npm run mo
 
 ## Online mode (optional)
 
-Sign-in and sync through Supabase. Every file in `supabase/migrations` has been applied to the live project (checked 2026-12-06). For a new project, apply them in order. Then set the flag
-and the keys, and restart:
+The website uses Supabase for online work. The current web project has all ten SQL migrations through
+`20261208092000_invite_person_details.sql`, applied in order in the SQL Editor. Check migration history before using the CLI to push later changes.
+For a new project, apply the migrations in order and configure the app's environment. The website's cloud flag is optional.
 
 | App | File | Variables |
 | --- | --- | --- |
 | Web | `apps/web/.env.local` | `NEXT_PUBLIC_COHIVRA_CLOUD=1`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
 | Mobile | `apps/mobile/.env.local` | `EXPO_PUBLIC_COHIVRA_CLOUD=1`, `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
 
-To try online mode on this computer without touching the flag, run `npm run web:online` (port 3000). `npm run web` stays in personal mode.
+Run `npm run web` on port 3000 or `npm run dev -w @cohivra/web -- --port 4000` on port 4000.
+Choose **Log in** to switch to online mode. To start directly in online mode, use `npm run web:online` (port 3000).
 
 Git ignores `.env.local`. Only the **publishable** key belongs in an app. Online mode shows the data in Supabase, not
 the data saved on the device, and nothing is moved between them. Online files are limited to 50 MB.
@@ -37,12 +39,12 @@ the data saved on the device, and nothing is moved between them. Online files ar
 
 Import reads .docx, .html, .md, .txt and .json. Complex Word layouts are simplified.
 
-## Accounts (checked 2026-12-05)
+## Accounts
 
 | Service | State |
 | --- | --- |
 | GitHub | CLI signed in as `regine032104` (active). Nothing pushed. |
-| Supabase | Project `cohivra` (ref `fphmricxkydhlxntrimk`, Singapore, free) in "regineregine's Org". Holds the data entered before personal mode. |
+| Supabase (website) | [regine032104's Project](https://supabase.com/dashboard/project/etkpjntdsnghbfaxmtev) in regine032104's Org. The previous project `fphmricxkydhlxntrimk` remains separate. No old records were copied. |
 | Figma | Connector signed in as `reana`; seats are "View" on Starter plans. |
 | Penpot | Connector present, but no Penpot file was connected through its MCP plugin. |
 | Vercel | No connector or CLI available. |
@@ -57,25 +59,16 @@ and they join automatically when they sign up (or continue with a social account
 the address is confirmed. "Email them" opens your own email program with a ready message. The link in it is the address the
 app runs at, so it only works for others once Cohivra is on the internet.
 
-### Social sign-in (Google, GitHub and others)
+### Google sign-in on the website
 
-A button appears only for providers listed in `NEXT_PUBLIC_SOCIAL_LOGINS` (for example `google,github`). For each one:
+With the Supabase URL and publishable key in place, **Log in** can switch a local user to an online workspace.
+The cloud flag only controls the default mode. Existing browser projects remain on that browser.
 
-1. Create the sign-in keys with the provider, in your own account (Google: Cloud console > APIs & Services > Credentials > OAuth client, type Web).
-2. In Supabase: Authentication > Providers, switch the provider on and paste its client ID and secret. Copy the callback URL shown there into the provider.
-3. In Supabase: Authentication > URL Configuration, set the Site URL and add the address the app runs at to the redirect list.
-4. Add the provider name to `NEXT_PUBLIC_SOCIAL_LOGINS` and restart.
-
-The phone app does not have social sign-in yet.
-
-### First online sign-in
-
-Email confirmation is on. Supabase's built-in email sender only delivers to members of the Supabase organization,
-and only a few messages per hour. Either sign up with your organization email, or add users in the dashboard under
-Authentication, Users, with auto-confirm. Set up custom SMTP before inviting other people.
-
-Confirmation links return to the project's Site URL (`http://localhost:3000` by default). Change it in
-Authentication, URL Configuration, after the web app is deployed.
+1. In [Supabase Authentication](https://supabase.com/dashboard/project/_/auth/providers?provider=Google), open Google and copy the callback URL for the project configured in the website.
+2. In [Google Auth Platform](https://console.cloud.google.com/auth/clients?project=cohivra-518109), the **Cohivra Web** client uses `http://localhost:3000` and `http://localhost:4000` as JavaScript origins. Its only redirect URI is `https://etkpjntdsnghbfaxmtev.supabase.co/auth/v1/callback`. Use only the basic identity scopes (`openid`, email and profile). [Google's testing rules](https://support.google.com/cloud/answer/15549945?hl=en) exempt these sign-ins from the test-user list.
+3. Enter the client ID and client secret directly in Supabase's Google provider settings, enable Google and save. Keep the secret out of the web app and source control.
+4. In Supabase Authentication → URL Configuration, add `http://localhost:4000` to Redirect URLs. Keep existing production addresses. See [Supabase's Google guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) and [redirect URL guidance](https://supabase.com/docs/guides/auth/redirect-urls).
+5. Open [Cohivra sign-in](http://localhost:4000/login?next=/projects), choose a verified Gmail account and create or join a workspace. Under Projects, create a project and reload to verify persistence.
 
 ## Sync checklist (online mode, needs two signed-in accounts)
 

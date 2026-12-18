@@ -1,6 +1,9 @@
 "use client";
 import { useState, type CSSProperties, type DragEventHandler, type ReactNode } from "react";
-import { groupColors, statusColors, STATUSES, type GroupColor, type Task } from "@cohivra/shared";
+import { STATUSES, type GroupColor, type Task } from "@cohivra/shared";
+import { statusColors } from "@/lib/workColors";
+
+const groupColors: Record<GroupColor, string> = { blue: statusColors.in_progress.ink, purple: statusColors.in_review.ink, green: statusColors.done.ink, gray: statusColors.backlog.ink };
 import { Icon } from "./icons";
 
 interface Colors { bg: string; ink: string }

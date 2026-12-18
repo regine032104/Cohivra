@@ -31,6 +31,10 @@ export function MeetingDetails({ meeting, onDelete }: { meeting: Meeting; onDele
     e?.preventDefault();
     if (!dirty) return true;
     const ok = await update("meetings", meeting.id, edits);
+    if (ok && "project_id" in edits) {
+      const minutes = data.pages.find(p => p.kind === "mom" && p.meeting_id === meeting.id);
+      if (minutes && !(await update("pages", minutes.id, { project_id: edits.project_id }))) return false;
+    }
     if (ok) setEdits({});
     return ok;
   }
@@ -85,9 +89,9 @@ export function MeetingDetails({ meeting, onDelete }: { meeting: Meeting; onDele
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Location"><input className="field" value={value.location} onChange={(e) => set({ location: e.target.value })} /></Field>
-            <Field label="Video call link"><input className="field" type="url" placeholder="Paste a Meet, Teams or Zoom link" value={value.video_link ?? ""} onChange={(e) => set({ video_link: e.target.value })} /></Field>
+            <Field label="Video call link"><input className="field" type="url" spellCheck={false} placeholder="Paste a Meet, Teams or Zoom link" value={value.video_link ?? ""} onChange={(e) => set({ video_link: e.target.value })} /></Field>
             <Field label="Organizer"><select className="field" value={value.organizer_id ?? ""} onChange={(e) => set({ organizer_id: e.target.value || null })}>{people.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></Field>
-            <Field label="Project"><select className="field" value={value.project_id ?? ""} onChange={(e) => set({ project_id: e.target.value || null })}><option value="">None</option>{data.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+            <Field label="Project for meeting and minutes"><select className="field" value={value.project_id ?? ""} onChange={(e) => set({ project_id: e.target.value || null })}><option value="">None</option>{data.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
           </div>
           <Attendees value={value.attendee_ids} disabled={!canEdit} onChange={(attendee_ids) => set({ attendee_ids, absent_ids: (value.absent_ids ?? []).filter((x) => !attendee_ids.includes(x)) })} />
           {data.members.some((m) => !value.attendee_ids.includes(m.user_id)) && (

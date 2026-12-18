@@ -3,10 +3,9 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { formatDateTime, loadBody, parseBody, savePage, toHtml, type Draft, type Page, type PageBody, type PageVersion, type RichNode } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
-import { exportFormatFromName, pickExportFile } from "@/lib/download";
 import { DownloadDialog } from "./DownloadDialog";
-import { Icon } from "./icons";
 import { Modal } from "./ui";
+import { EditorDesk, type FileContext, type ExportTools } from "./EditorDesk";
 
 const RichEditor = dynamic(() => import("@cohivra/editor").then((m) => m.RichEditor), { ssr: false, loading: () => <p className="p-6 text-sm text-muted">Opening the editor…</p> });
 
@@ -22,8 +21,6 @@ export interface WritingHandle {
   replace(body: PageBody): Promise<void>;
   /** Adds blocks while leaving the current editor selection in place. */
   append(content: RichNode[]): boolean;
-  /** Starts a download, for a Download button placed elsewhere on the page. */
-  download(): Promise<void>;
 }
 
 interface Props {
@@ -40,15 +37,11 @@ interface Props {
   locked?: boolean;
   onSaved?: (body: PageBody, created: boolean) => void;
   handle?: Ref<WritingHandle>;
-  heading?: ReactNode;
-  /** Extra buttons beside Download. */
-  actions?: ReactNode;
+  pageHeader?: ReactNode;
+  minutesExport?: (body: PageBody) => PageBody;
   sidePanel?: ReactNode;
-  isTicket?: boolean;
-  /** The page puts its own Download button elsewhere, using the handle. */
-  noDownloadButton?: boolean;
-  /** What Download and Print produce, when it is more than the text on screen. */
-  whole?: (body: PageBody) => PageBody;
+  file: FileContext;
+  ticketTools?: ExportTools;
   /** When set, Download and Print are switched off and this says why. */
   exportBlocked?: string;
   /** What the bar says while the document cannot be changed. */
@@ -80,13 +73,13 @@ export function printBody(body: PageBody, title: string) {
 }
 
 /** A document that saves itself, keeps earlier versions and can be downloaded or printed. */
-export function Writing({ page, seed, create, draftKey, title, placeholder, locked, onSaved, handle, heading, actions, sidePanel, isTicket, noDownloadButton, whole = (body) => body, exportBlocked, lockedLabel = "Locked", commenter, noVersions }: Props) {
+export function Writing({ page, seed, create, draftKey, title, placeholder, locked, onSaved, handle, pageHeader, minutesExport, sidePanel, file, ticketTools, exportBlocked, lockedLabel = "Locked", commenter, noVersions }: Props) {
+  const isTicket = !!ticketTools;
   const { data, store, insert, update, fail, canEdit } = useWorkspace();
   const [opened, setOpened] = useState<{ key: number; body: PageBody } | null>(null);
   const [recoverable, setRecoverable] = useState<PageBody | null>(null);
   const [status, setStatus] = useState<"saved" | "typing" | "saving" | "failed">("saved");
   const [dialog, setDialog] = useState<"download" | "versions" | null>(null);
-  const [exporting, setExporting] = useState(false);
   const editable = canEdit && !locked;
   const appendToEditor = useRef<(content: RichNode[]) => boolean>(null);
 
@@ -210,7 +203,6 @@ export function Writing({ page, seed, create, draftKey, title, placeholder, lock
     hasUnsavedChanges: () => live.current.dirty,
     discard: () => { live.current.gone = true; clearTimeout(timer.current); keepDraft(latest.current.key, null); },
     replace,
-    download: () => download(),
     append: (content) => {
       const current = live.current.body;
       if (!editable || live.current.gone || !current) return false;
@@ -222,57 +214,37 @@ export function Writing({ page, seed, create, draftKey, title, placeholder, lock
     },
   }));
 
-  if (!opened) return <div className="space-y-2">{heading}<p className="p-6 text-sm text-muted">Opening the document…</p></div>;
+  if (!opened) return <p className="p-6 text-sm text-muted">Opening the document…</p>;
   const saved = data.pages.find((p) => p.id === page?.id);
-  const saveLabel = locked ? lockedLabel : status === "saving" ? "Saving…" : status === "typing" ? "Unsaved changes" : status === "failed" ? "Not saved"
-    : isTicket ? "" : saved ? `Saved ${formatDateTime(saved.updated_at)}` : "Saves as you type";
+  const saveLabel = locked ? lockedLabel : !canEdit ? "Read only" : status === "saving" ? "Saving…" : status === "typing" ? "Unsaved changes" : status === "failed" ? "Not saved"
+    : saved ? (isTicket ? "Saved" : `Saved ${formatDateTime(saved.updated_at)}`) : "AutoSave on";
 
-  async function download() {
-    if (!live.current.body || exportBlocked) return;
-    try {
-      const picking = isTicket ? pickExportFile(title) : undefined;
-      if (!picking) {
-        setDialog("download");
-        return;
-      }
-      setExporting(true);
-      const target = await picking;
-      // The picker returns a file handle. Its name tells us which format to generate.
-      const format = exportFormatFromName(target.name);
-      if (!format) throw new Error("Choose a file type in Save As and keep its filename extension.");
-      const { exportBody } = await import("@cohivra/editor");
-      const { blob } = await exportBody(whole(live.current.body!), title, format);
-      await blob.stream().pipeTo(await target.createWritable());
-    } catch (e) {
-      if (!(e instanceof DOMException && e.name === "AbortError")) fail(e);
-    } finally {
-      setExporting(false);
-    }
-  }
-
+  const downloads = ticketTools ?? {
+    download: () => setDialog("download"),
+    print: () => printBody(minutesExport ? minutesExport(live.current.body!) : live.current.body!, title),
+  };
+  const canViewVersions = !isTicket && !noVersions && !!saved;
+  const versions = () => void save().then(() => setDialog("versions"));
+  const documentEditor = <RichEditor initial={opened.body} editable={editable} placeholder={placeholder} onChange={changed} appendRef={appendToEditor} commenter={commenter} />;
   const editor = (
     <div className="min-w-0 space-y-2">
-      {/* With nothing to show, the bar is kept only so that a failed save is still announced. */}
-      <div className={heading || actions || !noDownloadButton || !isTicket || status === "failed" ? "flex flex-wrap items-center gap-2" : "sr-only"}>
-        {heading &&<div className="min-w-44 flex-1">{heading}</div>}
-        <p aria-live="polite" className={`text-[0.8125rem] ${heading ? "" : "mr-auto"} ${status === "failed" ? "font-semibold text-danger" : "text-muted"} ${isTicket && status !== "failed" ? "sr-only" : ""}`}>
-          {saveLabel}
-          {status === "failed" && <button type="button" className="ml-2 underline" onClick={() => void save()}>Try again</button>}
-        </p>
-        {actions}
-        {!noDownloadButton && <button type="button" className="btn-quiet" disabled={exporting || !!exportBlocked} title={exportBlocked} onClick={() => void download()}><Icon name="download" className="size-4" />{exporting ? "Preparing…" : "Download"}</button>}
-        {!isTicket && <button type="button" className="btn-quiet" disabled={!!exportBlocked} title={exportBlocked} onClick={() => printBody(whole(live.current.body!), title)}><Icon name="print" className="size-4" />Print</button>}
-        {!isTicket && !noVersions && saved && <button type="button" className="btn-quiet" onClick={() => void save().then(() => setDialog("versions"))}><Icon name="history" className="size-4" />Versions</button>}
-      </div>
-      {recoverable && (
-        <div role="status" className="rise flex flex-wrap items-center gap-2 rounded-2xl bg-signal-soft px-4 py-3 text-sm text-signal">
-          <span className="mr-auto">Changes from last time were not saved.</span>
-          <button type="button" className="btn-primary" onClick={() => { const body = recoverable; setRecoverable(null); void replace(body); }}>Recover them</button>
-          <button type="button" className="btn-quiet" onClick={() => { setRecoverable(null); keepDraft(draftKey, null); }}>Discard</button>
-        </div>
-      )}
-      <RichEditor key={opened.key} initial={opened.body} editable={editable} placeholder={placeholder} onChange={changed} showWordCount={!isTicket} appendRef={appendToEditor} commenter={commenter} />
-      {dialog === "download" && <DownloadDialog title={title} body={() => whole(live.current.body!)} onClose={() => setDialog(null)} />}
+      {status === "failed" && <p role="alert" className="text-sm font-semibold text-danger">
+        {saveLabel}
+        <button type="button" className="ml-2 underline" onClick={() => void save()}>Try again</button>
+      </p>}
+      <EditorDesk key={opened.key} pageHeader={pageHeader} title={title} editable={editable}
+        tools={{ ...file, ...downloads,
+          recoverDraft: recoverable && editable ? () => {
+            if (!window.confirm("Restore your unsaved draft? The current document will be kept in Versions.")) return;
+            setRecoverable(null);
+            void replace(recoverable);
+          } : undefined,
+          blocked: exportBlocked, pdfOnly: isTicket, versions: canViewVersions ? versions : undefined }}
+        status={recoverable && editable && status === "saved" ? "Draft available in File" : saveLabel}
+        save={() => void save(!live.current.page)}>
+        {documentEditor}
+      </EditorDesk>
+      {dialog === "download" && <DownloadDialog title={title} initialFormat={minutesExport ? "pdf" : undefined} body={() => minutesExport ? minutesExport(live.current.body!) : live.current.body!} onClose={() => setDialog(null)} />}
       {dialog === "versions" && saved && <Versions page={saved} title={title} canRestore={editable} onRestore={replace} onClose={() => setDialog(null)} />}
     </div>
   );

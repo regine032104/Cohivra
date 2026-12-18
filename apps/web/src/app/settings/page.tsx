@@ -16,14 +16,15 @@ import { useTheme } from "@/lib/theme";
 export default function Settings() {
   return (
     <PageTransition>
-      <PageTools><PageHeader title="Settings" note="Appearance, notifications, sharing, backup and people." /></PageTools>
-      <div className="settings-stack max-w-4xl space-y-5">
-        <Appearance />
+      <PageTools><PageHeader title="Settings" note="Set reminders and manage your workspace." /></PageTools>
+      <div className="settings-stack workspace-settings">
         <NotificationSettings />
+        <div className="settings-stack space-y-4"><Appearance />
         <WorkspaceZone />
         <details className="panel"><summary className="cursor-pointer font-semibold">Sharing</summary><Share /></details>
         {!supabase && <details className="panel"><summary className="cursor-pointer font-semibold">Backup and sample data</summary><Backup /><SampleData /></details>}
         <Link href="/team" className="btn-quiet">Manage team →</Link>
+        </div>
       </div>
     </PageTransition>
   );
@@ -43,6 +44,10 @@ function Appearance() {
         <fieldset>
           <legend className="mb-2 text-[0.9375rem] font-medium">Color</legend>
           <div className="flex flex-wrap gap-2">
+            <button type="button" aria-pressed={theme.accent === "mono"} onClick={() => setTheme({ accent: "mono" })}
+              className="pressable flex min-h-11 items-center gap-2 rounded-full bg-sunken py-1.5 pl-2 pr-4 text-[0.9375rem] font-medium aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-accent">
+              <span aria-hidden="true" className="size-6 rounded-full border border-line bg-black" />Monochrome
+            </button>
             {(Object.keys(ACCENTS) as AccentName[]).map((name) => (
               <button key={name} type="button" aria-pressed={theme.accent === name} onClick={() => setTheme({ accent: name })}
                 className="pressable flex min-h-11 items-center gap-2 rounded-full bg-sunken py-1.5 pl-2 pr-4 text-[0.9375rem] font-medium aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-accent">

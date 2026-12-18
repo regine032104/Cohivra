@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { googleSignInStatus } from "./googleSignIn";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -6,6 +7,11 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const onlineByFlag = process.env.NEXT_PUBLIC_COHIVRA_CLOUD === "1";
 /** The sign-in service is set up: its address and public key are filled in. */
 export const cloudAvailable = !!(url && key);
+export const checkGoogle = () => googleSignInStatus(url ?? "", key ?? "");
+const projectRef = url?.match(/^https:\/\/([a-z0-9]+)\.supabase\.co\/?$/i)?.[1];
+export const googleSettings = projectRef
+  ? `https://supabase.com/dashboard/project/${projectRef}/auth/providers?provider=Google`
+  : "https://supabase.com/dashboard/project/_/auth/providers?provider=Google";
 export const MODE_KEY = "cohivra.mode";
 
 const chosen = typeof window !== "undefined" && window.localStorage.getItem(MODE_KEY) === "online";

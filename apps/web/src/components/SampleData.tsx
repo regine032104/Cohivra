@@ -1,14 +1,12 @@
 import { useState } from "react";
 import { addSampleData, removeSampleData, SAMPLE_KEY, type SampleManifest } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
+import { readSampleManifest } from "@/lib/sampleManifest";
 import { SectionTitle } from "./ui";
 
 export function SampleData({ compact = false }: { compact?: boolean }) {
   const { store, refresh, fail } = useWorkspace();
-  // The settings page only draws once the workspace has loaded in the browser, so reading the saved list here is safe.
-  const [made, setMade] = useState<SampleManifest | null>(() => {
-    try { return typeof localStorage === "undefined" ? null : JSON.parse(localStorage.getItem(SAMPLE_KEY) ?? "null"); } catch { return null; }
-  });
+  const [made, setMade] = useState<SampleManifest | null>(readSampleManifest);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   if (store.mode !== "local") return null;

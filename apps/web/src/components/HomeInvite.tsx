@@ -84,7 +84,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
         </div>
       ) : (
         <form id={id} onSubmit={(event) => void prepare(event)} aria-busy={busy} className="space-y-4">
-          <Field label="Gmail address"><input autoFocus className="field" type="email" autoComplete="off" required maxLength={320} placeholder="name@gmail.com" value={email} onChange={(event) => setEmail(event.target.value)} /></Field>
+          <Field label="Gmail address"><input autoFocus className="field" type="email" spellCheck={false} autoComplete="off" required maxLength={320} placeholder="name@gmail.com" value={email} onChange={(event) => setEmail(event.target.value)} /></Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Name"><input className="field" required maxLength={100} autoComplete="off" value={name} onChange={(event) => setName(event.target.value)} /></Field>
             <Field label="Position (optional)"><input className="field" maxLength={100} autoComplete="off" placeholder="e.g. QA engineer" value={position} onChange={(event) => setPosition(event.target.value)} /></Field>

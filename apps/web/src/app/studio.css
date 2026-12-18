@@ -23,8 +23,8 @@ body { font-size:var(--type-body) }
   .studio-side nav a { min-height:2.05rem; padding-block:.3rem }
 }
 .page-heading { margin-bottom:1.2rem }
-#main h1 { font-size:clamp(1.35rem,2vw,1.6rem); letter-spacing:-.025em; font-weight:680; line-height:1.3; overflow-wrap:anywhere }
-#main h2:not(.ce-editor *) { font-size:var(--type-title); font-weight:660; letter-spacing:-.012em }
+#main h1:not(.ce-content *) { font-size:clamp(1.35rem,2vw,1.6rem); letter-spacing:-.025em; font-weight:680; line-height:1.3; overflow-wrap:anywhere }
+#main h2:not(.ce-content *) { font-size:var(--type-title); font-weight:660; letter-spacing:-.012em }
 .btn-primary,.btn-quiet,.btn-danger,.field { border-radius:var(--radius); min-height:2.25rem; font-size:.875rem }
 .btn-primary,.btn-quiet,.btn-danger { padding:.45rem .85rem; font-weight:610 }
 .btn-quiet,.field { color:var(--c-ink); background:var(--c-surface); border:1px solid var(--c-line) }
@@ -113,8 +113,29 @@ dialog::backdrop { backdrop-filter:none!important }
 }
 
 /* Preserve the editor document and every image tool. Only the on-screen layout wraps. */
-.ticket-writing { container:ticket / inline-size }
-.ticket-writing .ce-page { --ce-margin:clamp(1rem,4cqi,3rem) }
+.ticket-writing {
+  container: ticket / inline-size;
+}
+.ticket-writing .desk-page-header { font: 11pt/1.3 Aptos, Calibri, "Segoe UI", sans-serif; color: #16181f }
+.ticket-page-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px }
+#main .ticket-page-title h1 { font: 700 18pt/1.2 Aptos, Calibri, "Segoe UI", sans-serif; letter-spacing: -.015em }
+.ticket-page-title button {
+  display: inline-flex; flex: none; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 4px;
+  color: #145683; font-size: 10pt; font-weight: 600;
+}
+.ticket-page-title button:hover { background: #eef5fb }
+.ticket-page-fields {
+  display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 12px 20px;
+  padding: 13px 0; margin: 12px 0 17px; border-block: 1px solid #cdd4dc;
+}
+.ticket-page-fields dt { color: #505a68; font-size: 9.5pt; margin-bottom: 2px }
+.ticket-page-fields dd { font-weight: 600 }
+#main .ticket-writing .desk-page-header h2 { font: 700 13pt/1.25 Aptos, Calibri, "Segoe UI", sans-serif }
+@container desk (max-width: 34rem) {
+  .ticket-page-title { flex-wrap: wrap; gap: 4px }
+  .ticket-page-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+}
+@media print { .ticket-page-title button { display: none } }
 .ticket-writing .image-layout { display:none }
 @container ticket (min-width: 36rem) {
   .ticket-writing:has(.ce-figure) .image-layout { display:inline-flex }
@@ -126,9 +147,6 @@ dialog::backdrop { backdrop-filter:none!important }
 .board :is(th,td):first-child { border-left-width:3px!important }
 .board label:has(select:focus-visible) { outline:2px solid var(--c-accent); outline-offset:-2px }
 .board .cell-select { display:block; height:2rem; margin:auto; width:calc(100% - .9rem); border-radius:4px; font-size:.82rem }
-.task-priority .cell-select { color:var(--c-ink)!important; background-color:transparent!important; font-weight:500 }
-.task-priority .cell-select:hover { background-color:var(--c-sunken)!important }
-.task-priority .cell-select:has(option[value=urgent]:checked) { color:var(--c-danger)!important; font-weight:650 }
 .task-groups h2 button span,.meeting-groups h2 button span { color:var(--c-ink) }
 @media(max-width:68rem) {
   :is(.task-groups,.meeting-groups,.project-list) .board { display:block; min-width:0 }
@@ -158,10 +176,6 @@ dialog::backdrop { backdrop-filter:none!important }
   .project-list td:nth-child(4) { grid-area:3/1/4/4 }
 }
 
-@container ticket (max-width:36rem) {
-  .ticket-writing .ce-toolbar .ce-btn[aria-label="Insert picture or screenshot"] { order:-1; color:var(--c-accent); min-width:6.5rem; gap:.3rem }
-  .ticket-writing .ce-toolbar .ce-btn[aria-label="Insert picture or screenshot"]::after { content:"Add image" }
-}
 @media(max-width:47.99rem) {
   .attention-list li { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center }
   .attention-row { flex:1 1 12rem; min-width:0 }
@@ -310,8 +324,6 @@ dialog::backdrop { backdrop-filter:none!important }
 .work-shell .tag,.work-shell [data-state] { font-size:var(--type-caption) }
 .work-shell .studio-avatar { background:var(--c-accent-soft); color:var(--c-accent) }
 .work-shell .segments { border-radius:var(--radius-pill) }
-.work-shell [aria-label="Ticket fields"] { background:var(--c-surface); padding:1rem; border-radius:var(--radius-lg) }
-.work-shell [aria-label="Ticket fields"] .field:not(:focus) { background:var(--c-canvas) }
 .work-shell .ce-root { font-family:var(--font-sans) }
 @media(max-width:47.99rem) {
   .section-heading { background:none; padding:0 }
@@ -404,5 +416,35 @@ dialog::backdrop { backdrop-filter:none!important }
     .page-tools [role=search] { margin-bottom: .55rem }
     .page-tools [role=search] > button { padding-inline: .65rem }
   }
-  .schedule .date-picker, [aria-label="Ticket fields"] { top: calc(var(--workspace-top) + var(--tools-height, 0px)) }
+  .schedule .date-picker { top: calc(var(--workspace-top) + var(--tools-height, 0px)) }
+
+  .project-documents { container-type: inline-size }
+  .project-documents .page-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .55rem 1rem;
+    padding-block: .8rem;
+    border-bottom: 1px solid var(--c-line);
+    margin-bottom: .75rem;
+  }
+  #main .project-documents h1 { font-size: 1.2rem }
+  .project-documents .folder-filters { grid-column: 1 / -1; margin-bottom: 0 }
+  .project-documents .folder-filters > span:has(input) { max-width: 19rem }
+  @container (min-width: 76rem) {
+    .project-documents .page-tools:has(.folder-filters) {
+      grid-template-columns: minmax(16rem, 1fr) minmax(0, 35rem) auto;
+    }
+    .project-documents .folder-filters { grid-area: 1 / 2; justify-content: flex-end }
+    .project-documents .folder-filters > span:has(input) { flex-basis: 9rem }
+    .project-documents .folder-actions { grid-area: 1 / 3 }
+  }
+  @container (max-width: 35rem) {
+    .project-documents .page-tools:has(.folder-filters) { grid-template-columns: minmax(0, 1fr); row-gap: .4rem }
+    .project-documents .folder-actions { justify-content: space-between }
+    .project-documents .folder-actions:empty { display: none }
+    .project-documents .folder-filters > span:has(input) { max-width: none; flex-basis: 100% }
+    .project-documents .folder-filters > div { flex: 1 1 12rem }
+    .project-documents .folder-filters select { min-width: 0; padding-inline: .35rem; flex: 1 }
+  }
 }

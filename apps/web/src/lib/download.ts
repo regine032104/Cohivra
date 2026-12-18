@@ -13,20 +13,13 @@ const savePickerWindow = () => typeof window === "undefined" ? undefined : windo
 
 export const canPickSaveFile = () => typeof savePickerWindow()?.showSaveFilePicker === "function";
 
-export function pickExportFile(title: string, format?: Format) {
-  const formats = format ? FORMATS.filter(({ id }) => id === format) : FORMATS;
+export function pickExportFile(title: string, format: Format) {
+  const formats = FORMATS.filter(({ id }) => id === format);
   return savePickerWindow()?.showSaveFilePicker?.({
-    suggestedName: `${fileSlug(title)}.${format ?? FORMATS[0].id}`,
+    suggestedName: `${fileSlug(title)}.${format}`,
     types: formats.map(({ id, label }) => ({ description: label, accept: { [FORMAT_MIME[id]]: [`.${id}`] } })),
     excludeAcceptAllOption: true,
   });
-}
-
-export function exportFormatFromName(name: string): Format | undefined {
-  const extension = /\.([^.]+)$/.exec(name.toLowerCase())?.[1];
-  if (extension === "htm") return "html";
-  if (extension === "markdown") return "md";
-  return FORMATS.find(({ id }) => id === extension)?.id;
 }
 
 export function downloadBlob(filename: string, blob: Blob) {

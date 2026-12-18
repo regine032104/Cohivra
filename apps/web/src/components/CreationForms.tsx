@@ -1,8 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useId, useState, type ReactNode } from "react";
-import { DUPLICATE_PROJECT_NAME, localDate, localZone, memberName, PRIORITIES, priorityLabel, projectKey, projectNameTaken, STATUSES, statusLabel, type Priority, type TaskStatus } from "@cohivra/shared";
+import { DUPLICATE_PROJECT_NAME, localDate, localZone, MEETING_MODES, type MeetingMode, memberName, PRIORITIES, priorityLabel, projectKey, projectNameTaken, STATUSES, statusLabel, type Priority, type TaskStatus } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
+import { fromLocalInput } from "@/lib/dates";
 import { AddPerson } from "./AddPerson";
 import { Attendees } from "./Attendees";
 import { Icon } from "./icons";
@@ -147,7 +148,7 @@ export function NewMeeting({ onClose, projectId, date }: { date?: string; onClos
   const router = useRouter();
   const zone = localZone();
   const zoneLabel = useId();
-  const [form, setForm] = useState(() => ({ title: "", when: date && date !== localDate() ? date + "T09:00" : soon(), duration: 30, venue: "", agenda: "", project: projectId, attendees: [data.userId] }));
+  const [form, setForm] = useState(() => ({ title: "", when: date && date !== localDate() ? date + "T09:00" : soon(), duration: 30, mode: "online" as MeetingMode, link: "", venue: "", agenda: "", project: projectId, attendees: [data.userId] }));
   const [busy, setBusy] = useState(false);
 
   async function submit() {
@@ -156,18 +157,18 @@ export function NewMeeting({ onClose, projectId, date }: { date?: string; onClos
       fail(new Error("Enter a valid start date and time."));
       return;
     }
-    const venue = form.venue.trim();
-    let link = "";
-    if (/^https?:/i.test(venue)) {
-      try { link = new URL(venue).href; }
-      catch { fail(new Error("Enter a valid video call link.")); return; }
+    const venue = form.mode === "online" ? "" : form.venue.trim();
+    const link = form.mode === "in_person" ? "" : form.link.trim();
+    if (link && (!URL.canParse(link) || !["https:", "http:"].includes(new URL(link).protocol))) {
+      fail(new Error("Enter a meeting link starting with https:// or http://."));
+      return;
     }
     setBusy(true);
     const created = await insert("meetings", {
       title: form.title.trim(), starts_at: starts.toISOString(), duration_minutes: form.duration,
-      location: link ? "" : venue, agenda: form.agenda.trim(), project_id: form.project || null, attendee_ids: form.attendees,
+      location: venue, agenda: form.agenda.trim(), project_id: form.project || null, attendee_ids: form.attendees,
       time_zone: zone, organizer_id: data.userId,
-      ...(link ? { mode: "online", video_link: link } : venue ? { mode: "in_person" } : {}),
+      mode: form.mode, video_link: link,
     });
     if (created) router.push(`/meetings/${created.id}`, { transitionTypes: ["nav-forward"] });
     else setBusy(false);
@@ -184,16 +185,18 @@ export function NewMeeting({ onClose, projectId, date }: { date?: string; onClos
         <Field label="Duration (minutes)"><input className="field" type="number" min={1} required value={form.duration || ""} onChange={(e) => setForm({ ...form, duration: Number(e.target.value) })} /></Field>
       </div>
       <Attendees compact value={form.attendees} onChange={(attendees) => setForm((f) => ({ ...f, attendees }))} />
-      <Options label="Meeting details" summary={data.projects.find((p) => p.id === form.project)?.name ?? "Project, location, and agenda"}>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Meeting type"><select className="field" value={form.mode} onChange={e=>setForm({...form,mode:e.target.value as MeetingMode})}>
+            {MEETING_MODES.map(mode=><option key={mode.id} value={mode.id}>{mode.label}</option>)}
+          </select></Field>
           <Field label="Project"><select className="field min-w-0" value={form.project} onChange={(e) => setForm({ ...form, project: e.target.value })}>
             <option value="">No project</option>
             {data.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select></Field>
-          <Field label="Location or video link"><input className="field" placeholder="Meeting room or https://…" value={form.venue} onChange={(e) => setForm({ ...form, venue: e.target.value })} /></Field>
-        </div>
-        <Field label="Agenda"><textarea className="field min-h-20" placeholder="Topics or decisions to cover" value={form.agenda} onChange={(e) => setForm({ ...form, agenda: e.target.value })} /></Field>
-      </Options>
+      </div>
+      {form.mode !== "online" && <Field label="Location"><input className="field" value={form.venue} onChange={e=>setForm({...form,venue:e.target.value})} /></Field>}
+      {form.mode !== "in_person" && <Field label="Meeting link"><input type="url" placeholder="https://…" spellCheck={false} className="field" value={form.link} onChange={e=>setForm({...form,link:e.target.value})} /></Field>}
+      <Field label="Agenda"><textarea className="field min-h-20" placeholder="Topics or decisions to cover" value={form.agenda} onChange={(e) => setForm({ ...form, agenda: e.target.value })} /></Field>
     </CreationDialog>
   );
 }
@@ -202,7 +205,7 @@ export function NewTask({ projectId, status, priority, assigneeId, onClose, onCr
   projectId: string; status: TaskStatus; priority: Priority; assigneeId: string; onClose: () => void; onCreated?: (id: string) => void;
 }) {
   const { data, insert, error } = useWorkspace();
-  const [form, setForm] = useState({ title: "", details: "", projectId, status, priority, assigneeId, due: "" });
+  const [form, setForm] = useState({ title: "", details: "", projectId, status, priority, assigneeId, start: "", due: "" });
   const [busy, setBusy] = useState(false);
 
   async function submit(close: () => void) {
@@ -210,6 +213,7 @@ export function NewTask({ projectId, status, priority, assigneeId, onClose, onCr
     const created = await insert("tasks", {
       title: form.title.trim(), description: form.details.trim(), project_id: form.projectId, status: form.status,
       priority: form.priority, assignee_id: form.assigneeId || null, due_date: form.due || null,
+      ...(form.start && { start_at: fromLocalInput(form.start) }),
     });
     if (created) {
       close();
@@ -221,11 +225,12 @@ export function NewTask({ projectId, status, priority, assigneeId, onClose, onCr
     <CreationDialog title="New task" action="Create task" onClose={onClose} onSubmit={submit} busy={busy} disabled={!form.title.trim() || !form.projectId} error={error}>
       <Field label="Task name"><input autoFocus className="field" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
       <Field label="Details"><textarea className="field min-h-20" placeholder="What needs to be done?" value={form.details} onChange={(e) => setForm({ ...form, details: e.target.value })} /></Field>
+      <Field label="Project"><select required className="field min-w-0" value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value })}>
+        {data.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select></Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Project"><select required className="field min-w-0" value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value })}>
-          {data.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select></Field>
-        <Field label="Due date"><input type="date" className="field min-w-0" value={form.due} onChange={(e) => setForm({ ...form, due: e.target.value })} /></Field>
+        <Field label="Starts (optional)"><input type="datetime-local" className="field min-w-0" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} /></Field>
+        <Field label="Due date"><input type="date" className="field min-w-0" min={form.start.slice(0, 10)} value={form.due} onChange={(e) => setForm({ ...form, due: e.target.value })} /></Field>
       </div>
       <Options label="Assignment and status" summary={`${form.assigneeId ? memberName(data, form.assigneeId) : "Unassigned"} · ${statusLabel(form.status)} · ${priorityLabel(form.priority)}`}>
         <div className="grid gap-3 sm:grid-cols-2">

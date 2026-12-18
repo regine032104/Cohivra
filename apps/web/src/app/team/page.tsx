@@ -71,7 +71,7 @@ function People() {
         <>
           <details><summary className="cursor-pointer text-sm font-semibold">Invite with a workspace role</summary>
           <form onSubmit={submit} className="space-y-3">
-            <Field label="Invite by Gmail address"><input className="field" type="email" required autoComplete="off" value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); setNote(""); }} /></Field>
+            <Field label="Invite by Gmail address"><input className="field" type="email" spellCheck={false} required autoComplete="off" value={form.email} onChange={(e) => { setForm({ ...form, email: e.target.value }); setNote(""); }} /></Field>
             <Segmented label="Role" value={form.role} onChange={(role) => setForm({ ...form, role })} options={[{ id: "member", label: "Can edit" }, { id: "viewer", label: "Can view" }]} />
             <button className="btn-primary">Invite</button>
             {note && <p role="status" className="text-sm text-signal">{note}</p>}

@@ -58,7 +58,7 @@ export function WorkspaceSearch() {
   function dismiss() { setOpen(false); setQ(""); }
   return <>
     <button type="button" className="ml-auto flex shrink-0 items-center gap-3 rounded-lg p-2 text-muted hover:bg-sunken" aria-label="Search workspace" onClick={() => setOpen(true)}>
-      <Icon name="search" /><span className="hidden lg:inline">Search workspace</span><kbd className="hidden text-xs xl:inline">Ctrl K</kbd>
+      <Icon name="search" /><span className="hidden lg:inline">Search projects, tasks, files…</span><kbd className="hidden text-xs xl:inline">Ctrl K</kbd>
     </button>
     {preview && <FilePreview file={preview} onClose={() => setPreviewId(null)} />}
     {open && <Modal title="Search workspace" onClose={dismiss}>{() => <div onKeyDown={navigate}>

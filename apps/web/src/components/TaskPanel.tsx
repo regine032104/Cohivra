@@ -8,10 +8,12 @@ import { Comments } from "./Comments";
 import { Icon } from "./icons";
 import { Field, Modal } from "./ui";
 
-export function TaskPanel({ taskId, onClose }: { taskId: string; onClose: () => void }) {
+export function TaskPanel({ taskId, onClose, proposedDates }: {
+  taskId: string; onClose: () => void; proposedDates?: Partial<Pick<Task, "start_at" | "due_date">>;
+}) {
   const { data, update, remove, insert, canEdit } = useWorkspace();
   const task = data.tasks.find((t) => t.id === taskId);
-  const [edits, setEdits] = useState<Partial<Task>>({});
+  const [edits, setEdits] = useState<Partial<Task>>(proposedDates ?? {});
   const router = useRouter();
   if (!task) return null;
   const value = { ...task, ...edits };
@@ -38,6 +40,7 @@ export function TaskPanel({ taskId, onClose }: { taskId: string; onClose: () => 
       {(close) => (
       <>
       <form onSubmit={(e) => void save(e, close)}>
+        {proposedDates && <p className="mb-3 text-sm text-muted">Review the new dates and save to reschedule this {ticket ? "ticket" : "task"}.</p>}
         <fieldset disabled={!canEdit} className="space-y-4">
           <Field label="Title"><input className="field" required value={value.title} onChange={(e) => set({ title: e.target.value })} /></Field>
           {result && <p role="status" className={`rounded-2xl px-4 py-3 text-sm ${result.late ? "bg-danger-soft text-danger" : "bg-signal-soft text-signal"}`}><span className="block font-semibold">{result.title}</span>{result.detail}</p>}

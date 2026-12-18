@@ -1,41 +1,16 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
-import { isOverdue, isTicket, localDate, statusLabel, type Snapshot } from "@cohivra/shared";
+import { useState } from "react";
+import { useCalendarFocus } from "@/lib/useCalendarFocus";
+import { localDate } from "@cohivra/shared";
+import { groupByDay, icons } from "@/lib/calendarEvents";
 import { useWorkspace } from "@cohivra/shared/react";
 import { NewMeeting } from "@/components/CreationForms";
 import { Icon } from "@/components/icons";
 import { Filter, PageHeader, PageTools, PageTransition } from "@/components/ui";
 import { CALENDAR_WEEK, calendarDays } from "@/lib/calendar";
 
-const icons = { Meeting: "meetings", Task: "tasks", "QA ticket": "tickets", Project: "folder" } as const;
-type Item = { title: string; href: string; type: keyof typeof icons; detail: string; late?: boolean };
 const kinds = [{ id: "", label: "All events" }, ...Object.keys(icons).map(id => ({ id, label: id + "s" }))];
-
-function groupByDay(data: Snapshot, today: string, kind: string) {
-  const events = new Map<string, Item[]>();
-  function add(day: string | null | undefined, item: Item) {
-    if (!day || (kind && item.type !== kind)) return;
-    const list = events.get(day) ?? [];
-    list.push(item);
-    events.set(day, list);
-  }
-  for (const m of data.meetings.filter(m => m.status !== "cancelled").sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))) {
-    const start = new Date(m.starts_at);
-    add(localDate(start), { type: "Meeting", title: m.title, href: "/meetings/"+m.id,
-      detail: start.toLocaleTimeString(undefined,{hour:"numeric", minute:"2-digit"}) });
-  }
-  for (const t of data.tasks) {
-    const ticket = isTicket(t);
-    const late = isOverdue(t,today);
-    add(t.due_date, { type: ticket ? "QA ticket" : "Task", title: t.title, href: (ticket ? "/tickets/" : "/tasks/")+t.id,
-      late, detail: late ? "Overdue" : statusLabel(t.status) });
-  }
-  for (const p of data.projects) {
-    add(p.due_date, { type:"Project", title:p.name, href:"/projects?view=overview&project="+p.id, detail:"Due date" });
-  }
-  return events;
-}
 
 export default function Calendar() {
   const { data, canEdit } = useWorkspace();
@@ -43,16 +18,7 @@ export default function Calendar() {
   const [day, setDay] = useState(today);
   const [kind, setKind] = useState("");
   const [adding, setAdding] = useState(false);
-  const restoreFocus = useRef(false);
-  function stepDate(event: React.KeyboardEvent<HTMLButtonElement>) {
-    const by = { ArrowUp: -7, ArrowDown: 7, ArrowLeft: -1, ArrowRight: 1 }[event.key];
-    if (!by) return;
-    event.preventDefault();
-    const next = new Date(day+"T12:00");
-    next.setDate(next.getDate() + by);
-    restoreFocus.current = true;
-    setDay(localDate(next));
-  }
+  const focusDay = useCalendarFocus(day, setDay);
   const month = new Date(day+"T12:00");
   const days = calendarDays(month).filter(date => date.getMonth() === month.getMonth());
   const monthName = month.toLocaleDateString(undefined,{month:"long",year:"numeric"});
@@ -77,13 +43,7 @@ export default function Calendar() {
             const count = events.get(key)?.length ?? 0;
             return <button key={key} style={i === 0 ? {gridColumnStart: date.getDay()+1} : undefined}
               aria-label={date.toLocaleDateString(undefined,{dateStyle:"full"})+", "+count+(count === 1 ? " event" : " events")}
-              tabIndex={key === day ? 0 : -1} onKeyDown={stepDate}
-              ref={button => {
-                if (button && key === day && restoreFocus.current) {
-                  button.focus();
-                  restoreFocus.current = false;
-                }
-              }}
+              {...focusDay(key)}
               aria-current={key === today ? "date" : undefined} aria-pressed={key === day} onClick={() => setDay(key)}>
               {date.getDate()}{count > 0 && <span aria-hidden="true" />}
             </button>;

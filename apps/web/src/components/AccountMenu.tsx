@@ -6,8 +6,8 @@ import { Icon } from "./icons";
 import { useSpaces } from "./spaces";
 import { Avatar } from "./ui";
 
-/** Desktop sidebar control for signing in or opening the account menu. */
-export function AccountMenu() {
+/** Desktop profile control for signing in or opening the account menu. */
+export function AccountMenu({ subtitle }: { subtitle: string }) {
   const { account, online, signOut } = useAuth();
   const spaces = useSpaces();
   const [shown, setShown] = useState(false);
@@ -23,13 +23,13 @@ export function AccountMenu() {
   }, [shown]);
 
   if (!account) {
-    return <Link href="/login" className="btn-quiet whitespace-nowrap"><Icon name="user" />Log in</Link>;
+    return <Link href="/login" className="btn-quiet whitespace-nowrap" title="Log in" aria-label="Log in"><Icon name="user" /></Link>;
   }
   return (
     <div ref={box} className="relative">
       <button type="button" aria-label={`Account menu, ${account.name}`} aria-expanded={shown} aria-haspopup="menu" className="pressable flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-[0.9375rem] font-medium hover:bg-sunken" onClick={() => setShown(!shown)}>
         <Avatar name={account.name} />
-        <span className="min-w-0 flex-1 truncate">{account.name}</span><Icon name="down" className="size-4 text-muted" />
+        <span className="studio-identity"><span>{account.name}</span><small>{subtitle}</small></span><Icon name="down" className="size-4 text-muted" />
       </button>
       {shown && (
         <div role="menu" aria-label="Account" className="material absolute top-full right-0 z-40 mt-2 max-h-[min(23rem,70dvh)] w-72 overflow-y-auto overscroll-contain rounded-2xl border border-line p-2 shadow-xl">

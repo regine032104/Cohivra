@@ -70,12 +70,12 @@ export function MeetingsPanel({ project, dates, onDatesChange, view, header, cre
           <SearchField label="Search meetings" placeholder="Search meetings and notes" className="max-w-64" value={query} onChange={(e) => setQuery(e.target.value)} />
           {!!data.projects.length && <Filter label="Project" value={project} onChange={onProjectChange}
             options={[{ id: "", label: "All projects" }, ...data.projects.filter(p => p.id === project || !archived.has(p.id)).map(p => ({ id: p.id, label: p.name }))]} />}
-          <Segmented label="Show meetings" value={view} onChange={setView} options={[{ id: "all", label: "All" }, { id: "attended", label: "I attended" }, { id: "minutes", label: "Minutes" }]} />
+          <Segmented label="Show meetings" value={view} onChange={setView} options={[{ id: "all", label: "Schedule" }, { id: "attended", label: "I attended" }, { id: "minutes", label: "Minutes (MOM)" }]} />
         </FilterBar>
       </PageTools>
       <div key={view} className="rise">
         {!groups.some((group) => group.meetings.length) ? (
-          <Empty icon="meetings">{filtering ? "No meetings match these filters." : view === "minutes" ? "No meeting minutes yet." : view === "all" ? "No meetings yet. Use New meeting to schedule one." : "No past meetings list you as an attendee."}</Empty>
+          <Empty icon="meetings">{filtering ? "No meetings match these filters." : view === "minutes" ? "Open a meeting in Schedule and select Write minutes to start a record." : view === "all" ? "No meetings yet. Use New meeting to schedule one." : "No past meetings list you as an attendee."}</Empty>
         ) : (
           <div className="meeting-groups space-y-6" style={WIDTHS}>
             {groups.map((g) => (

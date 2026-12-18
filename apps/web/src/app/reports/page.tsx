@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { isOverdue, isTicket, STATUSES, statusColors } from "@cohivra/shared";
+import { isOverdue, isTicket, STATUSES } from "@cohivra/shared";
+import { statusColors } from "@/lib/workColors";
 import { useWorkspace } from "@cohivra/shared/react";
 import { Filter, PageHeader, PageTools, PageTransition } from "@/components/ui";
 import { Metrics } from "@/components/Metrics";

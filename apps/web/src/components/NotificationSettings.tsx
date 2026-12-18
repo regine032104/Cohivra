@@ -33,9 +33,9 @@ export function NotificationSettings() {
     <section id="notifications">
       <SectionTitle>Notifications</SectionTitle>
       <div className="space-y-5">
-        <p className="text-sm text-muted">{store.mode === "cloud" ? "Reminders are made by the server, so they arrive even when Cohivra is closed. They appear in the bell and the Alerts tab on every device you log in on." : "Reminders are worked out while Cohivra is open on this device, and caught up the next time you open it. Log in to get them while it is closed."}</p>
+        <p className="text-sm text-muted">{store.mode === "cloud" ? "Your reminders appear in Notifications on all signed-in devices." : "Reminders appear here while Cohivra is open on this device."}</p>
         <fieldset className="space-y-2">
-          <legend className="mb-1 text-[0.9375rem] font-semibold">Warn me before a task is due</legend>
+          <legend className="mb-1 text-[0.9375rem] font-semibold">Before a task is due</legend>
           <div className="flex flex-wrap gap-2">
             {DUE_CHOICES.map((h) => <Chip key={h} on={prefs.due_soon_hours.includes(h)} onChange={() => change({ due_soon_hours: toggle(prefs.due_soon_hours, h) })}>{h === 1 ? "1 hour" : h >= 24 && h % 24 === 0 ? `${h / 24} ${h === 24 ? "day" : "days"}` : `${h} hours`}</Chip>)}
           </div>
@@ -59,8 +59,8 @@ export function NotificationSettings() {
             {MEETING_CHOICES.map(([m, label]) => <Chip key={m} on={prefs.meeting_minutes.includes(m)} onChange={() => change({ meeting_minutes: toggle(prefs.meeting_minutes, m) })}>{label}</Chip>)}
           </div>
         </fieldset>
-        <fieldset className="space-y-3">
-          <legend className="mb-1 text-[0.9375rem] font-semibold">Kinds of notification</legend>
+        <details className="space-y-3 border-t border-line pt-3">
+          <summary className="cursor-pointer font-medium">Choose which updates to receive</summary>
           {GROUPS.map((group) => (
             <div key={group}>
               <p className="mb-1 text-[0.75rem] font-semibold uppercase tracking-wide text-muted">{group}</p>
@@ -71,13 +71,12 @@ export function NotificationSettings() {
               </div>
             </div>
           ))}
-        </fieldset>
+        </details>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className="btn-primary" disabled={state === "saving"} onClick={() => void save()}>{state === "saving" ? "Saving…" : "Save notification settings"}</button>
-          {state === "saved" && <span role="status" className="text-sm text-signal">Saved. It applies on all your devices.</span>}
+          <button type="button" className="btn-primary" disabled={state === "saving"} onClick={() => void save()}>{state === "saving" ? "Saving…" : "Save reminders"}</button>
+          {state === "saved" && <span role="status" className="text-sm text-signal">Reminders saved.</span>}
           {error && <span role="alert" className="text-sm text-danger">{error}</span>}
         </div>
-        <p className="text-[0.8125rem] text-muted">Delivery: in the app only. Email and phone push messages are not part of Cohivra yet.</p>
       </div>
     </section>
   );
@@ -85,7 +84,7 @@ export function NotificationSettings() {
 
 function Chip({ on, onChange, children }: { on: boolean; onChange: () => void; children: ReactNode }) {
   return (
-    <label className={`pressable inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-[0.875rem] transition-colors has-focus-visible:outline-2 ${on ? "bg-accent-soft font-semibold text-accent" : "bg-sunken text-muted"}`}>
+    <label className={`pressable inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-3 text-[0.875rem] transition-colors has-focus-visible:outline-2 ${on ? "bg-accent text-accent-ink" : "bg-raised text-muted"}`}>
       <input type="checkbox" className="sr-only" checked={on} onChange={onChange} />{children}
     </label>
   );

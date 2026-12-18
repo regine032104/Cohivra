@@ -2,35 +2,44 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
-  actionItems, actionRows, agendaBody, attendanceRows, bodyText, formatDateTime, meetingSources, meetingWhen, memberName, momBody, momPrompt,
+  actionItems, actionRows, agendaBody, attendanceRows, bodyText, formatDateTime, meetingSources, memberName, momPrompt,
   newBody, notesBody, projectKey, type PageBody, syncActions, toCsv, type ActionItem, type Meeting, type Page, type PageKind,
 } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
+import { minutesBody, minutesExport } from "@/lib/meetingMinutes";
 import { downloadBlob } from "@/lib/download";
 import { downloadSharePage } from "@/lib/share";
 import { Icon } from "./icons";
-import { PageTools, CopyButton, Field, Modal, PageHeader } from "./ui";
+import { PageTools, CopyButton, EditorBar, Field, Modal } from "./ui";
 import { Writing, type WritingHandle } from "./Writing";
 
 const find = (pages: Page[], meetingId: string, kind: PageKind) => pages.find((p) => p.meeting_id === meetingId && p.kind === kind);
 
 const filing = (meeting: Meeting, kind: PageKind, label: string, userId: string) => ({ title: `${label}: ${meeting.title}`, kind, project_id: meeting.project_id, meeting_id: meeting.id, created_by: userId });
 
-export function Agenda({ meeting }: { meeting: Meeting }) {
+function meetingFile(meeting: Meeting, label: string, close?: () => void) {
+  return {
+    label,
+    openHref: meeting.project_id ? `/meetings?project=${meeting.project_id}` : "/meetings",
+    closeHref: `/meetings/${meeting.id}`, close,
+  };
+}
+
+export function Agenda({ meeting, onClose }: { meeting: Meeting; onClose: () => void }) {
   const { data } = useWorkspace();
   const page = find(data.pages, meeting.id, "agenda");
   return (
-    <Writing page={page} draftKey={`agenda-${meeting.id}`} title={`Agenda: ${meeting.title}`}
+    <Writing page={page} file={meetingFile(meeting, "Agenda", onClose)} draftKey={`agenda-${meeting.id}`} title={`Agenda: ${meeting.title}`}
       seed={() => agendaBody(data, meeting)} create={() => filing(meeting, "agenda", "Agenda", data.userId)}
       placeholder="List what will be discussed. Add screenshots or tables where they help." />
   );
 }
 
-export function Notes({ meeting }: { meeting: Meeting }) {
+export function Notes({ meeting, onClose }: { meeting: Meeting; onClose: () => void }) {
   const { data } = useWorkspace();
   const page = find(data.pages, meeting.id, "meeting_notes");
   return (
-    <Writing page={page} draftKey={`notes-${meeting.id}`} title={`Notes: ${meeting.title}`}
+    <Writing page={page} file={meetingFile(meeting, "Meeting notes", onClose)} draftKey={`notes-${meeting.id}`} title={`Meeting notes: ${meeting.title}`}
       seed={() => notesBody(meeting)} create={() => filing(meeting, "meeting_notes", "Notes", data.userId)}
       placeholder="Write what is said and decided." />
   );
@@ -57,7 +66,7 @@ export function Minutes({ meeting, document }: { meeting: Meeting; document?: Pa
     if (page || initial || !canEdit || loadFailed) return;
     let active = true;
     meetingSources(store, data.pages, meeting.id).then(sources => {
-      if (active) setInitial(momBody(data, meeting, sources));
+      if (active) setInitial(minutesBody(data, meeting, sources));
     }).catch(error => {
       if (active) { setLoadFailed(true); fail(error); }
     });
@@ -73,11 +82,30 @@ export function Minutes({ meeting, document }: { meeting: Meeting; document?: Pa
     setNote("");
     return true;
   }
+  async function linkProject(projectId:string) {
+    if (!canEdit || approved || busy || !writing.current) return;
+    setBusy(true);
+    try {
+      const saved = await writing.current.save(!page);
+      if (!saved || writing.current.hasUnsavedChanges()) {
+        setNote("Save your changes before linking a project.");
+        return;
+      }
+      const project_id = projectId || null;
+      if (meeting.project_id !== project_id && !await update("meetings",meeting.id,{project_id})) return;
+      if (!await update("pages",saved.id,{project_id})) {
+        setNote("The meeting was updated. Retry to link its minutes.");
+        return;
+      }
+      setMore(false);
+      setNote(project_id ? "Meeting and minutes linked to the project." : "Project link removed.");
+    } finally {setBusy(false);}
+  }
   async function rebuild() {
     if (!window.confirm("Write the minutes again from the latest details, notes and action items? What is here now is kept in Versions.")) return;
     try {
       const previous = writing.current!.body().doc;
-      await writing.current!.replace(momBody(data, meeting, { ...await meetingSources(store, data.pages, meeting.id), previous }));
+      await writing.current!.replace(minutesBody(data, meeting, { ...await meetingSources(store, data.pages, meeting.id), previous }));
     } catch (e) { fail(e); }
   }
   const destination = meeting.project_id ?? page?.project_id ?? data.projects[0]?.id;
@@ -135,13 +163,14 @@ export function Minutes({ meeting, document }: { meeting: Meeting; document?: Pa
   return (
     <div>
       <PageTools>
-        <PageHeader title={title} back={{ href: meeting.project_id ? `/meetings?project=${meeting.project_id}` : "/meetings", label: "Meetings" }}
-          note={approved ? `Approved by ${memberName(data, meeting.approved_by ?? null)} · ${formatDateTime(meeting.approved_at!)}` : meetingWhen(meeting)}>
+        <EditorBar href={meeting.project_id ? `/meetings?project=${meeting.project_id}` : "/meetings"} label="Meetings">
+          {approved && <span className="text-sm text-muted">Approved by {memberName(data, meeting.approved_by ?? null)} · {formatDateTime(meeting.approved_at!)}</span>}
+          {linked.length > 0 && <button type="button" className="btn-quiet" onClick={() => setShowTasks(true)}>Linked tasks ({linked.length})</button>}
           <Link className="btn-quiet" href={`/meetings/${meeting.id}`}>Meeting details</Link>
           {ready && <button type="button" className="btn-quiet" aria-haspopup="dialog" onClick={() => setMore(true)}>More <Icon name="down" className="size-4" /></button>}
           {ready && canEdit && !page && <button type="button" className="btn-quiet" onClick={() => void persist()}>Save minutes</button>}
           {ready && canEdit && <button type="button" className="btn-primary" disabled={busy} onClick={reviewTasks}>Review action items</button>}
-        </PageHeader>
+        </EditorBar>
         {note && <p role="status" className="mb-2 rounded-lg bg-accent-soft px-3 py-2 text-sm">{note}</p>}
       </PageTools>
       {!ready && <div role="status">{!canEdit ? "No minutes have been written." : loadFailed ?
@@ -176,6 +205,16 @@ export function Minutes({ meeting, document }: { meeting: Meeting; document?: Pa
       </Modal>}
       {ready && more && <Modal title="Minutes options" onClose={() => setMore(false)}>
         {close => <div className="grid gap-2 sm:grid-cols-2">
+          {canEdit && !approved && <form className="flex flex-wrap items-end gap-2 border-b border-line pb-3 sm:col-span-2"
+            onSubmit={e=>{e.preventDefault();void linkProject(String(new FormData(e.currentTarget).get("project") ?? ""));}}>
+            <div className="min-w-0 flex-1"><Field label="Project for meeting and minutes">
+              <select className="field" name="project" defaultValue={meeting.project_id ?? page?.project_id ?? ""}>
+                <option value="">No project</option>
+                {data.projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </Field></div>
+            <button className="btn-primary" disabled={busy}>Save project link</button>
+          </form>}
           {page && canEdit && <button type="button" className="btn-quiet" onClick={() => { close(); void approve(); }}>{approved ? "Reopen to edit" : "Approve minutes"}</button>}
           {!page && canEdit && <button type="button" className="btn-quiet" onClick={() => {
             if (!writing.current || writing.current.hasUnsavedChanges()) return;
@@ -190,10 +229,11 @@ export function Minutes({ meeting, document }: { meeting: Meeting; document?: Pa
           {canEdit && !approved && <button type="button" className="btn-quiet" onClick={() => { close(); void rebuild(); }}>Rebuild from meeting</button>}
         </div>}
       </Modal>}
-      {ready && <Writing handle={writing} page={page} locked={approved} draftKey={draftKey} title={title}
+      {ready && <Writing handle={writing} page={page} file={meetingFile(meeting, "Meeting minutes")} locked={approved} lockedLabel="Approved" draftKey={draftKey} title={title}
+        minutesExport={body=>minutesExport(body,actionRows(data,meeting.id))}
         seed={() => initial ?? newBody()} create={() => filing(meeting, "mom", "Minutes", data.userId)}
         onSaved={() => { if (!meeting.has_mom) void update("meetings", meeting.id, { has_mom: true }); }}
-        actions={linked.length ? <button type="button" className="btn-quiet" onClick={() => setShowTasks(true)}>Linked tasks ({linked.length})</button> : null} />}
+      />}
       {showTasks && <Modal title="Linked tasks" onClose={() => setShowTasks(false)}>
         {() => <div>{linked.map(t => <Link className="studio-row" key={t.id} href={"/tasks/"+t.id}>
           <span>{t.title}<small className="block font-normal text-muted">{t.assignee_id ? memberName(data,t.assignee_id) : "Unassigned"} · {t.due_date ?? "No date"}{t.status === "done" && " · Done"}</small></span>

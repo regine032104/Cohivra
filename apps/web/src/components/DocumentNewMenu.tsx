@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { folderDestination, projectDocuments, projectFolderTree, reservedFolderName } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
+import { rememberFolder } from "@/lib/personalDocuments";
 import { saveFile } from "./Files";
 import { Icon } from "./icons";
 import { Field, Modal } from "./ui";
@@ -79,6 +80,7 @@ export function DocumentNewMenu({ parent, project, onNewDocument }: { parent: st
               if (existing) destination = existing;
               else {
                 const folder = await store.insert("document_folders", { parent_id: destination, name });
+                if (store.mode === "cloud") rememberFolder(snapshot, folder.id);
                 destination = folder.id;
                 folders.set(key, destination);
               }
@@ -156,7 +158,8 @@ function NewFolder({ project, parent, onClose }: { project: string; parent: stri
     setError("");
     try {
       const destination = await folderDestination(store, data, project, parent);
-      await store.insert("document_folders", { parent_id: destination, name: trimmed });
+      const folder = await store.insert("document_folders", { parent_id: destination, name: trimmed });
+      if (store.mode === "cloud") rememberFolder(data, folder.id);
       await refresh();
       close();
     } catch (error) { setError(error instanceof Error ? error.message : "The folder could not be created."); }

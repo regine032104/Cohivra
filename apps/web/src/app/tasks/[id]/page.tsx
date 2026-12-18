@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { doesTask, formatWhen, isTicket, localDate, memberName, priorityLabel, statusColors, statusLabel, submissionResult, type Task } from "@cohivra/shared";
+import { doesTask, formatWhen, isTicket, localDate, memberName, priorityLabel, statusLabel, submissionResult, type Task } from "@cohivra/shared";
+import { statusColors } from "@/lib/workColors";
 import { useWorkspace } from "@cohivra/shared/react";
 import { Comments } from "@/components/Comments";
 import { Icon } from "@/components/icons";

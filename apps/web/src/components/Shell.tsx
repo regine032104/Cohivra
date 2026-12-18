@@ -14,8 +14,6 @@ import { SpacesContext, spaceKey, type Spaces } from "./spaces";
 import { Field } from "./ui";
 
 import { usePhone } from "@/lib/usePhone";
-import { HomeCreate } from "./HomeCreate";
-import { HomeInvite } from "./HomeInvite";
 import { WorkspaceSearch } from "./WorkspaceSearch";
 import { NAV } from "@/lib/navigation";
 
@@ -64,7 +62,7 @@ function Workspaced({ store, children }: { store: CohivraStore; children: ReactN
 function Frame({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { data, error, dismissError, canEdit } = useWorkspace();
-  const { online } = useAuth();
+  const { account } = useAuth();
   const query = useSearchParams();
   const { unread } = useNotifications();
   // These comparison URLs are temporary previews. Never write a preference.
@@ -97,36 +95,33 @@ function Frame({ children }: { children: ReactNode }) {
     <div data-preview={preview === "ink" || preview === "paper" ? preview : undefined} className="work-shell md:grid md:min-h-dvh md:grid-cols-[var(--nav-width)_minmax(0,1fr)]">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-surface focus:p-2">Skip to content</a>
 
-      <aside style={{ viewTransitionName: "app-nav" }} className="studio-side sticky top-0 hidden h-dvh overflow-y-auto md:block">
-        <Link href="/" className="brand">Cohivra</Link>
+      <header className="studio-top hidden md:flex">
+          <Link href="/" className="brand">Cohivra</Link>
+          {!phone && <WorkspaceSearch />}
+          <div className="studio-profile">
+            <AccountMenu subtitle={data.members.find(m => m.user_id === data.userId)?.position || data.workspace.name} />
+            {!account && <div className="studio-identity"><span>{data.workspace.name}</span><small>Saved on this device</small></div>}
+          </div>
+          <NotificationBell />
+          <Link className="studio-preferences" href="/settings" aria-current={path === "/settings" ? "page" : undefined} aria-label="Settings" title="Settings"><Icon name="settings" /></Link>
+      </header>
+      <aside style={{ viewTransitionName: "app-nav" }} className="studio-side hidden md:block">
         <nav aria-label="Main">
-          {NAV.map(([group, links]) => {
-            const items = links.map(([href, label, icon]) => <Link key={href} href={href} aria-current={active === label ? "page" : undefined}>
-              <Icon name={icon} className="size-[1.125rem]" />{label}
-            </Link>);
-            if (group === "More") {
-              const current = links.some(([, label]) => label === active);
-              return <details key={group} open={current} className="group mt-5 border-t border-line pt-3">
-                <summary className="flex min-h-10 cursor-pointer list-none items-center gap-3 rounded-lg px-3 text-sm font-semibold hover:bg-sunken">
-                  <Icon name="grid" className="size-4" />More
-                  <Icon name="down" className="ml-auto size-4 group-open:rotate-180" />
-                </summary>
-                {items}
-              </details>;
-            }
-            return <div key={group}><p className="kicker">{group}</p>{items}</div>;
-          })}
+          <div className="rail-group">
+            {[...NAV[0][1], ...NAV[1][1], NAV[2][1][0]].map(([href, label, icon]) =>
+              <Link key={href} href={href} aria-label={label} aria-current={active === label ? "page" : undefined}>
+                <Icon name={label === "Dashboard" ? "dashboard" : label === "Tasks" ? "tasks" : icon} /><span>{label}</span>
+              </Link>)}
+          </div>
+          <div className="rail-group rail-extra">
+            {NAV[2][1].slice(1, -1).map(([href, label, icon]) =>
+              <Link key={href} href={href} aria-label={label} aria-current={active === label ? "page" : undefined}>
+                <Icon name={icon} /><span>{label}</span>
+              </Link>)}
+          </div>
         </nav>
       </aside>
       <div className="min-w-0">
-        <header className="studio-top hidden md:flex">
-          <span className="truncate font-semibold">{data.workspace.name}</span>
-          {!online && <span className="hidden text-xs text-muted lg:block">Saved on this device</span>}
-          {!phone && <WorkspaceSearch />}
-          {path === "/" && !phone && <div className="flex items-center gap-2"><HomeInvite /><HomeCreate /></div>}
-          <NotificationBell />
-          <AccountMenu />
-        </header>
       <main id="main" tabIndex={-1}>
         {!canEdit && <p className="mb-4 rounded-2xl bg-sunken px-4 py-3 text-sm">You can look at this work but not change it.</p>}
         {error && (

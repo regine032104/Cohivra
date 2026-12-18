@@ -2,16 +2,16 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { ACCENTS, type AccentName, type ThemeMode } from "@cohivra/shared";
 
-export interface Theme { mode: ThemeMode; accent: AccentName }
+export interface Theme { mode: ThemeMode; accent: AccentName | "mono" }
 const KEY = "cohivra.theme";
 const EVENT = "cohivra-theme";
 
 function parse(raw: string): Theme {
   try {
-    const saved = JSON.parse(raw || "{}") as Partial<Theme>;
-    return { mode: saved.mode === "system" || saved.mode === "dark" ? saved.mode : "light", accent: saved.accent && saved.accent in ACCENTS ? saved.accent : "green" };
+    const saved = JSON.parse(raw || "{}") as Partial<Theme> & {version?: number};
+    return { mode: saved.mode === "system" || saved.mode === "dark" ? saved.mode : "light", accent: saved.accent && (saved.accent !== "green" || saved.version === 2) && saved.accent in ACCENTS ? saved.accent : "mono" };
   } catch {
-    return { mode: "light", accent: "green" };
+    return { mode: "light", accent: "mono" };
   }
 }
 
@@ -33,7 +33,7 @@ export function useTheme(): [Theme, (next: Partial<Theme>) => void] {
   const theme = useMemo(() => parse(raw), [raw]);
   return [theme, (next) => {
     const value = { ...theme, ...next };
-    window.localStorage.setItem(KEY, JSON.stringify(value));
+    window.localStorage.setItem(KEY, JSON.stringify({ ...value, version: 2 }));
     apply(value);
     window.dispatchEvent(new Event(EVENT));
   }];

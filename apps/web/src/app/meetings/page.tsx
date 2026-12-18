@@ -38,9 +38,9 @@ function Workspace() {
   return (
     <PageTransition>
       <MeetingsPanel creating={creating} onProjectChange={changeProject} view={current} project={project} dates={meetingDates} onDatesChange={setMeetingDates}
-        header={<PageHeader title="Meetings" note="Plan meetings, write minutes and assign follow-up tasks."
+        header={<PageHeader title={current === "minutes" ? "Meeting minutes" : "Meetings"} note={current === "minutes" ? "Review discussions, decisions and assigned tasks." : "Schedule meetings, invite participants and prepare agendas."}
         calendar={<CalendarFilter value={meetingDates} onChange={setMeetingDates} dateLabel="Meeting start date" dates={data.meetings.map((meeting) => meeting.starts_at)} />}>
-        {canEdit && <button className="btn-primary" onClick={() => setCreating(true)}><Icon name="plus" className="size-4" />New meeting</button>}
+        {current !== "minutes" && canEdit && <button className="btn-primary" onClick={() => setCreating(true)}><Icon name="plus" className="size-4" />New meeting</button>}
       </PageHeader>} />
       {creating && <NewMeeting projectId={project} onClose={() => setCreating(false)} />}
     </PageTransition>

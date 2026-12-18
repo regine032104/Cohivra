@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PalettePreview } from "@/components/PalettePreview";
 import { Suspense, useDeferredValue, useState } from "react";
-import { archivedProjects, isTicket, memberName, PRIORITIES, priorityLabel, STATUSES, statusColors, statusLabel, type Task } from "@cohivra/shared";
+import { archivedProjects, isTicket, memberName, PRIORITIES, priorityLabel, STATUSES, statusLabel, type Task } from "@cohivra/shared";
+import { statusColors } from "@/lib/workColors";
 import { useWorkspace } from "@cohivra/shared/react";
 
 import { ANY_DATE, CalendarFilter, compareDates, hasPeriod, withinDates } from "@/components/CalendarFilter";

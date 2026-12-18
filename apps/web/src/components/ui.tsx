@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { useId, useCallback, useEffect, useRef, useState, ViewTransition, type InputHTMLAttributes, type PointerEvent, type ReactNode } from "react";
 import { initials, type Priority } from "@cohivra/shared";
+import { priorityColors } from "@/lib/workColors";
 import { Icon, type IconName } from "./icons";
 
 const PAGE_MOTION = { "nav-forward": "push", "nav-back": "pop", default: "tab" };
 
-/** Wraps a page so navigation animates: crossfade between sections, push and pop within one. */
+/** Desktop navigation skips these animations in workspace.css. */
 export function PageTransition({ children }: { children: ReactNode }) {
   return (
     <ViewTransition enter={PAGE_MOTION} exit={PAGE_MOTION} update="none" default="none">
@@ -48,6 +49,18 @@ export function PageTools({ children }: { children: ReactNode }) {
     };
   }, []);
   return <div className="page-tools" ref={ref}>{children}</div>;
+}
+
+/** Navigation and workflow actions only. The document title lives on the sheet. */
+export function EditorBar({ href, label, children }: { href: string; label: string; children?: ReactNode }) {
+  return (
+    <header className="mb-2 flex flex-wrap items-center gap-2">
+      <Link href={href} transitionTypes={["nav-back"]} className="pressable -ml-1.5 mr-auto inline-flex min-h-11 items-center gap-0.5 pr-2 text-[0.9375rem] font-medium text-accent md:min-h-8">
+        <Icon name="back" />{label}
+      </Link>
+      {children}
+    </header>
+  );
 }
 
 export function PageHeader({ title, note, back, morph, calendar, children }: { title: string; note?: string; back?: { href: string; label: string }; morph?: string; calendar?: ReactNode; children?: ReactNode }) {
@@ -178,14 +191,9 @@ export function Avatar({ name, large }: { name: string; large?: boolean }) {
   );
 }
 
-const tone: Record<Priority, string> = {
-  low: "bg-sunken text-muted",
-  medium: "bg-sunken text-ink",
-  high: "bg-signal-soft text-signal",
-  urgent: "bg-danger-soft text-danger",
-};
 export function PriorityTag({ priority }: { priority: Priority }) {
-  return <span className={`priority text-xs font-semibold capitalize ${tone[priority]}`}>{priority}</span>;
+  const tone = priorityColors[priority];
+  return <span className="priority capitalize" style={{color: tone.ink, backgroundColor: tone.bg}}>{priority}</span>;
 }
 
 /**

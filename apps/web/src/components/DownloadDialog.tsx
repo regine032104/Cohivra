@@ -8,9 +8,9 @@ import { Icon } from "./icons";
 import { Modal } from "./ui";
 
 /** Choose a format, then save the file or hand it to another app. */
-export function DownloadDialog({ title, body, onClose }: { title: string; body: () => Promise<PageBody> | PageBody; onClose: () => void }) {
+export function DownloadDialog({ title, body, onClose, initialFormat = "docx" }: { initialFormat?: Format; title: string; body: () => Promise<PageBody> | PageBody; onClose: () => void }) {
   const { fail } = useWorkspace();
-  const [format, setFormat] = useState<Format>("docx");
+  const [format, setFormat] = useState<Format>(initialFormat);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const canChooseFile = canPickSaveFile();

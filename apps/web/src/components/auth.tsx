@@ -3,14 +3,14 @@ import Link from "next/link";
 import { Icon } from "./icons";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { syncGoogleIdentity } from "@cohivra/shared";
-import { chooseMode, cloudAvailable, onlineByFlag, supabase } from "@/lib/supabase";
+import { checkGoogle, chooseMode, cloudAvailable, googleSettings, onlineByFlag, supabase } from "@/lib/supabase";
 import { Field } from "./ui";
 
 export interface Account { userId: string; email: string; name: string; picture?: string }
 interface Auth {
   /** Online mode: people have accounts and the work is kept on the server. */
   online: boolean;
-  /** The sign-in service is set up, so Log in can work. */
+  /** A Supabase URL and publishable key are configured. */
   available: boolean;
   /** undefined while the saved session is being checked. */
   account: Account | null | undefined;
@@ -65,12 +65,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) return;
     setNotice("");
     if (next) window.sessionStorage.setItem(NEXT_KEY, safePath(next));
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      // The whole app address must be in Supabase's list of redirect URLs. See docs/SETUP.md.
-      options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } },
-    });
-    if (error) setNotice(readableError(error.name, error.message));
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin, queryParams: { prompt: "select_account" } },
+      });
+      if (error) setNotice(readableError(error.name, error.message));
+    } catch {
+      setNotice("Could not start Google sign-in. Check your connection and try again.");
+    }
   }, []);
 
   useEffect(() => {
@@ -102,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       hadSession.current = true;
+      window.sessionStorage.removeItem(AUTO_KEY);
       const meta = session.user.user_metadata ?? {};
       setAccount({ userId: session.user.id, email, name: (meta.full_name as string) || (meta.name as string) || email.split("@")[0]!, picture: (meta.avatar_url as string) || (meta.picture as string) || undefined });
       // Not awaited here: calling Supabase inside this callback can wait on itself.
@@ -136,14 +140,44 @@ function GoogleMark() {
 }
 
 export function GoogleButton({ next, label = "Continue with Google" }: { next?: string; label?: string }) {
-  const { signInWithGoogle, online, available, goOnline } = useAuth();
+  const { signInWithGoogle, online, available, goOnline, clearNotice } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [issue, setIssue] = useState<"disabled" | "unavailable" | null>(null);
+  async function connect() {
+    setBusy(true);
+    setIssue(null);
+    clearNotice();
+    try {
+      const status = await checkGoogle();
+      if (status !== "ready") {
+        setIssue(status);
+        return;
+      }
+      if (online) await signInWithGoogle(next);
+      else {
+        if (next) window.sessionStorage.setItem(NEXT_KEY, safePath(next));
+        window.sessionStorage.setItem(AUTO_KEY, "1");
+        goOnline();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <button type="button" disabled={busy || (!online && !available)}
-      className="pressable flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#dadce0] bg-white px-4 text-[0.9375rem] font-medium text-[#3c4043] shadow-sm transition hover:bg-[#f8f9fa] disabled:opacity-60"
-      onClick={() => { setBusy(true); if (online) void signInWithGoogle(next).finally(() => setBusy(false)); else { if (next) window.sessionStorage.setItem(NEXT_KEY, safePath(next)); window.sessionStorage.setItem(AUTO_KEY, "1"); goOnline(); } }}>
-      <GoogleMark />{label}
-    </button>
+    <div className="w-full space-y-3">
+      <button type="button" disabled={busy || !available} aria-busy={busy}
+        className="pressable flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#dadce0] bg-white px-4 text-[0.9375rem] font-medium text-[#3c4043] shadow-sm transition hover:bg-[#f8f9fa] disabled:opacity-60"
+        onClick={connect}>
+        <GoogleMark />{busy ? "Connecting…" : label}
+      </button>
+      {issue && <div role="alert" className="rounded-xl bg-sunken px-4 py-3 text-sm">
+        {issue === "disabled" ? <>
+          <p>Google sign-in is disabled for this workspace. The owner needs to enable Google in Supabase, then you can try again.</p>
+          {["localhost", "127.0.0.1"].includes(window.location.hostname) &&
+            <a href={googleSettings} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block font-semibold underline">Open Google provider settings</a>}
+        </> : "Couldn’t reach the sign-in service. Check your connection and try again."}
+      </div>}
+    </div>
   );
 }
 
@@ -156,7 +190,7 @@ export function LoginScreen({ next }: { next?: string }) {
         <div className="text-center">
           <Link href="/welcome" className="brand">Cohivra</Link>
           <h1 className="mt-4 text-2xl font-bold tracking-[-0.02em]">Log in</h1>
-          <p className="mt-1 text-[0.9375rem] text-muted">Use your Gmail account. If you are new, this also creates your account.</p>
+          <p className="mt-1 text-[0.9375rem] text-muted">Sign in to create projects online and work with your team.</p>
         </div>
         {notice && (
           <div role="alert" className="rise rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
@@ -167,7 +201,7 @@ export function LoginScreen({ next }: { next?: string }) {
           <p role="alert" className="rounded-2xl bg-sunken px-4 py-3 text-sm">Online sign-in is not set up on this computer yet. The owner needs to fill in the Supabase address and key in <code>apps/web/.env.local</code>. See docs/SETUP.md.</p>
         )}
         {PASSWORD_LOGIN && online && <PasswordForm />}
-        <p className="text-center text-[0.8125rem] text-muted">Only verified @gmail.com accounts can sign in. Cohivra never sees your Google password.</p>
+        <p className="text-center text-[0.8125rem] text-muted">Use a verified @gmail.com address. Online projects are separate from work saved on this device.</p>
         {!online && <Link href="/" className="btn-quiet w-full">Continue on this computer</Link>}
         {online && !onlineByFlag && (
           <button type="button" className="pressable min-h-11 w-full text-sm font-semibold text-accent" onClick={goPersonal}>Use Cohivra without an account</button>
@@ -187,8 +221,8 @@ function PasswordForm() {
   }
   return (
     <form onSubmit={submit} className="space-y-3 border-t border-line pt-4">
-      <Field label="Email"><input className="field" type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
-      <Field label="Password"><input className="field" type="password" required autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+      <Field label="Email"><input className="field" type="email" spellCheck={false} required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+      <Field label="Password"><input className="field" type="password" spellCheck={false} required autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
       {message && <p role="alert" className="text-sm text-danger">{message}</p>}
       <button className="btn-primary w-full">Sign in</button>
     </form>

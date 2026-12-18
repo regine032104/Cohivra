@@ -1,0 +1,105 @@
+.task-timeline {
+  --lane: clamp(9rem, 13vw, 13rem);
+  --rule: 1px solid var(--c-line);
+  border: var(--rule);
+  border-radius: 12px;
+  background: var(--c-surface);
+  overflow: clip;
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+.tl-tools, .tl-controls, .tl-controls button, .tl-label, .tl-label button, .tl-head, .tl-group, .tl-title, .tl-deadline {
+  display: flex;
+  align-items: center;
+}
+.tl-tools { gap: .625rem; flex-wrap: wrap; padding: .65rem .875rem; border-bottom: var(--rule) }
+.tl-tools strong { font-size: .95rem; margin-right: auto; letter-spacing: -.02em }
+.tl-controls, .tl-tools select, .tl-missing { background: var(--c-surface); border: var(--rule); border-radius: 7px; font-weight: 550 }
+.tl-controls button, .tl-tools select, .tl-missing { min-height: 32px; padding: 0 .65rem; border-radius: 6px }
+.tl-controls button { justify-content: center; min-width: 32px }
+.tl-controls button + button { border-left: var(--rule); border-radius: 0 }
+.tl-controls button:disabled { opacity: .4 }
+.tl-tools button:hover:not(:disabled), .tl-label button:hover { background: var(--c-sunken) }
+.tl-missing { color: var(--c-accent); background: var(--c-accent-soft); border-color: transparent }
+.tl-scroll {
+  overflow: auto;
+  position: relative;
+  isolation: isolate;
+  max-height: max(19rem, calc(100dvh - var(--workspace-top) - var(--tools-height, 12rem) - 7rem));
+  scroll-padding: 65px 16px 16px calc(var(--lane) + 14px);
+}
+.tl-grid { position: relative; width: calc(var(--lane) + var(--axis)); background: var(--c-surface) }
+.tl-head, .tl-group { align-items: stretch }
+.tl-head { position: sticky; top: 0; z-index: 5; background: var(--c-surface); border-bottom: var(--rule) }
+.tl-label {
+  position: sticky;
+  left: 0;
+  background: var(--c-surface);
+  border-right: var(--rule);
+  flex: 0 0 var(--lane);
+  min-width: 0;
+  z-index: 3;
+  padding: .7rem;
+  font-weight: 650;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+.tl-head .tl-label { align-items: center; color: var(--c-muted); font-size: .8rem }
+.tl-axis, .tl-track { width: var(--axis); position: relative }
+.tl-axis { height: 56px }
+.tl-week { position: absolute; display: grid; grid-template-columns: repeat(7, 1fr); font-size: 11px; text-align: center; color: var(--c-muted); height: 100%; box-shadow: inset 1px 0 var(--c-line) }
+.tl-week span:first-child { grid-column: 1 / -1; padding: 5px 0 0 8px; text-align: left; font-weight: 650; color: var(--c-ink); font-size: .8rem }
+.tl-week span:not(:first-child) { align-self: center; line-height: 21px }
+.tl-week [data-today] { background: var(--c-accent); color: var(--c-accent-ink); border-radius: 5px; font-weight: 500 }
+.tl-group { border-bottom: var(--rule) }
+.tl-group:last-child { border: none }
+.tl-label button { text-align: left; gap: 5px; min-height: 32px; width: 100%; line-height: 1.35; border-radius: 5px }
+.tl-label svg { color: var(--tone) }
+.tl-label small { color: var(--c-muted); font-size: .75rem; font-weight: 500; padding-left: 2px }
+.tl-track {
+  background-color: color-mix(in srgb, var(--c-canvas) 45%, var(--c-surface));
+  background-image: linear-gradient(to right, var(--c-line) 1px, transparent 1px),
+    linear-gradient(to right, transparent calc(var(--day) * 5), color-mix(in srgb,var(--c-muted) 7%, transparent) 0);
+  background-size: calc(var(--day) * 7) 100%;
+}
+.tl-current { position: absolute; top: 56px; bottom: 0; width: 1px; background: var(--c-muted); pointer-events: none; z-index: 1 }
+.tl-current::before { content: ""; position: absolute; left: -3px; top: 0; width: 7px; height: 7px; background: var(--c-accent); border-radius: 50% }
+.tl-bar {
+  text-align: left;
+  position: absolute;
+  z-index: 2;
+  border-radius: 5px;
+  background: var(--tone);
+  padding: 4px 9px;
+  height: 39px;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 465;
+  user-select: none;
+}
+.tl-bar:has(.tl-date) { border-radius: 2px 6px 6px 2px; padding-left: 5px }
+.tl-person { display:grid; place-items:center; width:23px; height:23px; flex-shrink:0; font-size:10px; font-weight:600; background:#ffffffeb; color:#242328; border-radius:50% }
+.tl-tools .tl-export { display:flex; gap:.4rem; align-items:center; padding:0 .85rem; background:var(--c-accent); color:var(--c-accent-ink); border-radius:9px }
+.tl-tools .tl-export:hover:enabled {background:var(--c-accent);opacity:.84}
+.tl-content { display: flex; align-items: center; gap: 7px; position: sticky; left: calc(var(--lane) + .5rem); max-width: min(100%, 19rem) }
+.tl-title { gap: 4px; min-width: 0 }
+.tl-title > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere }
+.tl-date { font-size: 11px; font-weight: 475; line-height: 14px; text-align: center; width: 46px; flex-shrink: 0; border-right: 1px solid color-mix(in srgb, currentColor 22%, transparent); padding-right: 5px; white-space: nowrap }
+.tl-bar[data-short] { background: var(--tone); border-bottom:3px solid var(--c-raised) }
+.tl-span { position: absolute; height: 5px; bottom: -2px; left: 0; border-radius: 2px; background: var(--tone) }
+.tl-preview { position: absolute; top: 100%; background: var(--c-ink); color: var(--c-surface); border-radius: 4px; padding: 4px; white-space: nowrap; z-index: 1 }
+.tl-bar[data-movable] { cursor: grab }
+.tl-bar:hover, .tl-bar:focus-visible, .tl-bar[data-moving] { outline: 2px solid var(--tone); outline-offset: 1px }
+.tl-bar[data-moving] { cursor: grabbing; z-index: 4; box-shadow: var(--shadow-float) }
+.tl-deadline { position: absolute; gap: .6rem; font-weight: 650; margin-left: -7px; line-height: 1.5rem }
+.tl-deadline::before { content: ""; width: 14px; height: 14px; border: 2px solid var(--c-accent); background: var(--c-surface); transform: rotate(45deg) }
+.tl-foot { padding: .55rem .875rem; border-top: var(--rule); font-size: .78rem; color: var(--c-muted) }
+@media(max-width: 47.99rem) {
+  .task-timeline { --lane: 6.75rem; font-size: .78rem }
+  .tl-tools { padding: .5rem; gap: .4rem }
+  .tl-controls button, .tl-tools select, .tl-missing { padding-inline: .4rem }
+  .tl-label { padding: .5rem .3rem }
+  .tl-label button { gap: 1px }
+  .tl-tools strong { font-size: .85rem }
+  .tl-tools select { flex: 1 }
+}
