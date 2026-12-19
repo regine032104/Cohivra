@@ -1,13 +1,14 @@
 import { Link } from "react-router-dom";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { isOverdue, isTicket, STATUSES } from "@cohivra/shared";
+import { workSummary, isOverdue, isTicket, STATUSES } from "@cohivra/shared";
 import { statusColors } from "@/lib/workColors";
 import { useWorkspace } from "@cohivra/shared/react";
 import { Filter, PageHeader, PageTools, PageTransition } from "@/components/ui";
 import { Metrics } from "@/components/Metrics";
 import { downloadSharePage } from "@/lib/share";
 import type { WebSnapshot } from "@/lib/backend";
+import "./reports.css";
 
 export default function Reports() {
   return <Suspense><ProjectReport /></Suspense>;
@@ -28,6 +29,7 @@ function ProjectReport() {
   const report = (data as WebSnapshot).reports?.[project.id];
   const statusCount = (status: string) => report ? report.statuses[status] ?? 0 : tasks.filter(t => t.status === status).length;
   const done = statusCount("done");
+  const delivery = workSummary(tasks);
   const tickets = tasks.filter(isTicket);
   const resolved = report?.resolved ?? tickets.filter(t => t.status === "done").length;
   const meetings = data.meetings.filter(m => m.project_id === project.id && m.status !== "cancelled");
@@ -35,6 +37,7 @@ function ProjectReport() {
   const minutes = report?.minutes ?? meetings.filter(m => data.pages.some(p => p.kind === "mom" && p.meeting_id === m.id)).length;
   const maxCount = Math.max(1, ...STATUSES.map(s => statusCount(s.id)));
   const ready = done > 0 && done === tasks.length;
+  const handoffTitle = handoff ? (ready ? "Work complete" : "Review outstanding work") : "Project handoff";
   const query = "?project=" + project.id;
   async function download() {
     setBusy(true);
@@ -50,19 +53,18 @@ function ProjectReport() {
       <Filter label="Project" value={project.id} options={data.projects.map(p => ({id:p.id,label:p.name}))} onChange={select} />
       <button className="btn-quiet" onClick={() => window.print()}>Print / Save PDF</button>
     </PageHeader></PageTools>
-    <div className="print-area grid gap-5">
+    <div className="project-report print-area grid gap-5">
       <h2 className="hidden text-2xl font-bold print:block">{project.name} · Project report</h2>
-      {handoff && <h2>{ready ? "Work complete" : "Review outstanding work"}</h2>}
       <Metrics items={[
-        {label:"Tasks complete",value:done+" / "+tasks.length,note:"Including QA tickets",href:"/projects"+query},
+        {label:"Tasks complete",value:delivery.done+" / "+delivery.total,note:delivery.blocked.length+" blocked work items",href:"/projects"+query},
         {label:"QA resolved",value:resolved+" / "+tickets.length,note:tickets.length-resolved+" still open",href:"/tickets"+query},
         {label:"Meetings",value:meetings.length,note:minutes+" with minutes",href:"/meetings"+query},
         {label:"Overdue",value:tasks.filter(t => isOverdue(t)).length,note:"Past their due date",href:"/projects"+query+"&due=overdue"},
       ]}/>
       <div className="studio-columns">
-        <section className="panel">
-          <div className="panel-heading"><h2>Tasks by status</h2></div>
-          <div className="flex h-52 items-end gap-2 border-b border-line">
+        <section className="panel report-status">
+          <div className="panel-heading"><h2>Work items by status including QA</h2></div>
+          <div className="report-bars flex h-52 items-end gap-2 border-b border-line">
             {STATUSES.map(s => {
               const n = statusCount(s.id);
               return <div className="flex h-full flex-1 flex-col justify-end text-center" key={s.id}>
@@ -79,8 +81,8 @@ function ProjectReport() {
           <Link className="studio-row" to={"/tickets"+query}>QA tickets <span className="tag ml-auto">{tickets.length}</span></Link>
         </section>
       </div>
-      <section className="panel flex flex-wrap items-center justify-between gap-4">
-        <div><h2 className="text-lg font-bold">{project.archived_at ? "Project archived" : "Project handoff"}</h2>
+      <section className="panel report-handoff flex flex-wrap items-center justify-between gap-4">
+        <div><h2 aria-live="polite">{project.archived_at ? "Project archived" + (handoff ? " · " + handoffTitle : "") : handoffTitle}</h2>
           <p className="mt-1 text-sm text-muted">{handoff ? "Download a view-only HTML file with project tasks, meeting notes and documents." : "Review tasks, meeting notes and documents before sharing."}</p>
         </div>
         <div className="flex flex-wrap gap-2 print:hidden">

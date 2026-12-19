@@ -66,7 +66,7 @@ export async function makeBackup(data: Snapshot): Promise<File> {
   // Written a file at a time, so long recordings are not all held in memory together.
   await out.write(`{"app":"cohivra","version":1,"data":${JSON.stringify(data)},"files":{`);
   let separator = '';
-  for (const item of [...data.documents, ...data.recordings]) {
+  for (const item of [...data.documents, ...data.recordings, ...data.announcements.flatMap(p => p.options?.files ?? [])]) {
     const file = fileFor(item.path);
     if (!item.path.startsWith('local/') || !file.exists) continue;
     await out.write(`${separator}${JSON.stringify(item.path)}:"data:${item.mime.replace(/["\\,]/g, '')};base64,`, { append: true });

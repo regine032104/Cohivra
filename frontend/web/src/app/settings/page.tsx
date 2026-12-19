@@ -4,7 +4,8 @@ import { useState, type ChangeEvent } from "react";
 import type { ThemeMode } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
 import { Icon } from "@/components/icons";
-import { PageHeader, PageTools, PageTransition, Segmented, SectionTitle } from "@/components/ui";
+import { PageHeader, PageTools, PageTransition, PhonePageTitle, Segmented, SectionTitle } from "@/components/ui";
+import { usePhone } from "@/lib/usePhone";
 import { downloadBlob } from "@/lib/download";
 import { makeBackup, restoreBackup } from "@/lib/local";
 import { downloadSharePage } from "@/lib/share";
@@ -12,9 +13,14 @@ import { supabase } from "@/lib/supabase";
 import { useTheme } from "@/lib/theme";
 
 export default function Settings() {
+  const phone = usePhone();
+  const note = "Manage your profile, workspace and project defaults.";
   return (
     <PageTransition>
-      <PageTools><PageHeader title="Settings" note="Manage your profile, workspace and project defaults." /></PageTools>
+      <PageTools>{phone ? <header className="mb-2">
+        <PhonePageTitle title="Settings" />
+        <p className="text-sm text-muted">{note}</p>
+      </header> : <PageHeader title="Settings" note={note} />}</PageTools>
       <SettingsLayout appearance={<Appearance />} share={<Share />} backup={!supabase && <><Backup /><SampleData /></>} />
     </PageTransition>
   );

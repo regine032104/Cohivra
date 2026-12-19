@@ -1,7 +1,9 @@
 export * from './types';
 export * from './tokens';
 export * from './domain';
+export * from './work';
 export * from './attention';
+export * from './announcements';
 export * from './store';
 export * from './local';
 export * from './share';
@@ -11,6 +13,7 @@ export * from './pages';
 export * from './resources';
 export * from './projectDocuments';
 export * from './cloud';
+export * from './chat';
 export * from './notifications';
 export * from './localNotifications';
 export * from './cloudNotifications';

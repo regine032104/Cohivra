@@ -3,11 +3,12 @@ import {
   Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, CircleAlert, CircleCheck,
   Clock, Columns3, Copy, Download, Ellipsis, FileText, Folder, GripVertical,
   History, House, LayoutDashboard, LayoutGrid, Link2, List, LogOut, Mail, Paperclip,
-  Pause, Play, Plus, Printer, Search, Share2, SlidersHorizontal, SquareCheck,
+  MessagesSquare, Save, Send, Megaphone, Pause, Play, Plus, Printer, Search, Share2, SlidersHorizontal, SquareCheck,
   Ticket, Trash2, Upload, UserRound, UsersRound, X,
 } from "lucide-react";
 
 const icons = {
+  announcement: Megaphone, chat: MessagesSquare, save: Save, send: Send,
   timeline: ChartNoAxesGantt, dashboard: LayoutDashboard, home: House, projects: Columns3,
   meetings: CalendarRange, documents: FileText, folder: Folder, chart: ChartNoAxesColumn,
   grid: LayoutGrid, list: List, team: UsersRound, forward: ChevronRight, back: ChevronLeft,

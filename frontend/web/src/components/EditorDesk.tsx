@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { createPortal } from "react-dom";
 import type { Editor, TiptapEditorHTMLElement } from "@tiptap/core";
 import { Icon } from "./icons";
+import { usePhone } from "@/lib/usePhone";
 import { EditorProofreading } from "./EditorProofreading";
 import "./editor-desk.css";
 
@@ -34,7 +35,7 @@ interface EditorTools extends FileContext, ExportTools {
 type Tab = "Home" | "Insert" | "Layout" | "View";
 type DeskProps = {
   title: string;
-  status: string;
+  status: ReactNode;
   editable: boolean;
   save(): void;
   tools: EditorTools;
@@ -194,7 +195,8 @@ export function EditorDesk({ title, status, editable, save, tools, pageHeader, c
   const host = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<Tab>("Home");
-  const [collapsed, collapse] = useState(false);
+  const phone = usePhone();
+  const [collapsed, collapse] = useState(phone && tools.label === "Meeting minutes");
   const [full, expand] = useState(false);
   const [ruler, showRuler] = useState(true);
   const [grid, showGrid] = useState(false);

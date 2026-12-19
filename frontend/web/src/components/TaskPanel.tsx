@@ -10,7 +10,7 @@ import { Field, Modal, PrioritySelect } from "./ui";
 export function TaskPanel({ taskId, onClose, proposedDates }: {
   taskId: string; onClose: () => void; proposedDates?: Partial<Pick<Task, "start_at" | "due_date">>;
 }) {
-  const { data, update, remove, insert, canEdit } = useWorkspace();
+  const { data, update, remove, insert, canEdit, qualityEnabled } = useWorkspace();
   const task = data.tasks.find((t) => t.id === taskId);
   const [edits, setEdits] = useState<Partial<Task>>(proposedDates ?? {});
   const navigate = useNavigate();
@@ -43,6 +43,7 @@ export function TaskPanel({ taskId, onClose, proposedDates }: {
         <fieldset disabled={!canEdit} className="space-y-4">
           <Field label="Title"><input className="field" required value={value.title} onChange={(e) => set({ title: e.target.value })} /></Field>
           {result && <p role="status" className={`rounded-2xl px-4 py-3 text-sm ${result.late ? "bg-danger-soft text-danger" : "bg-signal-soft text-signal"}`}><span className="block font-semibold">{result.title}</span>{result.detail}</p>}
+          {qualityEnabled && value.status !== "done" && <Field label="Blocked by (clear to unblock)"><input className="field" maxLength={500} placeholder="Optional reason" value={value.blocked_reason ?? ""} onChange={e => set({ blocked_reason: e.target.value || null })} /></Field>}
           {!ticket && <Field label="Details"><textarea className="field min-h-24" value={value.description} onChange={(e) => set({ description: e.target.value })} /></Field>}
           {(canEdit || page || ticket) && <button type="button" className="btn-quiet w-full" onClick={() => void openWriting()}><Icon name={ticket ? "tickets" : "documents"} className="size-4" />{ticket ? "Open full ticket" : page ? "Open documentation" : "Write documentation"}</button>}
           <div className="grid grid-cols-2 gap-3">

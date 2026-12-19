@@ -2,6 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useImperativeHandle, useRef, us
 import { formatDateTime, loadBody, parseBody, savePage, toHtml, type Draft, type Page, type PageBody, type PageVersion, type RichNode } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
 import { DownloadDialog } from "./DownloadDialog";
+import { EditorProofreading } from "./EditorProofreading";
+import { Icon } from "./icons";
 import { Modal } from "./ui";
 import { EditorDesk, type FileContext, type ExportTools } from "./EditorDesk";
 
@@ -39,6 +41,8 @@ interface Props {
   minutesExport?: (body: PageBody) => PageBody;
   sidePanel?: ReactNode;
   file: FileContext;
+  meetingNote?: boolean;
+  noteOptions?: () => void;
   ticketTools?: ExportTools;
   /** When set, Download and Print are switched off and this says why. */
   exportBlocked?: string;
@@ -71,7 +75,7 @@ export function printBody(body: PageBody, title: string) {
 }
 
 /** A document that saves itself, keeps earlier versions and can be downloaded or printed. */
-export function Writing({ page, seed, create, draftKey, title, placeholder, locked, onSaved, handle, pageHeader, minutesExport, sidePanel, file, ticketTools, exportBlocked, lockedLabel = "Locked", commenter, noVersions }: Props) {
+export function Writing({ meetingNote, noteOptions, page, seed, create, draftKey, title, placeholder, locked, onSaved, handle, pageHeader, minutesExport, sidePanel, file, ticketTools, exportBlocked, lockedLabel = "Locked", commenter, noVersions }: Props) {
   const isTicket = !!ticketTools;
   const { data, store, insert, update, fail, canEdit } = useWorkspace();
   const [opened, setOpened] = useState<{ key: number; body: PageBody } | null>(null);
@@ -117,10 +121,11 @@ export function Writing({ page, seed, create, draftKey, title, placeholder, lock
         shownAt.current = patch.updated_at;
         if (!now.dirty) { keepDraft(key, null); setStatus("saved"); }
         done?.(body, created);
-      } catch (e) {
+      } catch (error) {
         now.dirty = true;
         setStatus("failed");
-        latest.current.fail(e);
+        latest.current.fail(error instanceof Error && !/^(?:internal )?server error[.!]?$/i.test(error.message.trim())
+          ? error : new Error("Changes could not be saved. Keep this document open and try again."));
       }
       return now.page ?? null;
     });
@@ -223,25 +228,56 @@ export function Writing({ page, seed, create, draftKey, title, placeholder, lock
   };
   const canViewVersions = !isTicket && !noVersions && !!saved;
   const versions = () => void save().then(() => setDialog("versions"));
-  const documentEditor = <Suspense fallback={<p role="status" className="p-6 text-sm text-muted">Opening the editor…</p>}><RichEditor initial={opened.body} editable={editable} placeholder={placeholder} onChange={changed} appendRef={appendToEditor} commenter={commenter} /></Suspense>;
+  const restoreDraft = recoverable && editable ? () => {
+    if (!window.confirm("Restore your unsaved draft? The current document will be kept in Versions.")) return;
+    setRecoverable(null);
+    void replace(recoverable);
+  } : undefined;
+  const saveStatus = status === "failed" && editable
+    ? <button type="button" className="underline" onClick={() => void save()}>Not saved · Retry</button>
+    : saveLabel;
+  const documentEditor = (
+    <Suspense fallback={<p role="status" className="p-6 text-sm text-muted">Opening the editor…</p>}>
+      <RichEditor key={opened.key} notes={meetingNote}
+        renderTools={meetingNote && editable ? editor => <EditorProofreading editor={editor} /> : undefined}
+        initial={opened.body} editable={editable} placeholder={placeholder} onChange={changed}
+        appendRef={appendToEditor} commenter={commenter} />
+    </Suspense>
+  );
   const editor = (
     <div className="min-w-0 space-y-2">
-      {status === "failed" && <p role="alert" className="text-sm font-semibold text-danger">
-        {saveLabel}
-        <button type="button" className="ml-2 underline" onClick={() => void save()}>Try again</button>
-      </p>}
-      <EditorDesk key={opened.key} pageHeader={pageHeader} title={title} editable={editable}
+      {meetingNote ? <section className="meeting-paper" aria-label={file.label}>
+        <header>
+          <Icon name="documents" className="size-5 text-accent" />
+          <strong>{file.label}</strong>
+          <span role="status" className="mr-auto text-xs text-muted">
+            {saved && status === "saved" && editable
+              ? <>Saved<span className="hidden sm:inline"> {formatDateTime(saved.updated_at)}</span></>
+              : saveStatus}
+          </span>
+          {editable && <button type="button" disabled={status === "saving"} onClick={() => void save(!live.current.page)}
+            aria-label="Save" title="Save"><Icon name="save" className="size-4" /></button>}
+          <details onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}
+            onKeyDown={e => { if (e.key === "Escape") { e.currentTarget.open = false; e.currentTarget.querySelector("summary")?.focus(); } }}>
+            <summary aria-label="Document actions" title="Document actions"><Icon name="more" /></summary>
+            <div onClick={e => { e.currentTarget.parentElement?.removeAttribute("open"); }}>
+              {noteOptions && <button type="button" onClick={noteOptions}>Minutes options</button>}
+              {canViewVersions && <button type="button" onClick={versions}>Versions</button>}
+              <button type="button" onClick={downloads.download}>Download</button>
+              <button type="button" onClick={downloads.print}>Print</button>
+            </div>
+          </details>
+        </header>
+        {recoverable && editable && <button type="button" onClick={restoreDraft} className="m-3 text-sm text-accent underline">Restore unsaved draft</button>}
+        {documentEditor}
+      </section> : <EditorDesk key={opened.key} pageHeader={pageHeader} title={title} editable={editable}
         tools={{ ...file, ...downloads,
-          recoverDraft: recoverable && editable ? () => {
-            if (!window.confirm("Restore your unsaved draft? The current document will be kept in Versions.")) return;
-            setRecoverable(null);
-            void replace(recoverable);
-          } : undefined,
+          recoverDraft: restoreDraft,
           blocked: exportBlocked, pdfOnly: isTicket, versions: canViewVersions ? versions : undefined }}
-        status={recoverable && editable && status === "saved" ? "Draft available in File" : saveLabel}
+        status={recoverable && editable && status === "saved" ? "Draft available in File" : saveStatus}
         save={() => void save(!live.current.page)}>
         {documentEditor}
-      </EditorDesk>
+      </EditorDesk>}
       {dialog === "download" && <DownloadDialog title={title} initialFormat={minutesExport ? "pdf" : undefined} body={() => minutesExport ? minutesExport(live.current.body!) : live.current.body!} onClose={() => setDialog(null)} />}
       {dialog === "versions" && saved && <Versions page={saved} title={title} canRestore={editable} onRestore={replace} onClose={() => setDialog(null)} />}
     </div>

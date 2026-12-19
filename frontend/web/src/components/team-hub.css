@@ -1,0 +1,140 @@
+/* Keep the three views aligned with the workspace gutter. */
+#main:has(.hub-header) {
+  --tools-gap: .8rem;
+  --tools-content-gap: 1rem;
+}
+.hub-header, .hub-header nav, .hub-actions {
+  display: flex;
+  align-items: center;
+}
+.hub-header { gap: 1rem 2rem; padding-bottom: .8rem }
+.hub-header nav { gap: 1.25rem; font-size: .9rem; font-weight: 600 }
+.hub-header nav a {
+  display: flex; align-items: center; min-height: 2.6rem;
+  color: var(--c-muted); border-bottom: 2px solid transparent;
+}
+.hub-header nav a:hover { color: var(--c-ink) }
+.hub-header nav a[aria-current] { color: var(--c-accent); border-color: currentColor }
+.hub-actions { margin-left: auto; gap: .6rem }
+.hub-header + [role=search] { margin-bottom: .75rem }
+
+/* Feed navigation and search share one row on larger screens. */
+#main .an-board { max-width: none; padding-block: 0 }
+.an-toolbar {
+  display: grid; grid-template-columns: auto minmax(0, 29rem);
+  justify-content: space-between; align-items: center; column-gap: 1rem;
+}
+.an-toolbar .an-controls { min-width: 0; gap: .5rem }
+.an-toolbar .an-filters { grid-column: 1 / -1; grid-row: 2 }
+.an-toolbar .an-tabs {
+  grid-area: 1 / 1;
+  margin: 0; padding: 3px; gap: .2rem; flex-wrap: nowrap;
+  border: 1px solid var(--c-line); background: var(--c-sunken); border-radius: .8rem;
+}
+.an-toolbar .an-tabs button {
+  border: none; min-height: 2.1rem; padding-inline: .9rem;
+  border-radius: .6rem; font-size: .875rem;
+}
+.an-toolbar .an-tabs button[aria-pressed=true] { background: var(--action); color: var(--action-text) }
+.an-toolbar .an-tabs button:hover:not([aria-pressed=true]) { background: var(--c-accent-soft) }
+#main .an-board .an-section { margin: .9rem 0 .5rem; gap: .5rem }
+#main .an-section small { font: 600 .8rem var(--font-body); color: var(--c-muted) }
+#main .an-summary { padding: .85rem 1rem; gap: .3rem }
+#main .an-summary strong { font-size: 1.05rem }
+#main .an-details { padding: 0 1rem .85rem }
+#main .an-entry { margin-bottom: .65rem }
+.an-rich, .an-excerpt { max-width: 105ch }
+
+/* Place the editor alongside the audience, category details and publishing settings. */
+#main .an-compose { padding: .8rem 1.15rem; margin: 0 }
+#main .an-compose header { margin-bottom: .45rem }
+#main .an-compose footer { margin-top: .6rem; padding-top: .6rem }
+#main .an-compose > fieldset { gap: .8rem 1.25rem }
+#main .an-compose .an-pair { gap: .65rem }
+#main .an-board :is(.an-secondary,.an-primary),
+#main .an-board :is(.an-controls,.an-filters,.an-compose) :is(input,select,textarea):not([type=checkbox]):not(.ce-root *) {
+  min-height: 2.5rem; padding: .45rem .75rem; font-size: .875rem; border-radius: var(--radius);
+}
+#main .an-board .an-primary { border-radius: var(--radius-pill); background: var(--action) }
+#main .an-board .an-secondary { background: var(--glass); border-color: var(--glass-line); box-shadow: var(--control-shadow) }
+#main .an-board :is(input,select,textarea):not([type=checkbox]):not(.ce-root *) { background-color: var(--field-fill) }
+#main .an-setup, #main .an-writing, #main .an-publishing {
+  display: grid; min-width: 0; grid-template-columns: minmax(0,1fr); gap: .65rem; align-content: start;
+}
+#main .an-setup p { font-size: .83rem; color: var(--c-muted) }
+/* Keep start and end dates together below the affected service. */
+.an-setup .an-pair > label:first-child:has(~ label:nth-child(3)),
+.an-setup .an-pair > label:only-child,
+.an-publishing .an-pair > label:last-child:nth-child(odd) { grid-column: 1 / -1 }
+#main .an-publishing { gap: 0; font-size: .875rem }
+#main .an-publishing details { padding-top: 0 }
+#main .an-publishing details[open] { padding-bottom: .6rem }
+#main .an-publishing summary { padding: .7rem 0 }
+#main .an-editor > strong { font-size: .875rem; font-weight: 550 }
+.an-editor { min-width: 0 }
+.an-count { float: right; font-variant-numeric: tabular-nums }
+#main .an-count[data-over] { color: var(--c-danger) }
+#main .an-editor > .ce-root {
+  height: auto; margin-top: .35rem; border: 1px solid var(--c-line);
+  background: var(--field-fill); border-radius: var(--radius);
+}
+.an-editor .ce-root:focus-within { outline: 2px solid var(--c-accent); outline-offset: 1px }
+.an-editor .ce-head {
+  background: transparent; border: 0; border-bottom: 1px solid var(--c-line); border-radius: 0;
+}
+.an-editor .ce-toolbar .ce-btn {
+  min-height: 2rem; min-width: 2rem; padding: 0; color: var(--c-ink); font-size: .9rem;
+}
+.an-editor .ce-toolbar .ce-btn:is(:hover,[aria-pressed=true]) {
+  background: var(--c-accent-soft); color: var(--c-accent);
+}
+.an-editor .ce-message-body { overflow: auto; max-height: clamp(12rem, 35dvh, 22rem) }
+.an-editor .ce-content {
+  padding: .75rem; min-height: 9rem; font: inherit; line-height: 1.55; position: relative;
+}
+.an-editor .ce-content p.is-editor-empty:first-child::before { color: var(--c-muted) }
+.an-editor .ce-content a { color: var(--c-accent) }
+.an-editor .ce-content :is(blockquote,pre,code,th) { color: inherit; background: var(--c-surface) }
+.an-editor .ce-content > .ce-break { height: .5rem; margin: 0 }
+.an-editor .ce-content > .ce-break::after { display: none }
+.an-editor .ce-panel .ce-input { min-width: 0; flex: 1 1 9rem }
+@media (max-width: 22rem) {
+  .an-editor .ce-toolbar { gap: 0; padding-inline: 2px }
+  .an-editor .ce-toolbar .ce-btn { min-width: 30px }
+}
+@media (min-width: 64rem) {
+  #main:has(.hub-header) { padding-bottom: .75rem }
+  #main .an-form-grid {
+    grid-template-columns: minmax(0, 1fr) clamp(26rem, 34vw, 37rem);
+    grid-template-rows: auto auto 1fr;
+  }
+  .an-setup { grid-area: 2 / 2 }
+  .an-writing { grid-area: 2 / 1 / 4 / 2 }
+  .an-publishing { grid-area: 3 / 2 }
+  #main .an-kind { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) }
+}
+@media (max-width: 63.99rem) {
+  .hub-header { flex-wrap: wrap; gap: .35rem 1rem; padding-bottom: .4rem }
+  .hub-header nav { order: 1; width: 100% }
+  .an-toolbar .an-tabs button { padding-inline: .6rem }
+}
+@media (max-width: 47.99rem) {
+  #main:has(.hub-header) { padding-top: var(--tools-gap); --tools-content-gap: .75rem }
+  .hub-header nav { gap: .9rem; font-size: .8rem }
+  .hub-header .btn-primary { padding-inline: .75rem; gap: .3rem }
+  .an-toolbar { display: flex; flex-direction: column; align-items: stretch; gap: .6rem }
+  .an-toolbar .an-filters { margin-top: 0 }
+  .an-toolbar .an-tabs button { flex: auto; padding-inline: .2rem; font-size: .8rem }
+  #main .an-compose { padding: .8rem }
+  #main .an-compose > fieldset { gap: .7rem }
+  #main .an-compose .an-editor { margin-inline: 0 }
+  #main .an-compose header { flex-wrap: nowrap }
+  #main .an-compose header h2 { font-size: 1rem }
+  #main .an-compose footer small { width: 100% }
+  #main .an-compose .an-line input { flex-basis: 100%; order: -1 }
+}
+@media (min-width: 23rem) and (max-width: 32rem) {
+  #main .an-kind, #main .an-setup > .an-pair:first-child {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}

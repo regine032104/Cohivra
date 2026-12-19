@@ -1,6 +1,6 @@
-import { isOverdue, isTicket, localDate, statusLabel, type Snapshot } from "@cohivra/shared";
+import { isOverdue, isTicket, localDate, recentAnnouncements, statusLabel, type Snapshot } from "@cohivra/shared";
 
-export const icons = { Meeting: "meetings", Task: "tasks", "QA ticket": "tickets", Project: "folder" } as const;
+export const icons = { Meeting: "meetings", Task: "tasks", "QA ticket": "tickets", Project: "folder", Announcement: "announcement" } as const;
 type Item = { title: string; href: string; type: keyof typeof icons; detail: string; late?: boolean };
 
 export function groupByDay(data: Snapshot, today: string, kind: string) {
@@ -15,6 +15,12 @@ export function groupByDay(data: Snapshot, today: string, kind: string) {
     const start = new Date(m.starts_at);
     add(localDate(start), { type: "Meeting", title: m.title, href: "/meetings/"+m.id,
       detail: start.toLocaleTimeString(undefined,{hour:"numeric", minute:"2-digit"}) });
+  }
+  for (const post of recentAnnouncements(data)) {
+    if (!post.options?.event) continue;
+    const when = new Date(post.options.event);
+    add(localDate(when), { type: "Announcement", title: post.title, href: "/announcements?post=" + post.id,
+      detail: [when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }), post.options.location].filter(Boolean).join(" · ") });
   }
   for (const t of data.tasks) {
     const ticket = isTicket(t);

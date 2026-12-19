@@ -1,0 +1,74 @@
+/* Let the chart take the space left after the header, metrics and handoff.
+   Keep natural minimum sizes so enlarged text and controls stay reachable. */
+@media screen {
+  #main:has(.project-report) {
+    --report-gap: clamp(.5rem, 6dvh - 1.75rem, 1.25rem);
+    --tools-gap: var(--report-gap);
+    --tools-content-gap: var(--report-gap);
+    min-height: calc(100dvh - var(--workspace-top));
+    padding-block: var(--report-gap);
+    display: flex;
+    flex-direction: column;
+  }
+  #main > div:has(> .project-report),
+  .project-report.print-area {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  .project-report.print-area { gap: var(--report-gap) }
+  .project-report .metrics,
+  .project-report .panel { padding-block: var(--report-gap) }
+  .project-report .studio-columns {
+    flex: 1;
+    max-height: 26rem;
+    align-items: stretch;
+    gap: var(--report-gap);
+  }
+  .project-report .report-status {
+    display: grid;
+    grid-template-rows: auto minmax(5rem, 1fr) auto;
+  }
+  .project-report .report-bars { height: auto }
+}
+
+@media screen and (min-width: 48rem) {
+  .project-report .studio-columns { grid-template-columns: minmax(0, 1.45fr) minmax(16rem, 1fr) }
+  .project-report .studio-columns .panel:last-child {
+    display: flex;
+    flex-direction: column;
+  }
+  .project-report .studio-row { flex: 1 }
+  .report-handoff > div:first-child { flex: 1 1 19rem }
+}
+
+@media screen and (min-width: 48rem) and (max-height: 39rem) {
+  .project-report .studio-row { min-height: 2.25rem; padding-block: .25rem }
+  .project-report .panel-heading { margin-bottom: .25rem }
+}
+
+@media screen and (max-width: 47.99rem) {
+  #main:has(.project-report) {
+    --report-gap: .5rem;
+    padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom) + var(--report-gap));
+  }
+  .project-report .studio-columns {
+    grid-template-rows: minmax(min-content, 1fr) auto;
+    max-height: 30rem;
+  }
+  .project-report .panel-heading { margin-bottom: .25rem }
+  .project-report .metrics { gap: .4rem .625rem }
+  .project-report .metrics a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: .25rem }
+  .project-report .metrics small { width: 100% }
+  .project-report .metrics strong { font-size: .9375rem }
+  .project-report .studio-row { min-height: 2.5rem; padding-block: .25rem }
+  .project-report .report-handoff { gap: .5rem }
+  .report-handoff button { padding-inline: .6rem }
+}
+
+@media screen and (max-width: 47.99rem) and (max-height: 50rem) {
+  /* The project selector already shows the current name. */
+  #main:has(.project-report) .heading-copy p,
+  .project-report .metrics small { display: none }
+  .report-handoff:has(button:only-child) p { display: none }
+}

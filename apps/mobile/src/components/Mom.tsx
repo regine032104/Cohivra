@@ -1,5 +1,5 @@
 import {
-  actionItems, actionRows, attendanceRows, bodyText, formatDateTime, loadBody, memberName, MOM_LABELS, momBody, momColors, momPrompt, momState,
+  actionItems, actionRows, attendanceRows, bodyText, formatDateTime, loadBody, memberName, MOM_LABELS, momBody, momPrompt, momState,
   meetingSources, projectKey, safeFileName, savePage, syncActions, toCsv, type Meeting,
 } from '@cohivra/shared';
 import { useWorkspace } from '@cohivra/shared/react';
@@ -9,7 +9,8 @@ import { Alert, View } from 'react-native';
 import { openDocument, shareFile, useMinutes } from '../lib/documents';
 import { shareWork } from '../lib/share';
 import { Pill } from './Board';
-import { Button, Card, Heading, T } from './ui';
+import { workColors } from '../lib/palette';
+import { Button, Card, Heading, T, useColors } from './ui';
 
 /** Minutes of meeting: a document that starts from what was recorded and stays fully editable. */
 export function Mom({ meeting }: { meeting: Meeting }) {
@@ -20,6 +21,8 @@ export function Mom({ meeting }: { meeting: Meeting }) {
   const [busy, setBusy] = useState(false);
   const page = data.pages.find((p) => p.meeting_id === meeting.id && p.kind === 'mom');
   const state = momState(meeting);
+  const status = workColors(useColors());
+  const momColors = { missing: status.backlog, draft: status.in_progress, done: status.done };
   const approved = !!meeting.approved_at;
   const file = safeFileName(meeting.title) || 'meeting';
 

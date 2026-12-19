@@ -75,7 +75,7 @@ function Picture({ node, selected, editor, getPos }: NodeViewProps) {
   };
 
   function startMove(event: PointerEvent<HTMLImageElement>) {
-    const area = figure.current?.closest('.ce-page')?.getBoundingClientRect();
+    const area = figure.current?.closest('.ce-page, .ce-message-body .ce-content')?.getBoundingClientRect();
     const box = inner.current?.getBoundingClientRect();
     if (!editor.isEditable || event.button !== 0 || move.current || !figure.current || !inner.current || !area || !box) return;
     // On a touch screen the first tap selects the picture, so the page can still be scrolled with a finger.

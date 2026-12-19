@@ -7,6 +7,7 @@ export type Draft<K extends TableName> = Partial<Tables[K]>;
 export interface CohivraStore {
   readonly mode: 'local' | 'cloud';
   load(): Promise<Snapshot>;
+  announcementVersions?(): Promise<string[]>;
   insert<K extends TableName>(table: K, row: Draft<K>): Promise<Tables[K]>;
   update<K extends TableName>(table: K, id: string, patch: Draft<K>): Promise<void>;
   remove(table: TableName, id: string): Promise<void>;

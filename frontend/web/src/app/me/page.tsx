@@ -1,3 +1,4 @@
+import { WorkspaceChat } from "@/components/WorkspaceChat";
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { Link } from "react-router-dom";
 import { useWorkspace } from "@cohivra/shared/react";
@@ -6,20 +7,27 @@ import { Icon } from "@/components/icons";
 import { useSpaces } from "@/components/spaces";
 import { PageHeader, PageTools, PageTransition, SectionTitle } from "@/components/ui";
 import { NAV } from "@/lib/navigation";
+import { usePhone } from "@/lib/usePhone";
 
-const work = [...NAV[0][1], ...NAV[1][1]].filter(([, label]) => ["Projects", "Timeline", "QA tickets", "Documents"].includes(label));
+const work = [...NAV[0][1], ...NAV[1][1]].filter(([, label]) => ["Projects", "QA tickets", "Documents"].includes(label));
 const groups = [["Project work", work], ["Workspace tools", NAV[2][1]]] as const;
+const phoneGroups = [["Quick links", [
+  ["/tasks", "Tasks", "tasks"],
+  ["/meetings?view=documents", "Documents", "documents"],
+  ["/meetings?view=minutes", "Meeting minutes", "list"],
+]]] as const;
 
 /** The phone's account screen: who is signed in, which workspace, and the places that are not in the bottom bar. */
 export default function Me() {
+  const phone = usePhone();
   const { account, online, available, signOut } = useAuth();
   const { data } = useWorkspace();
   const spaces = useSpaces();
   return (
     <PageTransition>
-      <PageTools><PageHeader title="More" note="Workspace tools, settings and your account." /></PageTools>
+      <PageTools><PageHeader title="More" note={phone ? undefined : "Workspace tools and your account."} /></PageTools>
       <div className="mx-auto max-w-2xl space-y-7">
-        {groups.map(([heading, links]) => <section key={heading} aria-label={heading}>
+        {(phone ? phoneGroups : groups).map(([heading, links]) => <section key={heading} aria-label={heading}>
           <SectionTitle>{heading}</SectionTitle>
           <ul className="group-list">
             {links.map(([href, label, icon]) => (
@@ -28,14 +36,17 @@ export default function Me() {
           </ul>
         </section>)}
 
+        {phone && <WorkspaceChat key={data.workspace.id} compact />}
         <SectionTitle>Account</SectionTitle>
         {account ? (
-          <div className="flex items-center gap-4 rounded-2xl bg-sunken px-4 py-4">
+          <Link to="/settings#profile" className="group-list flex items-center gap-4 px-4 py-4">
             <MemberAvatar userId={data.userId} large />
             <div className="min-w-0"><p className="truncate text-lg font-semibold">{data.members.find(m => m.user_id === data.userId)?.full_name || account.name}</p><p className="truncate text-sm text-muted">{account.email}</p></div>
-          </div>
+            <Icon name="forward" className="ml-auto size-4 shrink-0 text-muted" />
+          </Link>
         ) : (
-          <div className="rounded-2xl bg-sunken px-4 py-4">
+          <div className="group-list px-4 py-4">
+            <Link to="/settings#profile" className="row"><MemberAvatar userId={data.userId} /><span className="flex-1">My profile</span><Icon name="forward" className="size-4 text-muted" /></Link>
             <p className="text-[0.9375rem] font-semibold">{online ? "You are not logged in" : "Saved on this device only"}</p>
             <p className="mt-1 text-sm text-muted">Log in with Gmail to keep your work online, get reminders on every device and join a team.</p>
             <Link to="/login" className="btn-primary mt-3 w-full">Log in</Link>

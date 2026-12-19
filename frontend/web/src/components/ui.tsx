@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useId, useCallback, useEffect, useRef, useState, ViewTransition, type InputHTMLAttributes, type PointerEvent, type ReactNode } from "react";
-import { initials, PRIORITIES, priorityLabel, type Priority } from "@cohivra/shared";
+import { initials, priorityLabel, type Priority } from "@cohivra/shared";
+import { priorityOrder } from "@/lib/priority";
 import { Icon, type IconName } from "./icons";
 
 const PAGE_MOTION = { "nav-forward": "push", "nav-back": "pop", default: "tab" };
@@ -61,10 +62,19 @@ export function EditorBar({ href, label, children }: { href: string; label: stri
   );
 }
 
+export function PhonePageTitle({ title, back = { href: "/me", label: "More" } }: { title: string; back?: { href: string; label: string } }) {
+  return <div className="flex min-w-0 items-center">
+    <Link to={back.href} aria-label={`Back to ${back.label}`} className="pressable -ml-3 grid size-11 shrink-0 place-items-center rounded-full hover:bg-sunken">
+      <Icon name="back" className="size-6" />
+    </Link>
+    <h1>{title}</h1>
+  </div>;
+}
+
 export function PageHeader({ title, note, back, morph, calendar, children }: { title: string; note?: string; back?: { href: string; label: string }; morph?: string; calendar?: ReactNode; children?: ReactNode }) {
   const heading = <h1>{title}</h1>;
   return (
-    <header className={back ? "page-heading" : "page-heading section-heading"}>
+    <header className="page-heading section-heading">
       {back && (
         <Link to={back.href} className="pressable -ml-1.5 mb-1 inline-flex min-h-11 items-center gap-0.5 pr-2 text-[0.9375rem] font-medium text-accent md:min-h-8">
           <Icon name="back" />{back.label}
@@ -75,18 +85,18 @@ export function PageHeader({ title, note, back, morph, calendar, children }: { t
           {morph ? <ViewTransition name={morph} share="auto" default="none">{heading}</ViewTransition> : heading}
           {note && <p className="mt-1 text-sm text-muted">{note}</p>}
         </div>
-        {(children || calendar) && <div className={`heading-actions flex flex-wrap items-center gap-2 ${calendar ? "ml-auto justify-end" : ""}`}>{children}{calendar}</div>}
+        {(children || calendar) && <div className="heading-actions flex flex-wrap items-center justify-end gap-2">{children}{calendar}</div>}
       </div>
     </header>
   );
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
-  if (!action) return <h2 className="mb-2.5 text-xl font-bold tracking-[-0.015em]">{children}</h2>;
+  if (!action) return <h2 className="mb-2.5">{children}</h2>;
   return (
-    <div className="mb-2.5 flex items-baseline justify-between gap-3">
-      <h2 className="text-xl font-bold tracking-[-0.015em]">{children}</h2>
-      <span className="text-[0.9375rem] font-medium">{action}</span>
+    <div className="panel-heading">
+      <h2>{children}</h2>
+      <span className="text-sm font-semibold">{action}</span>
     </div>
   );
 }
@@ -116,6 +126,11 @@ export function Filter({ label, value, options, onChange }: { label: string; val
       {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
     </select>
   );
+}
+
+/** Phone searches share a row with the project picker. Desktop filters stay in the main toolbar. */
+export function ProjectSearchRow({ phone, children }: { phone: boolean; children: ReactNode }) {
+  return phone ? <div className="project-search-row">{children}</div> : <>{children}</>;
 }
 
 /** Keep the common filters visible. Never hide the number of active refinements. */
@@ -196,24 +211,18 @@ export function PriorityTag({ priority }: { priority: Priority }) {
   return <span className="priority" data-priority={priority}>{priorityLabel(priority)}</span>;
 }
 
-type PrioritySelectProps = { label?: string; disabled?: boolean } & (
-  | { variant?: "field" | "cell"; value: Priority; onChange: (priority: Priority) => void }
-  | { variant: "filter"; value: Priority | ""; onChange: (priority: Priority | "") => void }
-);
+type PrioritySelectProps = {
+  label?: string; disabled?: boolean; variant?: "field" | "cell";
+  value: Priority; onChange: (priority: Priority) => void;
+};
 
 export function PrioritySelect(props: PrioritySelectProps) {
-  const filter = props.variant === "filter";
-  const style = props.variant === "cell" ? "cell-select" : filter ? "field w-auto max-w-52" : "field";
+  const style = props.variant === "cell" ? "cell-select" : "field";
   return (
     <select className={`priority-select ${style}`} aria-label={props.label} disabled={props.disabled}
-      value={props.value} data-priority={props.value || undefined}
-      onChange={e => {
-        const value = e.target.value as Priority | "";
-        if (value) props.onChange(value);
-        else if (filter) props.onChange("");
-      }}>
-      {filter && <option value="">Any priority</option>}
-      {PRIORITIES.map(id => <option key={id} value={id} data-priority={id}>{priorityLabel(id)}</option>)}
+      value={props.value} data-priority={props.value}
+      onChange={e => props.onChange(e.target.value as Priority)}>
+      {priorityOrder.map(id => <option key={id} value={id} data-priority={id}>{priorityLabel(id)}</option>)}
     </select>
   );
 }

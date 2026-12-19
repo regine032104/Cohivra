@@ -7,7 +7,7 @@ import { Alert, AppState, KeyboardAvoidingView, Platform, useColorScheme, View }
 import { OptionSheet } from '../../components/Board';
 import Converter, { type Job, type JobResult } from '../../components/Converter';
 import EditorDom from '../../components/EditorDom';
-import { Button, Empty, IconButton, Input, Screen, T, useColors } from '../../components/ui';
+import { Button, Empty, HeaderFill, IconButton, Input, Screen, T, useColors } from '../../components/ui';
 import { openDocument, pickPictures, shareFile, useDocument } from '../../lib/documents';
 import { shareWork } from '../../lib/share';
 import { useTheme } from '../../lib/theme';
@@ -151,6 +151,7 @@ function Detail({ page }: { page: Page }) {
         ),
       }} />
       <View style={{ paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.xs }}>
+        <HeaderFill />
         {name === null ? <T bold size="lead">{page.title}</T> : (
           <>
             <Input label="Title" value={name} onChangeText={setName} autoFocus />

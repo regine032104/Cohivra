@@ -86,6 +86,25 @@ const task = async (who, fields) => {
   return (await rows(`insert into tasks (${cols.join(',')}) values (${vals.map((_, i) => `$${i + 1}`).join(',')}) returning id`, vals))[0].id;
 };
 
+await step('completion time follows Done independently of submission and ordinary edits', async () => {
+  const id = await task(ana, { title: 'Completed on creation', status: 'done' });
+  const read = async () => (await rows('select submitted_at, completed_at from tasks where id=$1', [id]))[0];
+  assert.ok((await read()).completed_at);
+  await db.query("update tasks set status='todo' where id=$1", [id]);
+  await db.query("update tasks set status='in_review' where id=$1", [id]);
+  const review = await read();
+  assert.ok(review.submitted_at);
+  assert.equal(review.completed_at, null);
+  await db.query("update tasks set status='done' where id=$1", [id]);
+  const done = await read();
+  assert.ok(done.completed_at);
+  assert.deepEqual(done.submitted_at, review.submitted_at);
+  await db.query("update tasks set priority='low', completed_at=null where id=$1", [id]);
+  assert.deepEqual(await read(), done);
+  await db.query("update tasks set status='in_review' where id=$1", [id]);
+  assert.deepEqual(await read(), review);
+});
+
 await step('a task assigned to someone notifies them; assigning yourself does not', async () => {
   t1 = await task(ana, { title: 'Write the plan', assignee_id: ben, due_date: '2026-12-10' });
   assert.equal(await count(ben, 'task_assigned', t1), 1);

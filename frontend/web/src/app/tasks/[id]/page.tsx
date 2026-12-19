@@ -61,6 +61,7 @@ function Detail({ task }: { task: Task }) {
         <div className="grid min-w-0 gap-5">
           <section className="panel">
             <div className="panel-heading"><h2>Requirements</h2></div>
+            {task.blocked_reason && <p className="mb-3 text-danger wrap-anywhere">Blocked · {task.blocked_reason}</p>}
             <p className="mb-5 whitespace-pre-wrap text-[.9375rem] text-muted">{task.description || "No description yet."}</p>
             {(hasDoc || can) && <button type="button" className="btn-quiet" onClick={() => void openWork(task)}>
               <Icon name="documents" className="size-4" />{hasDoc ? "Open documentation" : "Create documentation"}

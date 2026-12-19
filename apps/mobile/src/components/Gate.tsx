@@ -1,8 +1,8 @@
 import { createCloudStore, createWorkspace, listWorkspaces, space, syncGoogleIdentity, type CohivraStore, type Workspace } from '@cohivra/shared';
 import { useWorkspace, WorkspaceProvider } from '@cohivra/shared/react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ActivityIndicator, AppState, Linking, ScrollView } from 'react-native';
-import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { Alert, ActivityIndicator, AppState, Linking, ScrollView } from 'react-native';
+import { isRunningInExpoGo } from 'expo';
 import { openAuthSessionAsync } from 'expo-web-browser';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +10,7 @@ import { createPhoneStore } from '../lib/local';
 import { cloud, supabase } from '../lib/supabase';
 import { finishGoogleLogin, googleLogin, isLoginLink, verifiedGmail } from '../lib/googleLogin';
 import { BrandPanel } from './BrandPanel';
-import { Button, ENTER, EXIT, Input, T, useColors } from './ui';
+import { Button, Canvas, ENTER, EXIT, Input, T, useColors } from './ui';
 
 export const ChangeWorkspace = createContext<(() => void) | null>(null);
 const passwordLogin = process.env.EXPO_PUBLIC_PASSWORD_LOGIN === '1';
@@ -26,10 +26,17 @@ function PersonalGate({ children }: { children: ReactNode }) {
   return <Workspaced store={store}>{children}</Workspaced>;
 }
 
+const confirmRetest = (title: string) => new Promise<boolean>(resolve => {
+  Alert.alert('Confirm retest', 'Did you retest “' + title + '” and confirm the fix?', [
+    { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+    { text: 'Retested · Mark done', onPress: () => resolve(true) },
+  ], { cancelable: true, onDismiss: () => resolve(false) });
+});
+
 function Workspaced({ store, children }: { store: CohivraStore; children: ReactNode }) {
   const change = useContext(ChangeWorkspace);
   return (
-    <WorkspaceProvider store={store} fallback={(error, retry) => (
+    <WorkspaceProvider store={store} confirmRetest={confirmRetest} fallback={(error, retry) => (
       <Centered>{error ? <>
         <T tone="danger">{error}</T>
         <Button label="Try again" onPress={retry} />
@@ -57,6 +64,7 @@ function Centered({ children }: { children: ReactNode }) {
   const c = useColors();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.canvas }}>
+      <Canvas />
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: space.xl, gap: space.md }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>{children}</ScrollView>
     </SafeAreaView>
   );
@@ -141,12 +149,9 @@ function SignIn({ notice, onPersonal }: { notice: string; onPersonal: () => void
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const preview = isRunningInExpoGo();
   async function google() {
     if (busy) return;
-    if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) {
-      setMessage('Google sign-in needs an installed Cohivra build. Expo Go cannot open the sign-in link.');
-      return;
-    }
     setBusy(true);
     setMessage('');
     try {
@@ -173,10 +178,11 @@ function SignIn({ notice, onPersonal }: { notice: string; onPersonal: () => void
   }
   return (
     <Centered>
-      <BrandPanel title="Cohivra" note={creating ? 'Create your account' : 'Log in to your workspace'} />
-      <T tone="muted">Use the same Gmail account as on the website to see your projects and QA tickets.</T>
+      <BrandPanel title="Cohivra" note={preview ? 'Local preview' : creating ? 'Create your account' : 'Log in to your workspace'} />
+      {!preview && <T tone="muted">Use the same Gmail account as on the website to see your projects and QA tickets.</T>}
       {!!(message || notice) && <T tone="signal">{message || notice}</T>}
-      <Button label={busy ? 'Please wait…' : 'Continue with Google'} disabled={busy} onPress={() => void google()} />
+      {preview ? <T tone="muted">Expo Go only previews files on this phone. Open the installed Cohivra app to sign in with Google.</T> :
+        <Button label={busy ? 'Please wait…' : 'Continue with Google'} disabled={busy} onPress={() => void google()} />}
       {passwordLogin && <>
         {creating && (
           <Animated.View entering={ENTER} exiting={EXIT}>

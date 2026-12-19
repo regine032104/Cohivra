@@ -1,34 +1,14 @@
 import { Link } from "react-router-dom";
-import { Icon } from "./icons";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowRight, Eye, EyeOff, Laptop, LockKeyhole, UserRound } from "lucide-react";
+import { WorkspaceLinks } from "./WorkspaceLinks";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { syncGoogleIdentity } from "@cohivra/shared";
 import { checkGoogle, chooseMode, cloudAvailable, googleSettings, onlineByFlag, supabase } from "@/lib/supabase";
-import { Field } from "./ui";
+import { SceneArt, ThemeToggle } from "./Appearance";
+import "./login.css";
 
-export interface Account { userId: string; email: string; name: string; picture?: string }
-interface Auth {
-  /** Online mode: people have accounts and the work is kept on the server. */
-  online: boolean;
-  /** A Supabase URL and publishable key are configured. */
-  available: boolean;
-  /** undefined while the saved session is being checked. */
-  account: Account | null | undefined;
-  /** Why the last sign-in or session ended, in words a person can act on. */
-  notice: string;
-  clearNotice(): void;
-  signInWithGoogle(next?: string): Promise<void>;
-  signOut(): Promise<void>;
-  /** Switches this device to online mode (and back). Reloads. */
-  goOnline(): void;
-  goPersonal(): void;
-}
-
-const Context = createContext<Auth | null>(null);
-export const useAuth = () => {
-  const value = useContext(Context);
-  if (!value) throw new Error("useAuth must be used inside AuthProvider");
-  return value;
-};
+import { AuthContext, useAuth, type Auth, type Account } from "./authContext";
+export { useAuth, type Account } from "./authContext";
 
 export const NEXT_KEY = "cohivra.next";
 const AUTO_KEY = "cohivra.autogoogle";
@@ -123,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     online: !!supabase, available: cloudAvailable, account, notice, clearNotice: () => setNotice(""),
     signInWithGoogle, signOut, goOnline: () => chooseMode(true), goPersonal: () => chooseMode(false),
   }), [account, notice, signInWithGoogle, signOut]);
-  return <Context.Provider value={value}>{children}</Context.Provider>;
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 /** Google's own mark, in its own colors, as its brand guidelines ask. */
@@ -138,7 +118,7 @@ function GoogleMark() {
   );
 }
 
-export function GoogleButton({ next, label = "Continue with Google" }: { next?: string; label?: string }) {
+export function GoogleButton({ next, label = "Continue with Google", primary = false }: { next?: string; label?: string; primary?: boolean }) {
   const { signInWithGoogle, online, available, goOnline, clearNotice } = useAuth();
   const [busy, setBusy] = useState(false);
   const [issue, setIssue] = useState<"disabled" | "unavailable" | null>(null);
@@ -165,9 +145,11 @@ export function GoogleButton({ next, label = "Continue with Google" }: { next?: 
   return (
     <div className="w-full space-y-3">
       <button type="button" disabled={busy || !available} aria-busy={busy}
-        className="pressable flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#dadce0] bg-white px-4 text-[0.9375rem] font-medium text-[#3c4043] shadow-sm transition hover:bg-[#f8f9fa] disabled:opacity-60"
+        className={primary ? "pressable login-primary" : "pressable flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-[#dadce0] bg-white px-4 text-[0.9375rem] font-medium text-[#3c4043] shadow-sm transition hover:bg-[#f8f9fa] disabled:opacity-60"}
         onClick={connect}>
-        <GoogleMark />{busy ? "Connecting…" : label}
+        {primary ? <span className="login-google"><GoogleMark /></span> : <GoogleMark />}
+        {busy ? "Connecting…" : label}
+        {primary && <ArrowRight aria-hidden="true" />}
       </button>
       {issue && <div role="alert" className="rounded-xl bg-sunken px-4 py-3 text-sm">
         {issue === "disabled" ? <>
@@ -183,35 +165,49 @@ export function GoogleButton({ next, label = "Continue with Google" }: { next?: 
 /** The login page. Google is the way in; email and password only appears when the owner switches it on. */
 export function LoginScreen({ next }: { next?: string }) {
   const { online, available, notice, clearNotice, goPersonal } = useAuth();
+  const password = PASSWORD_LOGIN && online;
+  const local = !online || !onlineByFlag;
   return (
-    <div className="login-scene grid min-h-dvh items-center gap-10 px-6 py-10">
-      <div className="rise entry-panel mx-auto w-full max-w-sm space-y-6">
-        <div className="text-center">
-          <Link to="/welcome" className="brand">Cohivra</Link>
-          <h1 className="mt-4 text-2xl font-bold tracking-[-0.02em]">Log in</h1>
-          <p className="mt-1 text-[0.9375rem] text-muted">Sign in to create projects online and work with your team.</p>
-        </div>
+    <main className="login-scene">
+      <SceneArt />
+      <ThemeToggle />
+      <div className="login-content">
+        <header>
+          <Link to="/welcome" className="login-logo login-glass" aria-label="Cohivra home">
+            <img src="/cohivra-blue.svg" width="80" height="88" alt="" />
+          </Link>
+          <h1>Welcome Back</h1>
+          <p>Sign in to continue</p>
+        </header>
         {notice && (
           <div role="alert" className="rise rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
             {notice} <button type="button" className="font-semibold underline" onClick={clearNotice}>Dismiss</button>
           </div>
         )}
-        {available ? <GoogleButton next={next} /> : (
+        {password && <>
+          <PasswordForm />
+          <div className="login-divider">Or continue with</div>
+        </>}
+        {available ? <GoogleButton next={next} primary={!password} /> : (
           <p role="alert" className="rounded-2xl bg-sunken px-4 py-3 text-sm">Online sign-in is not set up on this computer yet. The owner needs to fill in the Supabase address and key in <code>frontend/web/.env.local</code>. See docs/SETUP.md.</p>
         )}
-        {PASSWORD_LOGIN && online && <PasswordForm />}
-        <p className="text-center text-[0.8125rem] text-muted">Use a verified @gmail.com address. Online projects are separate from work saved on this device.</p>
-        {!online && <Link to="/" className="btn-quiet w-full">Continue on this computer</Link>}
-        {online && !onlineByFlag && (
-          <button type="button" className="pressable min-h-11 w-full text-sm font-semibold text-accent" onClick={goPersonal}>Use Cohivra without an account</button>
-        )}
+        {available && <p className="login-hint">Use your verified Gmail account to access your team workspace.</p>}
+        {local && <>
+          {available && <div className="login-divider">Or</div>}
+          {online
+            ? <button type="button" className="login-local login-glass pressable" onClick={goPersonal}><Laptop aria-hidden="true" />Use Cohivra without an account</button>
+            : <Link to="/" className="login-local login-glass pressable"><Laptop aria-hidden="true" />Continue on this computer</Link>}
+          <p className="login-hint">Local work stays on this device.</p>
+        </>}
+        <footer>Plan <span>•</span> Collaborate <span>•</span> Deliver</footer>
       </div>
-    </div>
+    </main>
   );
 }
 
 function PasswordForm() {
   const [form, setForm] = useState({ email: "", password: "" });
+  const [visible, setVisible] = useState(false);
   const [message, setMessage] = useState("");
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -219,11 +215,20 @@ function PasswordForm() {
     if (error) setMessage(error.message);
   }
   return (
-    <form onSubmit={submit} className="space-y-3 border-t border-line pt-4">
-      <Field label="Email"><input className="field" type="email" spellCheck={false} required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
-      <Field label="Password"><input className="field" type="password" spellCheck={false} required autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+    <form onSubmit={submit} className="login-form">
+      <div className="login-input login-glass">
+        <UserRound aria-hidden="true" />
+        <input type="email" aria-label="Email" placeholder="Email" spellCheck={false} required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+      </div>
+      <div className="login-input login-glass">
+        <LockKeyhole aria-hidden="true" />
+        <input type={visible ? "text" : "password"} aria-label="Password" placeholder="Password" required autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        <button type="button" aria-label={visible ? "Hide password" : "Show password"} onClick={() => setVisible(!visible)}>
+          {visible ? <Eye aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
+        </button>
+      </div>
       {message && <p role="alert" className="text-sm text-danger">{message}</p>}
-      <button className="btn-primary w-full">Sign in</button>
+      <button className="login-primary pressable" type="submit">Log in <ArrowRight aria-hidden="true" /></button>
     </form>
   );
 }
@@ -232,34 +237,32 @@ function PasswordForm() {
 export function Welcome() {
   const { online, account, notice } = useAuth();
   const start = online && !account ? "/login" : "/";
-  const areas = [
-    ["projects","Projects","/projects"], ["timeline","Timeline","/timeline"],
-    ["meetings","Meetings","/meetings"], ["tickets","QA tickets","/tickets"],
-  ] as const;
   return <div className="welcome" id="home">
+    <SceneArt />
     <header>
       <Link className="brand" to="/">Cohivra</Link>
       <nav aria-label="Explore Cohivra">
         <a href="#home" aria-current="page">Home</a>
         <a href="#features">Features</a>
         <Link to="/meetings?view=documents">Documents</Link>
-        {!account && <Link to="/login">Log in</Link>}
       </nav>
-      <Link className="btn-primary" to={start}>{start === "/" ? "Open workspace" : "Get started"} <span aria-hidden="true">→</span></Link>
+      <div className="welcome-actions">
+        <ThemeToggle />
+        <Link className="btn-primary" to={account ? "/" : "/login"}>{account ? "Dashboard" : "Log in"} <span aria-hidden="true">→</span></Link>
+      </div>
     </header>
     <main>
-      <div className="welcome-copy">
-        <p className="welcome-eyebrow">Professional</p>
-        <h1>Project Management <span>Made Simple</span></h1>
-        <p>Plan tasks, record decisions and track QA with your team.</p>
-        {notice && <p role="alert">{notice}</p>}
+      <div className="welcome-hero">
+        <div className="welcome-copy">
+          <h1>Plan.<br />Collaborate.<br />Deliver.</h1>
+          <p>Bring projects, team decisions and QA tickets together in one workspace.</p>
+          {notice && <p role="alert">{notice}</p>}
+          <Link className="btn-primary" to={start}>{start === "/" ? "Open workspace" : "Get started"} <span aria-hidden="true">→</span></Link>
+        </div>
+        <section id="features" aria-label="Workspace features">
+          <WorkspaceLinks />
+        </section>
       </div>
-      <img className="welcome-photo" src="/cohivra-studio.webp" width="1672" height="941" fetchPriority="high" alt="" />
-      <section id="features" aria-label="Workspace features">
-        {areas.map(([icon,title,href]) => <Link key={href} to={href}>
-          <span><Icon name={icon}/></span>{title}
-        </Link>)}
-      </section>
       <footer>
         <Link className="brand" to="/">Cohivra</Link>
         <Link to={account ? "/" : "/login"}>{account ? "Dashboard" : "Log in"} →</Link>

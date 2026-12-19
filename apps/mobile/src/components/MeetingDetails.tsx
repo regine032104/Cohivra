@@ -7,13 +7,14 @@ import { shareFile } from '../lib/documents';
 import { Attachments } from './Attachments';
 import { Filter, FilterBar } from './Filters';
 import { Attendees } from './People';
-import { Button, Card, CheckRow, Group, Heading, IconButton, Input, Segmented, T } from './ui';
+import { Button, Card, Fact, CheckRow, Group, Heading, IconButton, Input, Segmented, T } from './ui';
 
 const clock = (iso: string) => ({ date: localDate(new Date(iso)), time: new Date(iso).toTimeString().slice(0, 5) });
 
 /** Everything arranged before a meeting: when, where, who and what. */
 export function MeetingDetails({ meeting }: { meeting: Meeting }) {
   const { data, update, fail, canEdit } = useWorkspace();
+  const [editing, setEditing] = useState(false);
   const [edits, setEdits] = useState<Partial<Meeting>>({});
   const [typed, setTyped] = useState<{ date: string; time: string } | null>(null);
   const value = { ...meeting, ...edits };
@@ -45,7 +46,7 @@ export function MeetingDetails({ meeting }: { meeting: Meeting }) {
     if (!dirty) return true;
     if (badWhen || badLength || !value.title.trim()) { fail(new Error('Check the title, date, time and length first.')); return false; }
     const ok = await update('meetings', meeting.id, edits);
-    if (ok) { setEdits({}); setTyped(null); }
+    if (ok) { setEdits({}); setTyped(null); setEditing(false); }
     return ok;
   }
   async function calendar() {
@@ -65,7 +66,17 @@ export function MeetingDetails({ meeting }: { meeting: Meeting }) {
 
   return (
     <>
+      <Card>
+      <Fact label="Status" value={MEETING_STATUSES.find(s=>s.id===meeting.status)?.label ?? meeting.status} />
+      <Fact label="Project" value={data.projects.find(p=>p.id===meeting.project_id)?.name ?? 'No project'} />
+      <Fact label="Attendees" value={meeting.attendee_ids.map(id=>memberName(data,id)).join(', ') || 'None'} />
+      {!!meeting.description && <T>{meeting.description}</T>}
       {link.startsWith('http') && <Button label="Join video call" onPress={() => void Linking.openURL(link).catch(fail)} />}
+      <Button label="Add to calendar" kind="quiet" onPress={() => void calendar()} />
+      <Button label="Email invitation" kind="quiet" onPress={() => void invite()} />
+      <Button label={editing ? 'Hide meeting details' : canEdit ? 'Edit meeting details' : 'More details'}
+        kind="quiet" onPress={()=>setEditing(!editing)} />
+      {editing && <>
       <Input label="Title" value={value.title} editable={canEdit} onChangeText={(title) => set({ title })} />
       <Input label="Description" multiline value={value.description ?? ''} editable={canEdit} onChangeText={(description) => set({ description })} />
       <Input label="Date (YYYY-MM-DD)" value={when.date} editable={canEdit} keyboardType="numbers-and-punctuation" onChangeText={(date) => setWhen({ date })} />
@@ -111,8 +122,8 @@ export function MeetingDetails({ meeting }: { meeting: Meeting }) {
       {canEdit && <Button label="Add topic" kind="quiet" onPress={() => setTopics([...topics, { id: uuid(), title: '', leader_id: null, minutes: 0 }])} />}
       {canEdit && <Segmented label="Status" value={value.status} onChange={(status) => set({ status })} options={[...MEETING_STATUSES]} />}
       {canEdit && <Button label={dirty ? 'Save details' : 'Saved'} disabled={!dirty} onPress={() => void save()} />}
-      <Button label="Add to calendar" kind="quiet" onPress={() => void calendar()} />
-      <Button label="Email invitation" kind="quiet" onPress={() => void invite()} />
+      </>}
+      </Card>
       <Attachments home={{ project_id: meeting.project_id, meeting_id: meeting.id }} />
       {meeting.approved_at && <T tone="muted">Minutes approved by {memberName(data, meeting.approved_by ?? null)} on {formatDateTime(meeting.approved_at)}.</T>}
     </>

@@ -6,7 +6,7 @@ import { usePhone } from "@/lib/usePhone";
 
 export default function NotificationsPage() {
   const phone = usePhone();
-  const heading = (
+  const heading = phone ? <PageHeader title="Notifications" /> : (
     <PageHeader title="Notifications" note="Reminders and updates about your tasks, meetings and team.">
       <Link to="/settings#notifications" aria-label="Notification settings" title="Notification settings" className="btn-quiet px-3!"><Icon name="settings" /></Link>
     </PageHeader>

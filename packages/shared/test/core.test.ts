@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ACCENTS, addSampleData, archivedProjects, BOARD_GROUPS, createLocalStore, dashboard, doesTask, emptyWorkspace, filterTasks, formatDuration, meetingGroups, minutesOfMeeting, momState, PAGE_KINDS, palette, positionFor, projectKey, removeSampleData, safeFileName, seed, sharePage, themeColors, type AccentName } from '../src/index';
+import { activeProjectWork, ticketSummary, workSummary, ACCENTS, addSampleData, archivedProjects, BOARD_GROUPS, createLocalStore, dashboard, doesTask, emptyWorkspace, filterTasks, formatDuration, meetingGroups, minutesOfMeeting, momState, PAGE_KINDS, palette, positionFor, projectKey, removeSampleData, safeFileName, seed, sharePage, themeColors, type AccentName } from '../src/index';
 
 test('only the person doing a task writes its work; with nobody assigned anyone can', () => {
   const task = (assignee_id: string | null) => ({ assignee_id }) as Parameters<typeof doesTask>[0];
@@ -214,13 +214,35 @@ test('sample data fills every kind of document, links work to its people, and it
   assert.deepEqual([...saved.keys()].filter((k) => k.startsWith('cohivra.body.')), []);
 });
 
-test("a project is archived once it has tasks and all of them are done, and comes back when one reopens", () => {
-  const project = (id: string) => ({ id, workspace_id: "w", key: id, name: id, description: "", created_at: "" });
-  const task = (id: string, project_id: string, status: "done" | "todo") => ({ id, project_id, status }) as never;
-  const projects = [project("a"), project("b"), project("c")];
-  const tasks = [task("1", "a", "done"), task("2", "a", "done"), task("3", "b", "done"), task("4", "b", "todo")];
-  // "a" is finished, "b" still has work, "c" has no tasks yet.
-  assert.deepEqual([...archivedProjects({ projects, tasks })], ["a"]);
-  tasks.push(task("5", "a", "todo"));
-  assert.deepEqual([...archivedProjects({ projects, tasks })], []);
+test('completion never archives a project and restoring it brings back its work once', () => {
+  const data = seed();
+  const project = data.projects[0]!;
+  data.tasks = data.tasks.filter(t => t.project_id === project.id);
+  assert.ok(data.tasks.length);
+  data.tasks.forEach(task => { task.status = 'done'; });
+  assert.equal(archivedProjects(data).has(project.id), false);
+  data.tasks[0]!.status = 'todo';
+  project.archived_at = new Date().toISOString();
+  assert.equal(activeProjectWork(data).tasks.length, 0);
+  project.archived_at = null;
+  assert.deepEqual(activeProjectWork(data).tasks, data.tasks);
+});
+
+test('open urgent counts, blockers and retests agree after reopening', async () => {
+  const store = createLocalStore(memory().options);
+  const project = await store.insert('projects', { name: 'Release', key: 'REL' });
+  const delivery = await store.insert('tasks', {project_id:project.id, title:'Ship', status:'done'});
+  const issue = await store.insert('tasks', {project_id:project.id, title:'Crash', type:'bug', priority:'urgent', blocked_reason:'Need build'});
+  const progress = workSummary([delivery,issue]);
+  assert.equal(progress.label,'1/1 tasks complete · 1 open QA');
+  assert.deepEqual(progress.blocked,[issue]);
+  await assert.rejects(store.update('tasks', issue.id, {status:'done'}), /retest/);
+  for (const status of ['done','in_progress','done'] as const) {
+    await store.update('tasks',issue.id,{status, retested_at: status === 'done' ? new Date().toISOString() : null});
+    const data = await store.load();
+    const current = data.tasks.find(t=>t.id===issue.id)!;
+    assert.equal(ticketSummary([current]).urgent, status === 'done' ? 0 : 1);
+    assert.equal(current.retested_by,status === 'done' ? data.userId : null);
+    assert.equal(current.blocked_reason,null);
+  }
 });

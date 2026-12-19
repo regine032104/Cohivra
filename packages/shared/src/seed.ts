@@ -36,6 +36,8 @@ export function seed(now = new Date()): Snapshot {
     recordings: [],
     documents: [],
     document_folders: [],
+    announcements: [],
+    announcement_events: [],
     pages: [],
     library_references: [],
   };

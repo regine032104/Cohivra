@@ -14,6 +14,18 @@ The website uses Laravel and Rust with Supabase PostgreSQL for online work.
 Check migration history before using the CLI to push later changes.
 For a new project, apply the migrations in order and configure the app's environment. The website's cloud flag is optional.
 
+Workspace announcements require [the announcements migration](../backend/supabase/migrations/20261220001000_announcements.sql)
+followed by [the feed migration](../backend/supabase/migrations/20261220002000_announcement_feed.sql) and the updated Laravel API.
+Use the same Supabase project for web and mobile. Personal mode saves announcements only on the current device.
+
+Owners and admins publish, edit their own posts and moderate posts they can see. Drafts and scheduled posts are private
+to the author until publication. Project audiences preselect assignees and meeting attendees. Review the selected names
+before publishing. Team names reuse selections from earlier posts. Membership of either audience is saved with the post.
+Opening a post records a read receipt. Acknowledgment requires a separate action. Expired posts move to Archived.
+Signed-in apps check for newly visible posts every minute. Reminders and notifications are in-app only.
+The private announcement-files bucket accepts attachments up to 10 MB each. Removing an attachment revokes reader access
+but leaves the underlying object in storage.
+
 | App | File | Variables |
 | --- | --- | --- |
 | Web | `frontend/web/.env.local` | `VITE_COHIVRA_CLOUD=1`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` |

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createClient } from "@supabase/supabase-js";
-import type { Workspace } from "@cohivra/shared";
+import { workspaceChat, type ChatMessage, type Workspace } from "@cohivra/shared";
 import { createWebCloudStore, websiteFetch } from "../src/lib/backend";
 
 const origin = "https://fixture.test";
@@ -12,6 +12,65 @@ function client() {
     accessToken: async () => "fixture",
   });
 }
+
+test("native Supabase and website chat share workspace history in both directions", async t => {
+  const messages: ChatMessage[] = [];
+  const paths = new Set<string>();
+  t.mock.method(globalThis, "fetch", async (input: string, init: RequestInit) => {
+    const url = new URL(input, "https://cohivra.test");
+    paths.add(url.pathname);
+    const request = new Request(url, init);
+    if (request.method === "POST") {
+      const row = await request.json();
+      assert.deepEqual(Object.keys(row).sort(), ["body", "workspace_id"]);
+      const author_id = request.headers.get("Authorization")!.split(" ")[1];
+      messages.unshift({ ...row, id: String(messages.length), author_id, created_at: new Date().toISOString() });
+      return new Response(null, { status: 201 });
+    }
+    assert.equal(url.searchParams.get("order"), "created_at.desc,id.desc");
+    assert.equal(url.searchParams.get("limit"), "100");
+    return Response.json(messages.filter(row => "eq." + row.workspace_id === url.searchParams.get("workspace_id")));
+  });
+  const native = createClient(origin, "sb_publishable_fixture", { accessToken: async () => "mobile" });
+  const phone = workspaceChat(native, workspace.id);
+  const web = workspaceChat(client(), workspace.id);
+  await web.send("Web to phone");
+  assert.equal((await phone.history())[0].body, "Web to phone");
+  await phone.send("  Phone to web 👍  ");
+  assert.deepEqual((await web.history()).map(m => [m.author_id, m.body]), [
+    ["fixture", "Web to phone"], ["mobile", "Phone to web 👍"],
+  ]);
+  assert.deepEqual(await workspaceChat(native, "other").history(), []);
+  assert.deepEqual(paths, new Set(["/rest/v1/workspace_messages", "/api/v1/data/workspace_messages"]));
+  await assert.rejects(phone.send("   "));
+  await assert.rejects(phone.send("x".repeat(2001)));
+  assert.equal(messages.length, 2);
+});
+
+test("chat refreshes on subscription, reconnection and scoped inserts, then unsubscribes", t => {
+  const db = client();
+  const channel = db.channel("test");
+  let insert!: () => void;
+  let connected!: (status: string) => void;
+  t.mock.method(db, "channel", () => channel);
+  t.mock.method(channel, "on", (type: string, filter: object, handler: () => void) => {
+    assert.equal(type, "postgres_changes");
+    assert.deepEqual(filter, { event:"INSERT", schema:"public", table:"workspace_messages", filter:"workspace_id=eq." + workspace.id });
+    insert = handler;
+    return channel;
+  });
+  t.mock.method(channel, "subscribe", (handler: typeof connected) => { connected = handler; return channel; });
+  const remove = t.mock.method(db, "removeChannel", async () => "ok");
+  let calls = 0;
+  const stop = workspaceChat(db, workspace.id).subscribe(() => calls++);
+  connected("SUBSCRIBED");
+  insert();
+  connected("CHANNEL_ERROR");
+  connected("SUBSCRIBED");
+  assert.equal(calls, 3);
+  stop();
+  assert.equal(remove.mock.calls[0].arguments[0], channel);
+});
 
 test("website sends database writes through Laravel with the current user's token and exact document text", async (t) => {
   const requests: Request[] = [];
@@ -53,6 +112,8 @@ test("workspace reads reject a response for a different viewer or workspace", as
     assert.equal(new Headers(init.headers).get("Authorization"), "Bearer fixture");
     return Response.json(data);
   });
+  assert.deepEqual(await store.load(), { ...data, announcements: [], announcementsUnavailable: true });
+  Object.assign(data, { announcements: [{ title: "Team update", body: "Ready" }] });
   assert.deepEqual(await store.load(), data);
   data.userId = "other";
   await assert.rejects(store.load(), /account changed/);

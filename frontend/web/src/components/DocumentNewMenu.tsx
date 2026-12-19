@@ -1,3 +1,4 @@
+import { usePhone } from "@/lib/usePhone";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { folderDestination, projectDocuments, projectFolderTree, reservedFolderName } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
@@ -15,6 +16,7 @@ const ACTIONS = [
 ] as const;
 
 export function DocumentNewMenu({ parent, project, onNewDocument }: { parent: string | null; project: string; onNewDocument: () => void }) {
+  const phone = usePhone();
   const { store, refresh, fail, dismissError } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -114,10 +116,10 @@ export function DocumentNewMenu({ parent, project, onNewDocument }: { parent: st
   return (
     <div ref={menu} className="relative shrink-0" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
       <button ref={trigger} type="button" className="btn-primary" aria-expanded={open} disabled={uploading} onClick={() => setOpen(!open)}>
-        <Icon name="plus" className="size-4" />{uploading ? "Uploading…" : "New"}<Icon name="down" className="size-3.5" />
+        <Icon name="plus" className="size-4" />{uploading ? "Uploading…" : phone ? "Create" : "New"}<Icon name="down" className="size-3.5" />
       </button>
       {open && (
-        <ul ref={panel} aria-label="New items" className="absolute right-0 top-full z-30 mt-2 w-[min(12rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface p-1.5 shadow-lg">
+        <ul ref={panel} aria-label="New items" className="absolute right-0 top-full z-30 mt-2 w-[min(12rem,calc(100vw-2rem))] rounded-xl border border-line material p-1.5 shadow-lg">
           {ACTIONS.map(({ id, label, icon }) => <li key={id} className={id === "document" ? "mt-1 border-t border-line pt-1" : ""}>
             <button type="button" className="pressable flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-accent-soft hover:text-accent"
               onClick={() => choose(id)}>

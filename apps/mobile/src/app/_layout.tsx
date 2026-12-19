@@ -1,3 +1,4 @@
+import { HeaderFill } from '../components/ui';
 import { useFonts } from 'expo-font';
 import { type } from '@cohivra/shared';
 import { faces, font } from '../lib/fonts';
@@ -8,7 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Gate } from '../components/Gate';
 import { BarButton, useColors } from '../components/ui';
 
-const SHEETS = [['new-project', 'New project'], ['new-meeting', 'New meeting']] as const;
+const SHEETS = [['new-project', 'New project'], ['new-meeting', 'New meeting'], ['new-task', 'New task']] as const;
 
 export default function RootLayout() {
   const dark = useColorScheme() === 'dark';
@@ -22,15 +23,13 @@ export default function RootLayout() {
       <ThemeProvider value={theme}>
         <StatusBar style="auto" />
         <Gate>
-          <Stack screenOptions={{ headerTintColor: c.accent, headerTitleStyle: { color: c.ink, fontFamily: font.bold, fontSize: type.title }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal' }}>
+          <Stack screenOptions={{ headerTintColor: c.accent, headerTitleStyle: { color: c.ink, fontFamily: font.display, fontSize: type.title }, headerShadowVisible: false, headerBackground: () => <HeaderFill />, headerBackButtonDisplayMode: 'minimal' }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="task/[id]" options={{ title: 'Task' }} />
-            <Stack.Screen name="ticket/[id]" options={{ title: 'QA ticket' }} />
+            <Stack.Screen name="chat" options={{ headerShown: false }} />
             <Stack.Screen name="document/[id]" options={{ title: 'Document' }} />
-            <Stack.Screen name="meeting/[id]" options={{ title: 'Meeting' }} />
-            <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+            <Stack.Screen name="announcements" options={{ headerShown: false }} />
             {SHEETS.map(([name, title]) => (
-              <Stack.Screen key={name} name={name} options={{ title, presentation: 'modal', headerLeft: () => <BarButton label="Cancel" onPress={() => router.back()} /> }} />
+              <Stack.Screen key={name} name={name} options={{ title, presentation: 'modal', headerTitleAlign: 'center', headerLeft: () => <BarButton label="Cancel" onPress={() => router.back()} /> }} />
             ))}
           </Stack>
         </Gate>

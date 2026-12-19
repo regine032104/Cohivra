@@ -5,7 +5,7 @@ import { Stack } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Linking } from 'react-native';
 import { Filter, FilterBar } from './Filters';
-import { Empty, Group, IconButton, IconTile, Row, Screen, SearchField, T, type IconName } from './ui';
+import { Button, Empty, Group, IconButton, IconTile, Row, Screen, SearchField, T, type IconName } from './ui';
 import { shareFile } from '../lib/documents';
 import { archiveDocument, sendFile } from '../lib/files';
 
@@ -74,13 +74,15 @@ export function WorkspaceFiles({ controls, project }: { controls: ReactNode; pro
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Files', headerRight: canEdit ? () => (busy ? <ActivityIndicator /> : <IconButton icon="add" label="Add files" onPress={() => void upload()} />) : undefined }} />
+      <Stack.Screen options={{ title: 'Files', headerRight: canEdit ? () => (busy ? <ActivityIndicator /> : <Button label="+ Create" onPress={() => void upload()} />) : undefined }} />
       <Screen tools={<>
         {controls}
-        <SearchField label="Search files" value={query} onChangeText={setQuery} />
-        <FilterBar active={!!(query || kind)} onClear={() => { setQuery(''); setKind(''); }}>
-          <Filter label="Type" value={kind} onChange={setKind} options={[{ id: '', label: 'All types' }, ...FILE_KINDS, { id: 'link', label: 'Links' }]} />
-        </FilterBar>
+        {(shown.length + resources.length > 10 || !!query || !!kind) && <>
+          <SearchField label="Search files" value={query} onChangeText={setQuery} />
+          <FilterBar active={!!(query || kind)} onClear={() => { setQuery(''); setKind(''); }}>
+            <Filter label="Type" value={kind} onChange={setKind} options={[{ id: '', label: 'All types' }, ...FILE_KINDS, { id: 'link', label: 'Links' }]} />
+          </FilterBar>
+        </>}
       </>}>
         <Group>
           {shown.map((d) => (

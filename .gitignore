@@ -11,6 +11,12 @@ dist/
 .codex/
 .DS_Store
 *.log
+/tmp/
+*.jks
+*.keystore
+credentials.json
+*.aab
+*.apk
 backend/supabase/.temp/
 .cohivra-tools/
 backend/api/vendor/

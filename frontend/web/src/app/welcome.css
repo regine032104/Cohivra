@@ -1,59 +1,63 @@
+/* Landing page and workspace shortcuts. */
 .welcome {
-  background:radial-gradient(ellipse at 70% 88%,#0a2f62,transparent 45%),#070e1e;
-  color:#f9fbff;min-height:100dvh;font-family:var(--font-display);isolation:isolate;
+  min-height:100dvh;display:flex;flex-direction:column;isolation:isolate;position:relative;
+  color:var(--c-ink);background:var(--scene)
 }
-.welcome header,.welcome footer {
-  display:flex;align-items:center;justify-content:space-between;gap:1rem;
-  width:min(89%,90rem);margin:auto;padding-block:clamp(1.2rem,3vw,2.75rem)
+.welcome .scene-art {opacity:.65}
+.welcome-actions {display:flex;align-items:center;gap:1rem}
+.welcome :is(header,main) {width:min(88%,83rem);margin:auto}
+.welcome header,.welcome footer,.welcome header nav {display:flex;align-items:center;justify-content:space-between;gap:clamp(.8rem,2.5vw,3rem)}
+.welcome header {padding-block:clamp(1.25rem,3.7vh,3rem)}
+.welcome header nav a {font-size:.92rem;color:var(--c-ink);padding-block:.55rem;border-bottom:1px solid transparent}
+.welcome header nav a:is(:hover,[aria-current]) {border-color:currentColor}
+.welcome header {margin-block:0}
+.welcome main {display:flex;flex-direction:column;flex:1}
+.welcome-hero {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:4%;flex:1;padding:clamp(2rem,7vh,6rem) 0}
+.welcome .welcome-hero h1 {color:var(--c-ink);font:700 clamp(3rem,6.6vw,6.25rem)/.96 var(--font-body);letter-spacing:-.067em}
+.welcome-copy p {max-width:25rem;margin:1.3rem 0 1.55rem;color:var(--c-muted);line-height:1.5;font-size:clamp(1rem,1.27vw,1.22rem);text-wrap:balance}
+.welcome .btn-primary,.work-shell :is(.overview-actions,.dashboard-actions,.heading-actions) .btn-primary {
+  border-radius:999px;padding-inline:1.18rem;gap:.7rem
 }
-.welcome header nav {display:flex;align-items:center;gap:clamp(1rem,3vw,3rem);font-size:.92rem;font-weight:500;color:#c7d4ed}
-.welcome header nav a {padding-block:.8rem;position:relative}
-.welcome a:focus-visible {outline-color:#70dfff}
-.welcome header nav a:is(:hover,[aria-current]) {color:white}
-.welcome header nav [aria-current]::after {
-  content:"";position:absolute;inset:auto 0 0;height:2px;background:#3fccff;box-shadow:0 0 10px #0c96ff
+.welcome .btn-primary:hover {transform:translateY(-1px)}
+.welcome footer {padding:1.6rem 0 2.5rem;border-top:1px solid var(--c-line);color:var(--c-muted)}
+
+.workspace-links {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.6rem,1vw,1.25rem)}
+.workspace-links a {
+  display:flex;min-width:0;align-items:center;gap:.65rem;position:relative;
+  padding:.7rem .95rem;border-radius:17px;color:var(--c-ink);
+  background:var(--glass);box-shadow:var(--glass-shadow);border:1px solid var(--glass-line);
+  transition:transform .18s,border-color .18s;
 }
-.welcome .btn-primary {background:linear-gradient(110deg,#004eff,#006ae4 65%,#139fd9);color:white;gap:12px;font-weight:650;box-shadow:0 4px 23px #0053ff35}
-.welcome .btn-primary span {font-size:1.25rem;line-height:1}
-.welcome-copy {text-align:center;padding:clamp(1rem,2vw,2rem) 1rem 0}
-.welcome-eyebrow {display:flex;align-items:center;justify-content:center;gap:1rem;color:#219bff;font-size:clamp(1.3rem,2.75vw,2.6rem);font-style:italic}
-.welcome-eyebrow::before,.welcome-eyebrow::after {content:"";width:clamp(2rem,5vw,5rem);height:1px;background:linear-gradient(90deg,transparent,#3aa8ff)}
-.welcome-eyebrow::after {transform:rotate(180deg)}
-.welcome .welcome-copy h1 {font-size:clamp(2.1rem,5.55vw,5.35rem);line-height:1.06;color:white;margin:.4rem auto 1rem;letter-spacing:-.048em}
-.welcome-copy h1 span {
-  display:block;width:fit-content;max-width:100%;margin:auto;
-  background:linear-gradient(24deg,#006aff 4%,#12afff 54%,#6ff7ff);color:transparent;background-clip:text
+.workspace-links a:hover {transform:translateY(-2px);border-color:#b5dbff}
+.workspace-links .shortcut-icon {
+  display:grid;place-items:center;flex:none;width:2.75rem;aspect-ratio:1;padding:.65rem;
+  border-radius:50%;background:var(--c-accent-soft);color:var(--c-accent)
 }
-.welcome-copy h1 + p {font-size:clamp(1rem,1.7vw,1.5rem);color:#e0e7f7;text-wrap:balance}
-.welcome-copy::after {content:"";display:block;height:3px;width:5rem;margin:1.45rem auto 0;background:linear-gradient(90deg,transparent,#08aaff,#59ddff,transparent);box-shadow:0 0 14px #178affab}
-.welcome-photo {
-  position:relative;z-index:-1;width:100%;height:auto;margin:max(-10vw,-11rem) auto 0;
-  mask-image:linear-gradient(transparent,#000 24%,#000 83%,transparent);
+.workspace-links strong {display:block;font:650 clamp(.9rem,1.2vw,1.17rem)/1.25 var(--font-body);letter-spacing:-.025em}
+.workspace-links small {display:block;color:var(--c-muted);font-size:.78rem;line-height:1.28;margin-top:.21rem}
+.workspace-links i {margin-left:auto;align-self:flex-start;font-style:normal;font-size:.95rem;color:var(--c-muted)}
+.welcome .workspace-links {grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(.7rem,1.5vw,1.5rem)}
+.welcome .workspace-links a {
+  flex-direction:column;align-items:flex-start;gap:clamp(1.25rem,2.9vw,3rem);padding:clamp(1rem,1.9vw,2rem);
+  border-radius:var(--radius-lg);
 }
-.welcome #features {
-  width:min(86%,66rem);margin:-4.5vw auto 1.5rem;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(.65rem,1.6vw,1.5rem)
+.welcome .workspace-links a:is(:hover,:focus-visible) {border-color:var(--c-accent)}
+.welcome .shortcut-icon {
+  width:clamp(3rem,4.5vw,4.75rem);padding:clamp(.73rem,1vw,1.05rem);border-radius:32%;
+  color:var(--c-accent);background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--control-shadow);
 }
-.welcome #features a {
-  background:linear-gradient(137deg,#fffffff5,#d6e0f9cf);backdrop-filter:var(--blur);color:#07132e;border:1px solid #e8f4ff;border-radius:15px;
-  display:grid;place-items:center;gap:.6rem;padding:clamp(.85rem,2vw,1.8rem) .4rem;font-weight:700;letter-spacing:-.02em
-}
-.welcome #features span {display:grid;place-items:center;color:#0559de}
-.welcome #features svg {width:1.8rem;height:1.8rem}
-.welcome #features a:is(:nth-child(2),:hover,:focus-visible) span {color:#63d4ff}
-.welcome #features a:is(:nth-child(2),:hover,:focus-visible) {
-  color:white;background:linear-gradient(153deg,#153a80,#070e1e 70%);box-shadow:inset 0 1px 6px #297dff,0 0 20px #1574fe66;border-color:#4395ff
-}
-.welcome #features a:hover {transform:translateY(-3px)}
-.welcome footer {border-top:1px solid #203859;color:#d4e5ff}
-.login-scene {background:linear-gradient(90deg,#040c1caa,#071122c9),url(/cohivra-studio.webp) center/cover}
-.login-scene .entry-panel {background:var(--frost);backdrop-filter:var(--blur);border-color:var(--glass-line);box-shadow:0 22px 80px #0006,inset 0 1px 0 #ffffff35;border-radius:20px}
+.welcome .workspace-links i {position:absolute;right:1.1rem;top:1.1rem;border-radius:50%;display:grid;place-items:center;width:1.75rem;height:1.75rem;background:var(--action);color:white;box-shadow:var(--glow)}
+.welcome .workspace-links strong {font-size:clamp(1.1rem,1.6vw,1.55rem)}
+.welcome .workspace-links small {font-size:.88rem}
+
 @media(max-width:50rem) {
   .welcome header nav {display:none}
-  .welcome header .btn-primary {padding-inline:.85rem;font-size:.78rem}
-  .welcome .brand {font-size:1.12rem}
-  .welcome #features {grid-template-columns:repeat(2,1fr);font-size:.86rem}
-  .welcome-photo {margin-top:-5vw}
-}
-@media(forced-colors:active) {
-  .welcome-copy h1 span,.overview-header h1 span {color:CanvasText}
+  .welcome header .btn-primary {padding-inline:.82rem;font-size:.8rem}
+  .welcome .brand {font-size:1.1rem}
+  .welcome-hero {grid-template-columns:1fr;gap:2rem;padding-block:1.75rem}
+  .welcome-actions {gap:.5rem}
+  .welcome .theme-toggle {width:2.25rem;height:2.25rem}
+  .welcome .workspace-links a {padding:.9rem}
+  .welcome .workspace-links i {width:1.15rem;height:1.15rem;right:.6rem;top:.6rem;font-size:.8rem}
+  .welcome .workspace-links small {font-size:.74rem}
 }

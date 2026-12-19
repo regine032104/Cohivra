@@ -13,6 +13,7 @@ import "@cohivra/editor/editor.css";
 import "./app/workspace.css";
 import "./app/workflows.css";
 import "./app/welcome.css";
+import "./app/collaboration.css";
 
 const tokens = document.createElement("style");
 tokens.textContent = cssVariables();

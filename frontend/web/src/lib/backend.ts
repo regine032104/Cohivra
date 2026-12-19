@@ -35,6 +35,7 @@ export function createWebCloudStore(db: SupabaseClient, workspace: Workspace, us
       const data = await response.json().catch(() => null);
       if (!response.ok || !data) throw new Error(data?.message || "Cannot load the workspace. Check the Cohivra API.");
       if (data.userId !== userId || data.workspace?.id !== workspace.id) throw new Error("Workspace or account changed. Please reload.");
+      if (!Array.isArray(data.announcements)) return { ...data, announcements: [], announcementsUnavailable: true };
       return data;
     },
   };

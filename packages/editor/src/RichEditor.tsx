@@ -16,6 +16,11 @@ export interface RichEditorProps {
   initial: PageBody;
   onChange: (body: PageBody) => void;
   editable?: boolean;
+  /** Continuous message input with a short formatting bar, without document pagination. */
+  message?: boolean;
+  /** A continuous meeting document with headings and action lists. */
+  notes?: boolean;
+  renderTools?: (editor: Editor) => ReactNode;
   placeholder?: string;
   showWordCount?: boolean;
   appendRef?: Ref<(content: RichNode[]) => boolean>;
@@ -52,7 +57,8 @@ const essence = (doc: RichNode) => {
   return JSON.stringify(content);
 };
 
-export function RichEditor({ initial, onChange, editable = true, placeholder, incoming, showWordCount = true, appendRef, commenter }: RichEditorProps) {
+export function RichEditor({ initial, onChange, editable = true, message: shortMessage = false, notes = false, renderTools, placeholder, incoming, showWordCount = true, appendRef, commenter }: RichEditorProps) {
+  const message = shortMessage || notes;
   // The page numbers choice is kept as saved; it has no switch on the page any more.
   const pageNumbers = initial.pageNumbers;
   const [zoom, setZoom] = useState(1);
@@ -90,7 +96,7 @@ export function RichEditor({ initial, onChange, editable = true, placeholder, in
       latest.current.onChange({ ...initial, doc, pageNumbers: latest.current.pageNumbers, comments: kept() });
     },
     editorProps: {
-      attributes: { class: 'ce-content', spellcheck: 'true', 'aria-label': 'Document text' },
+      attributes: { class: 'ce-content', spellcheck: 'true', 'aria-label': shortMessage ? 'Announcement message' : 'Document text' },
       handlePaste: (_view, event) => {
         const files = pictures(event.clipboardData?.files);
         // Text copied from a word processor also carries a picture of itself; the text wins.
@@ -106,7 +112,8 @@ export function RichEditor({ initial, onChange, editable = true, placeholder, in
       },
       handleKeyDown: (_view, event) => {
         if (!(event.ctrlKey || event.metaKey)) return false;
-        if (event.key === 'f') { setFinding(true); event.preventDefault(); return true; }
+        if (message && event.key === 'Enter') return true; // No page breaks in messages.
+        if (!message && event.key === 'f') { setFinding(true); event.preventDefault(); return true; }
         if (event.key === 'k') { setLinking(self.current?.getAttributes('link').href ?? ''); event.preventDefault(); return true; }
         return false;
       },
@@ -217,18 +224,19 @@ export function RichEditor({ initial, onChange, editable = true, placeholder, in
   if (!editor) return <div className="ce-root ce-loading">Opening the editor…</div>;
 
   return (
-    <div className="ce-root" data-full={full || undefined}>
+    <div className="ce-root" data-full={full || undefined} data-message={message || undefined}>
       {editable && (toolbar ? (
         <div className="ce-head">
-          <Toolbar editor={editor} full={full} setFull={setFull} onFind={() => setFinding(!finding)} onLink={() => setLinking(editor.getAttributes('link').href ?? '')} />
-          <ToolbarOptions onHide={() => setToolbar(false)} />
+          <Toolbar notes={notes} editor={editor} message={message} full={full} setFull={setFull} onFind={() => setFinding(!finding)} onLink={() => setLinking(editor.getAttributes('link').href ?? '')} />
+          {!message && <ToolbarOptions onHide={() => setToolbar(false)} />}
         </div>
       ) : (
         <div className="ce-head ce-head-min">
           <button type="button" className="ce-btn ce-show" title="Show toolbar (Esc)" onClick={() => setToolbar(true)}><Icon d={ICONS.chevron} />Show toolbar <span className="ce-hint">Esc</span></button>
         </div>
       ))}
-      {editable && <Context editor={editor} />}
+      {renderTools?.(editor)}
+      {editable && !message && <Context editor={editor} />}
       {finding && <Find editor={editor} onClose={() => setFinding(false)} />}
       {linking !== null && (
         <form className="ce-bar ce-panel" onSubmit={(e) => {
@@ -244,7 +252,7 @@ export function RichEditor({ initial, onChange, editable = true, placeholder, in
           <button type="button" className="ce-btn" onClick={() => setLinking(null)}>Cancel</button>
         </form>
       )}
-      <div className="ce-body">
+      {message ? <EditorContent className="ce-message-body" editor={editor} /> : <div className="ce-body">
         <div className="ce-scroll" ref={scroller} onPointerDown={letGo} role="region" aria-label="Document pages" tabIndex={0}>
           <div className="ce-page" ref={paper} style={{ zoom }}>
             <EditorContent editor={editor} />
@@ -254,9 +262,9 @@ export function RichEditor({ initial, onChange, editable = true, placeholder, in
           <CommentPanel editor={editor} comments={comments} composing={composing} me={commenter}
             onAdd={addComment} onCancel={() => setComposing(null)} onReply={replyTo} onResolve={resolve} onDelete={discard} />
         )}
-      </div>
+      </div>}
       {commenter && !composing && <CommentButton editor={editor} onPick={setComposing} />}
-      <Status editor={editor} showWords={showWordCount} zoom={zoom} setZoom={setZoom} />
+      {!message && <Status editor={editor} showWords={showWordCount} zoom={zoom} setZoom={setZoom} />}
       {drawing && (
         <Annotator src={drawing.src} original={drawing.original} notes={drawing.notes} onClose={() => setDrawing(null)}
           onSave={(result) => {
@@ -342,7 +350,7 @@ function ToolbarOptions({ onHide }: { onHide: () => void }) {
   );
 }
 
-function Toolbar({ editor, full, setFull, onFind, onLink }: { editor: Editor; full: boolean; setFull: (f: boolean) => void; onFind: () => void; onLink: () => void }) {
+function Toolbar({ editor, notes, message, full, setFull, onFind, onLink }: { editor: Editor; notes: boolean; message: boolean; full: boolean; setFull: (f: boolean) => void; onFind: () => void; onLink: () => void }) {
   const picker = useRef<HTMLInputElement>(null);
   const s = useEditorState({
     editor,
@@ -371,50 +379,62 @@ function Toolbar({ editor, full, setFull, onFind, onLink }: { editor: Editor; fu
 
   return (
     <div className="ce-bar ce-toolbar" role="toolbar" aria-label="Formatting">
-      <Btn label="Undo" disabled={!s.undo} onClick={() => chain().undo().run()}><Icon d={ICONS.undo} /></Btn>
-      <Btn label="Redo" disabled={!s.redo} onClick={() => chain().redo().run()}><Icon d={ICONS.redo} /></Btn>
-      <Btn label="Insert page" onClick={() => chain().insertPage().run()}><Icon d={ICONS.page} />Insert page</Btn>
-      <span className="ce-sep" />
-      <select className="ce-select" aria-label="Style" value={s.level} onChange={(e) => { const l = Number(e.target.value) as 0 | 1 | 2 | 3; if (l) chain().setHeading({ level: l }).run(); else chain().setParagraph().run(); }}>
-        <option value={0}>Normal text</option><option value={1}>Heading</option><option value={2}>Subheading</option><option value={3}>Small heading</option>
-      </select>
-      <select className="ce-select" aria-label="Font" value={s.font} onChange={(e) => { if (e.target.value) chain().setFontFamily(e.target.value).run(); else chain().unsetFontFamily().run(); }}>
-        <option value="">Font</option>{FONTS.map((f) => <option key={f} value={f}>{f}</option>)}
-      </select>
-      <select className="ce-select" aria-label="Text size" value={s.size} onChange={(e) => { if (e.target.value) chain().setFontSize(e.target.value).run(); else chain().unsetFontSize().run(); }}>
-        <option value="">Size</option>{SIZES.map((n) => <option key={n} value={`${n}pt`}>{n}</option>)}
-      </select>
-      <span className="ce-sep" />
+      {(!message || notes) && <>
+        <Btn label="Undo" disabled={!s.undo} onClick={() => chain().undo().run()}><Icon d={ICONS.undo} /></Btn>
+        <Btn label="Redo" disabled={!s.redo} onClick={() => chain().redo().run()}><Icon d={ICONS.redo} /></Btn>
+        {!notes && <Btn label="Insert page" onClick={() => chain().insertPage().run()}><Icon d={ICONS.page} />Insert page</Btn>}
+        <span className="ce-sep" />
+        <select className="ce-select" aria-label="Style" value={s.level} onChange={(e) => { const l = Number(e.target.value) as 0 | 1 | 2 | 3; if (l) chain().setHeading({ level: l }).run(); else chain().setParagraph().run(); }}>
+          <option value={0}>Normal text</option><option value={1}>Heading</option><option value={2}>Subheading</option><option value={3}>Small heading</option>
+        </select>
+      </>}
+      {!message && <>
+        <select className="ce-select" aria-label="Font" value={s.font} onChange={(e) => { if (e.target.value) chain().setFontFamily(e.target.value).run(); else chain().unsetFontFamily().run(); }}>
+          <option value="">Font</option>{FONTS.map((f) => <option key={f} value={f}>{f}</option>)}
+        </select>
+        <select className="ce-select" aria-label="Text size" value={s.size} onChange={(e) => { if (e.target.value) chain().setFontSize(e.target.value).run(); else chain().unsetFontSize().run(); }}>
+          <option value="">Size</option>{SIZES.map((n) => <option key={n} value={`${n}pt`}>{n}</option>)}
+        </select>
+        <span className="ce-sep" />
+      </>}
       <Btn label="Bold" active={s.bold} onClick={() => chain().toggleBold().run()}><b>B</b></Btn>
       <Btn label="Italic" active={s.italic} onClick={() => chain().toggleItalic().run()}><i>I</i></Btn>
       <Btn label="Underline" active={s.underline} onClick={() => chain().toggleUnderline().run()}><u>U</u></Btn>
-      <Btn label="Strikethrough" active={s.strike} onClick={() => chain().toggleStrike().run()}><s>S</s></Btn>
-      <label className="ce-color" title="Text color">A<input type="color" aria-label="Text color" value={/^#[0-9a-f]{6}$/i.test(s.color) ? s.color : '#111111'} onChange={(e) => chain().setColor(e.target.value).run()} /></label>
-      <Btn label="Highlight" active={s.highlight} onClick={() => chain().toggleHighlight({ color: '#fff2a8' }).run()}><span className="ce-mark">ab</span></Btn>
-      <Btn label="Clear formatting" onClick={() => chain().unsetAllMarks().clearNodes().run()}>T×</Btn>
-      <span className="ce-sep" />
-      {(['left', 'center', 'right', 'justify'] as const).map((a) => <Btn key={a} label={`Align ${a}`} active={s.align === a} onClick={() => chain().setTextAlign(a).run()}><Icon d={ICONS[a]} /></Btn>)}
+      {!message && <>
+        <Btn label="Strikethrough" active={s.strike} onClick={() => chain().toggleStrike().run()}><s>S</s></Btn>
+        <label className="ce-color" title="Text color">A<input type="color" aria-label="Text color" value={/^#[0-9a-f]{6}$/i.test(s.color) ? s.color : '#111111'} onChange={(e) => chain().setColor(e.target.value).run()} /></label>
+        <Btn label="Highlight" active={s.highlight} onClick={() => chain().toggleHighlight({ color: '#fff2a8' }).run()}><span className="ce-mark">ab</span></Btn>
+        <Btn label="Clear formatting" onClick={() => chain().unsetAllMarks().clearNodes().run()}>T×</Btn>
+        <span className="ce-sep" />
+        {(['left', 'center', 'right', 'justify'] as const).map((a) => <Btn key={a} label={`Align ${a}`} active={s.align === a} onClick={() => chain().setTextAlign(a).run()}><Icon d={ICONS[a]} /></Btn>)}
+      </>}
       <span className="ce-sep" />
       <Btn label="Bulleted list" active={s.bullets} onClick={() => chain().toggleBulletList().run()}><Icon d={ICONS.bullets} /></Btn>
       <Btn label="Numbered list" active={s.numbers} onClick={() => chain().toggleOrderedList().run()}><Icon d={ICONS.numbers} /></Btn>
-      <Btn label="Checklist" active={s.checks} onClick={() => chain().toggleTaskList().run()}><Icon d={ICONS.checks} /></Btn>
-      <Btn label="Decrease indent" onClick={() => indent(-1)}><Icon d={ICONS.outdent} /></Btn>
-      <Btn label="Increase indent" onClick={() => indent(1)}><Icon d={ICONS.indent} /></Btn>
-      <select className="ce-select" aria-label="Line spacing" value={s.line} onChange={(e) => layout({ lineHeight: Number(e.target.value) || null })}>
-        <option value="">Line spacing</option>{[1, 1.15, 1.5, 2].map((n) => <option key={n} value={n}>{n} lines</option>)}
-      </select>
-      <select className="ce-select" aria-label="Space after paragraph" value={s.after} onChange={(e) => layout({ spaceAfter: e.target.value === '' ? null : Number(e.target.value) })}>
-        <option value="">Paragraph space</option><option value="0">None</option><option value="8">Small</option><option value="16">Medium</option><option value="28">Large</option>
-      </select>
+      {(!message || notes) && <>
+        <Btn label="Checklist" active={s.checks} onClick={() => chain().toggleTaskList().run()}><Icon d={ICONS.checks} /></Btn>
+        <Btn label="Decrease indent" onClick={() => indent(-1)}><Icon d={ICONS.outdent} /></Btn>
+        <Btn label="Increase indent" onClick={() => indent(1)}><Icon d={ICONS.indent} /></Btn>
+      </>}
+      {!message && <>
+        <select className="ce-select" aria-label="Line spacing" value={s.line} onChange={(e) => layout({ lineHeight: Number(e.target.value) || null })}>
+          <option value="">Line spacing</option>{[1, 1.15, 1.5, 2].map((n) => <option key={n} value={n}>{n} lines</option>)}
+        </select>
+        <select className="ce-select" aria-label="Space after paragraph" value={s.after} onChange={(e) => layout({ spaceAfter: e.target.value === '' ? null : Number(e.target.value) })}>
+          <option value="">Paragraph space</option><option value="0">None</option><option value="8">Small</option><option value="16">Medium</option><option value="28">Large</option>
+        </select>
+      </>}
       <span className="ce-sep" />
       <Btn label="Link" active={s.link} onClick={onLink}><Icon d={ICONS.link} /></Btn>
       <Btn label="Insert picture or screenshot" onClick={() => picker.current?.click()}><Icon d={ICONS.image} /></Btn>
       <input ref={picker} type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden onChange={(e) => { const files = pictures(e.target.files); e.target.value = ''; if (files.length) void insertPictures(editor, files); }} />
-      <Btn label="Insert table" onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><Icon d={ICONS.table} /></Btn>
-      <Btn label="Divider line" onClick={() => chain().setHorizontalRule().run()}>—</Btn>
-      <span className="ce-sep" />
-      <Btn label="Find and replace" onClick={onFind}><Icon d={ICONS.find} /></Btn>
-      <Btn label={full ? 'Leave full screen' : 'Full screen'} active={full} onClick={() => setFull(!full)}><Icon d={ICONS.full} /></Btn>
+      {(!message || notes) && <>
+        <Btn label="Insert table" onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><Icon d={ICONS.table} /></Btn>
+        <Btn label="Divider line" onClick={() => chain().setHorizontalRule().run()}>—</Btn>
+        <span className="ce-sep" />
+        <Btn label="Find and replace" onClick={onFind}><Icon d={ICONS.find} /></Btn>
+        {!notes && <Btn label={full ? 'Leave full screen' : 'Full screen'} active={full} onClick={() => setFull(!full)}><Icon d={ICONS.full} /></Btn>}
+      </>}
     </div>
   );
 }

@@ -34,7 +34,12 @@ button:enabled { cursor:pointer }
 [role=search] select { max-width:12.5rem }
 .panel,.settings-stack>section,.card,.board-scroll { border:1px solid var(--c-line); background:var(--c-surface); border-radius:var(--radius-lg); min-width:0 }
 .panel,.settings-stack>section { padding:1.15rem }
-.panel-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.6rem; margin-bottom:.6rem }
+.announcement-list { grid-template-columns:minmax(0,1fr); overflow-wrap:anywhere }
+.announcement-list textarea.field { min-height:8rem }
+.announcement-heading button.btn-primary { flex:none; padding:0; width:2.75rem; height:2.75rem }
+#main .announcement-heading h1 { font-size:clamp(1.1rem,5.8vw,1.35rem) }
+.panel-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.35rem .75rem; margin-bottom:.625rem; overflow-wrap:anywhere }
+.panel-heading > a { white-space:nowrap }
 .panel-heading a,.text-link { font-size:.86rem; font-weight:610; color:var(--c-accent) }
 .panel-heading a:hover,.text-link:hover,.row-link:hover { text-decoration:underline }
 .studio-columns { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:1.5rem; align-items:start }
@@ -325,7 +330,7 @@ dialog::backdrop { backdrop-filter:none!important }
 @media(max-width:47.99rem) {
   .section-heading { background:none; padding:0 }
   .section-heading .heading-copy {
-    padding:1rem; flex-basis:100%; border-radius:var(--radius-lg);
+    padding:1rem; flex-basis:9rem; border-radius:var(--radius-lg);
     background:var(--c-surface);
   }
   #main .section-heading h1 { font-size:var(--type-display) }
@@ -372,13 +377,23 @@ dialog::backdrop { backdrop-filter:none!important }
 @media(max-height:28rem) { .date-picker { position:static } }
 
 @media(max-width:47.99rem) {
-  .notifications-page .section-heading .heading-copy { flex-basis:0 }
-  .notifications-page .heading-actions { align-self:flex-start }
+  .phone-meeting-filters { display:flex; align-items:center; gap:.5rem; padding-bottom:.65rem }
+  .phone-meeting-filters .segments { flex:1; min-width:0; max-width:17rem }
+  .phone-meeting-filters .segments button { padding-inline:.2rem; font-size:.82rem }
+  .phone-meeting-filters select.field {
+    width:42%; min-width:0; min-height:2.75rem; padding-inline:.5rem; font-size:.85rem; text-overflow:ellipsis;
+  }
   .notifications-page .notification-filters { gap:.5rem }
   .notifications-page .segments { min-width:0; flex:1; max-width:16rem }
   .notifications-page .notification-filters > button { flex-shrink:0 }
   .task-view-tools .segments { min-width:0; flex:1; max-width:25rem }
-  .task-view-tools .btn-primary { min-height:2.75rem; gap:.25rem; padding-inline:.65rem }
+  .project-search-row { display:flex; align-items:center; gap:.5rem; width:100%; min-width:0 }
+  .project-search-row > span { flex:1; min-width:0 }
+  .project-search-row input[type=search]:placeholder-shown { padding-right:.25rem }
+  [role=search] .project-search-row > * + select.field { flex:0 0 40%; max-width:10rem; min-width:0; text-overflow:ellipsis }
+  .page-tools:has(.task-view-tools) .heading-copy { flex-basis:0 }
+  .page-tools:has(.task-view-tools) .heading-actions { max-width:60% }
+  .page-tools:has(.task-view-tools) select.field { min-width:0; max-width:100%; text-overflow:ellipsis }
   .phone-task { display:grid; grid-template-columns:1fr auto; padding:0 }
   .phone-task > a { grid-area:1/1/2/-1 }
   .phone-task:has(> button) a { padding-bottom:3.65rem }
@@ -390,24 +405,13 @@ dialog::backdrop { backdrop-filter:none!important }
   .section-heading .heading-actions .btn-primary,
   .section-heading .heading-actions button[aria-haspopup=dialog] { padding-inline:.55rem; gap:.25rem; font-size:.82rem }
   .segments[aria-label="Show"] button { font-size:.8rem; padding-inline:.2rem }
-  .task-view-tools .btn-primary { font-size:.82rem; padding-inline:.5rem }
   [role=search] select { flex-basis:7rem }
 }
 
-@media(max-width:47.99rem) {
-  .task-view-tools .segments button { padding-inline:0 }
+@media(max-width:22.5rem) {
+  .phone-meeting-filters .segments button { font-size:.78rem; padding-inline:0 }
 }
 
-@media(max-width:23.5rem) {
-  /* Give the two longer labels extra room without moving the selected background. */
-  .task-view-tools .segments { grid-template-columns:1fr 1.4fr 1.4fr 1fr }
-  .task-view-tools .segments .slider { display:none }
-  .task-view-tools .segments button[aria-pressed=true] { background:var(--action); box-shadow:var(--glow) }
-}
-
-@media(max-width:22rem) {
-  .task-view-tools .btn-primary svg { display:none }
-}
 
 @media screen {
   :root {

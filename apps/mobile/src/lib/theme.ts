@@ -6,7 +6,7 @@ import { Appearance } from 'react-native';
 export interface Theme { mode: ThemeMode; accent: AccentName }
 
 const KEY = 'cohivra.theme';
-let theme: Theme = { mode: 'system', accent: 'green' };
+let theme: Theme = { mode: 'light', accent: 'blue' };
 const listeners = new Set<() => void>();
 
 function apply(next: Theme) {
@@ -17,9 +17,9 @@ function apply(next: Theme) {
 }
 
 void AsyncStorage.getItem(KEY).then((saved) => {
-  if (!saved) return;
+  if (!saved) return apply(theme);
   const { mode, accent } = JSON.parse(saved) as Partial<Theme>;
-  apply({ mode: mode === 'light' || mode === 'dark' ? mode : 'system', accent: accent && accent in ACCENTS ? accent : 'green' });
+  apply({ mode: mode === 'light' || mode === 'dark' ? mode : 'system', accent: accent && accent in ACCENTS ? accent : 'blue' });
 }).catch(() => {});
 
 export function setTheme(patch: Partial<Theme>) {

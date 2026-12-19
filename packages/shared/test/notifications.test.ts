@@ -18,7 +18,7 @@ function blank(): Snapshot {
   return {
     workspace: { id: 'local', name: 'Mine', created_at: '2026-12-01T00:00:00Z', time_zone: MANILA }, userId: 'me',
     members: [{ id: 'm', workspace_id: 'local', user_id: 'me', role: 'owner', full_name: 'Me', email: '' }],
-    projects: [], sprints: [], tasks: [], comments: [], meetings: [], recordings: [], documents: [], library_references: [], pages: [], document_folders: [],
+    projects: [], sprints: [], tasks: [], comments: [], meetings: [], recordings: [], documents: [], library_references: [], pages: [], document_folders: [], announcements: [], announcement_events: [],
   };
 }
 async function setup(store: CohivraStore) {
@@ -28,6 +28,27 @@ async function setup(store: CohivraStore) {
   return { project, task, meeting };
 }
 const kinds = async (store: CohivraStore, kind: string) => (await store.notifications.list()).filter((n) => n.kind === kind);
+
+test('local completion time is separate from review and resets on reopening', async () => {
+  const { store } = device();
+  const { task } = await setup(store);
+  const t = await task({ status: 'done' });
+  assert.ok(t.completed_at);
+  const lookup = async () => (await store.load()).tasks.find(item => item.id === t.id)!;
+  await store.update('tasks', t.id, { status: 'todo' });
+  await store.update('tasks', t.id, { status: 'in_review' });
+  const review = await lookup();
+  assert.equal(review.completed_at, null);
+  assert.ok(review.submitted_at);
+  await store.update('tasks', t.id, { status: 'done' });
+  const done = await lookup();
+  assert.ok(done.completed_at);
+  assert.equal(done.submitted_at, review.submitted_at);
+  await store.update('tasks', t.id, { priority: 'high', completed_at: null });
+  assert.equal((await lookup()).completed_at, done.completed_at);
+  await store.update('tasks', t.id, { status: 'in_review' });
+  assert.equal((await lookup()).completed_at, null);
+});
 
 test('a date-only deadline ends with that day in the workspace time zone', () => {
   assert.equal(new Date(deadlineOf('2026-12-10', MANILA)).toISOString(), '2026-12-10T16:00:00.000Z');

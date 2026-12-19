@@ -1,3 +1,4 @@
+import { usePhone } from "@/lib/usePhone";
 import { workspaceDefaults } from "@/lib/workspaceDefaults";
 import { archivedProjects } from "@/lib/projectArchive";
 import { Link, useNavigate } from "react-router-dom";
@@ -49,13 +50,14 @@ function DocumentActions({ project, folder }: { project: string; folder: string 
 }
 
 export function ProjectFolders() {
+  const phone = usePhone();
   const { data, store } = useWorkspace();
   const { archived, projects } = documentProjects(data, archivedProjects(data));
   const [query,setQuery] = useState("");
   const visible = projects.filter(p => p.name.toLowerCase().includes(query.trim().toLowerCase()));
   return <>
     <PageTools><PageHeader title="Documents" note="Your files and folders, organized by project.">
-      {!!projects.length && <SearchField label="Search projects" placeholder="Find a project" value={query} onChange={e => setQuery(e.target.value)} />}
+      {(phone ? projects.length > 10 || !!query : !!projects.length) && <SearchField label="Search projects" placeholder="Find a project" value={query} onChange={e => setQuery(e.target.value)} />}
     </PageHeader></PageTools>
     {!projects.length ? <Empty icon="folder">Each project gets a folder here. <Link to="/projects" className="font-semibold underline">Go to Projects</Link></Empty>
       : !visible.length ? <Empty icon="search">No matching projects.</Empty>
@@ -74,6 +76,7 @@ export function ProjectFolders() {
 
 export function ProjectDocuments({ project: selected, requestedFolder }: { project: Project; requestedFolder: string | null }) {
   const { data, store } = useWorkspace();
+  const phone = usePhone();
   const project = selected.id;
   const [dates, onDatesChange] = useState(ANY_DATE);
   const [sort, onSortChange] = useState("");
@@ -116,10 +119,10 @@ export function ProjectDocuments({ project: selected, requestedFolder }: { proje
         </nav>
         <div className="folder-actions flex flex-wrap items-center justify-end gap-2">
           <DocumentActions key={folder} project={project} folder={folder} />
-          {(hasFiles || hasPeriod(dates)) && <CalendarFilter hideOrder value={dates} onChange={onDatesChange}
+          {!phone && (hasFiles || hasPeriod(dates)) && <CalendarFilter hideOrder value={dates} onChange={onDatesChange}
             dateLabel="Last modified or uploaded" dates={[...pages.map(page => page.updated_at), ...documents.map(file => file.created_at)]} />}
         </div>
-        {showTools && <div className="folder-filters flex min-w-0 flex-wrap items-center gap-2" role="search" aria-label="Filter documents">
+        {showTools && (!phone || filtering || pages.length + documents.length + folders.length > 10) && <div className="folder-filters flex min-w-0 flex-wrap items-center gap-2" role="search" aria-label="Filter documents">
           <SearchField label="Search documents" placeholder="Search files and folders" value={query} onChange={(e) => setQuery(e.target.value)} />
           <div className="flex min-w-0 gap-2">
             {(types.length > 2 || kind) && <Filter label="Type" value={kind} onChange={setKind} options={types} />}
@@ -142,7 +145,7 @@ export function ProjectDocuments({ project: selected, requestedFolder }: { proje
         <ul aria-label="Folders" className={layout === "grid" ? "mb-4 grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-3" : "group-list mb-3"}>
           {folders.map((item) => <li key={item.id}>
             <Link to={documentsHref(project, item.id)} onClick={event => { if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) setQuery(""); }}
-              className={layout === "grid" ? "pressable flex min-h-14 items-center gap-3 rounded-xl border border-line bg-surface px-3 hover:bg-accent-soft" : "row min-w-0"}>
+              className={layout === "grid" ? "doc-folder pressable flex min-h-14 items-center gap-3 rounded-xl px-3" : "row min-w-0"}>
               <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent"><Icon name="folder" className="size-5" /></span>
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">{item.name}</span>
               <Icon name="forward" className="size-4 shrink-0 text-muted" />
@@ -240,7 +243,7 @@ function DocumentEntries({ pages, documents, query, project, folder, kind, filte
     const ok = rename.page ? await update("pages",rename.id,{title:name}) : await update("documents",rename.id,{name});
     if (ok) setRename(null);
   }
-  if (!entries.length && !filtering && mode==="all" && !folder) return showEmpty ? <Empty icon="documents">{canEdit ? "Use New to create a document or upload files and folders." : "No files here yet."}</Empty> : null;
+  if (!entries.length && !filtering && mode==="all" && !folder) return showEmpty ? <Empty icon="documents">{canEdit ? "Create a document or upload files and folders." : "No files here yet."}</Empty> : null;
   return <>
     <div className="doc-heading">
       <h2>Files</h2>

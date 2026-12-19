@@ -2,7 +2,7 @@ import { DUPLICATE_PROJECT_NAME, projectKey, projectNameTaken } from '@cohivra/s
 import { useWorkspace } from '@cohivra/shared/react';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Button, Input, Screen } from '../components/ui';
+import { Card, Button, Input, Screen } from '../components/ui';
 
 export default function NewProject() {
   const { data, insert, fail } = useWorkspace();
@@ -19,14 +19,16 @@ export default function NewProject() {
     setBusy(true);
     const created = await insert('projects', { name: name.trim(), description, key: projectKey(name, data.projects.map((p) => p.key)) });
     setBusy(false);
-    if (created) router.dismissTo({ pathname: '/tasks', params: { project: created.id } });
+    if (created) router.dismissTo({ pathname: '/tasks/overview', params: { project: created.id } });
   }
 
   return (
     <Screen>
+      <Card>
       <Input label="Name" value={name} onChangeText={setName} autoFocus />
       <Input label="Description (optional)" value={description} onChangeText={setDescription} multiline />
       <Button label="Create project" disabled={busy || !name.trim()} onPress={() => void create()} />
+      </Card>
     </Screen>
   );
 }

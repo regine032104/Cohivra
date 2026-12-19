@@ -1,3 +1,4 @@
+import { syncLabel } from "@cohivra/shared";
 import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "./auth";
@@ -11,7 +12,7 @@ import { MemberAvatar } from "./MemberAvatar";
 /** Desktop profile control for signing in or opening the account menu. */
 export function AccountMenu({ subtitle }: { subtitle: string }) {
   const { account, online, signOut } = useAuth();
-  const { data } = useWorkspace();
+  const { data, sync } = useWorkspace();
   const me = data.members.find(m => m.user_id === data.userId);
   const name = me?.full_name || account?.name || "Me";
   const spaces = useSpaces();
@@ -29,7 +30,7 @@ export function AccountMenu({ subtitle }: { subtitle: string }) {
 
   if (!account) {
     return <>
-      {pictureOf(me) && <Link to="/settings#profile" aria-label="My profile"><MemberAvatar userId={data.userId} large /></Link>}
+      <Link to="/settings#profile" aria-label="My profile"><MemberAvatar userId={data.userId} large /></Link>
       <Link to="/login" className="btn-quiet whitespace-nowrap" title="Log in" aria-label="Log in"><Icon name="user" /></Link>
     </>;
   }
@@ -46,6 +47,7 @@ export function AccountMenu({ subtitle }: { subtitle: string }) {
             <span className="min-w-0">
               <span className="block truncate text-[0.9375rem] font-semibold">{name}</span>
               <span className="block truncate text-[0.8125rem] text-muted">{account.email}</span>
+              <span className="block text-xs text-muted">{syncLabel[sync]}</span>
               <span className="text-sm underline">Edit profile</span>
             </span>
           </Link>

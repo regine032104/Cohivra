@@ -12,12 +12,13 @@ final class Supabase
 {
     public const TABLES = [
         'projects', 'sprints', 'tasks', 'comments', 'meetings', 'recordings',
-        'documents', 'library_references', 'pages', 'document_folders',
+        'documents', 'library_references', 'pages', 'document_folders', 'announcements', 'announcement_events',
     ];
     private const OPERATIONS = [
         'workspaces' => ['GET', 'PATCH'],
         'workspace_invites' => ['GET'],
         'notifications' => ['GET'],
+        'workspace_messages' => ['GET', 'POST'],
         'notification_prefs' => ['GET', 'POST'],
         'page_bodies' => ['GET', 'POST', 'DELETE'],
     ];

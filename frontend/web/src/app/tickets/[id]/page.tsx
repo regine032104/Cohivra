@@ -1,6 +1,6 @@
 import { Link, useParams } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { formatDate, imageInfo, imageSize, memberName, newBody, paragraphs, STATUSES, statusLabel, ticketBody, ticketDocument, type RichNode, type Task } from "@cohivra/shared";
+import { SEVERITIES, formatDate, imageInfo, imageSize, memberName, newBody, paragraphs, STATUSES, statusLabel, ticketBody, ticketDocument, type RichNode, type Task } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
 import { EditorBar, Empty, Field, Modal, PageTools, PageTransition, PrioritySelect, PriorityTag } from "@/components/ui";
 import { Icon } from "@/components/icons";
@@ -49,7 +49,7 @@ async function embedScreenshots(node: RichNode): Promise<RichNode> {
 }
 
 function Detail({ ticket }: { ticket: Task }) {
-  const { data, update, fail, canEdit } = useWorkspace();
+  const { data, update, fail, canEdit, qualityEnabled } = useWorkspace();
   const [title, setTitle] = useState(ticket.title);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -117,6 +117,8 @@ function Detail({ ticket }: { ticket: Task }) {
             </div>
             <dl className="ticket-page-fields">
               <div><dt>Project</dt><dd>{project?.name ?? "Project unavailable"}</dd></div>
+              {ticket.severity && <div><dt>Severity</dt><dd>{ticket.severity}</dd></div>}
+              {ticket.retested_by && <div><dt>Retested by</dt><dd>{memberName(data,ticket.retested_by)}</dd></div>}
               <div><dt>Priority</dt><dd><PriorityTag priority={ticket.priority} /></dd></div>
               <div><dt>Status</dt><dd>{statusLabel(ticket.status)}</dd></div>
               <div><dt>Assigned to</dt><dd>{ticket.assignee_id ? memberName(data, ticket.assignee_id) : "Unassigned"}</dd></div>
@@ -139,6 +141,10 @@ function Detail({ ticket }: { ticket: Task }) {
               {data.projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
           </Field>
+          {qualityEnabled && ticket.status !== "done" && <Field label="Blocked by (clear to unblock)"><input className="field" maxLength={500} disabled={!canEdit} key={ticket.blocked_reason} defaultValue={ticket.blocked_reason ?? ""} onBlur={e => { const reason = e.target.value.trim() || null; if (reason !== (ticket.blocked_reason ?? null)) set({ blocked_reason: reason }); }} /></Field>}
+          {qualityEnabled && <Field label="Severity"><select className="field" disabled={!canEdit} value={ticket.severity ?? ""} onChange={e => set({ severity: (e.target.value || null) as Task["severity"] })}>
+            <option value="">Unset</option>{SEVERITIES.map(level => <option key={level}>{level}</option>)}
+          </select></Field>}
           <Field label="Priority"><PrioritySelect disabled={!canEdit} value={ticket.priority} onChange={priority => set({ priority })} /></Field>
           <Field label="Status"><select className="field" disabled={!canEdit} value={ticket.status} onChange={(e) => set({ status: e.target.value as Task["status"] })}>{STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></Field>
           <Field label="Assigned to"><select className="field" disabled={!canEdit} value={ticket.assignee_id ?? ""} onChange={(e) => set({ assignee_id: e.target.value || null })}><option value="">Unassigned</option>{data.members.map((m) => <option key={m.user_id} value={m.user_id}>{m.full_name}</option>)}</select></Field>

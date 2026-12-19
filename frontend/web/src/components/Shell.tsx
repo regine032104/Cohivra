@@ -6,8 +6,10 @@ import { useWorkspace, WorkspaceProvider } from "@cohivra/shared/react";
 import { createWebStore } from "@/lib/local";
 import { supabase } from "@/lib/supabase";
 import { AccountMenu } from "./AccountMenu";
+import { SceneArt, ThemeToggle } from "./Appearance";
 import { AuthProvider, LoginScreen, NEXT_KEY, safePath, useAuth, Welcome, type Account } from "./auth";
 import { Icon, type IconName } from "./icons";
+import { WorkspaceChat } from "./WorkspaceChat";
 import { NotificationBell, NotificationsProvider, useNotifications } from "./Notifications";
 import { SpacesContext, spaceKey, type Spaces } from "./spaces";
 import { Field } from "./ui";
@@ -16,9 +18,12 @@ import { usePhone } from "@/lib/usePhone";
 import { WorkspaceSearch } from "./WorkspaceSearch";
 import { NAV } from "@/lib/navigation";
 
-/** The phone's everyday screens. Detailed planning stays on the computer, and is still reachable from More. */
+/** The phone's everyday screens. More holds shortcuts and account controls. */
+const confirmRetest = async (title: string) => window.confirm(
+  'Did you retest “' + title + '” and confirm the fix? Select OK to mark it done.'
+);
 const PHONE_NAV: readonly (readonly [string, string, IconName])[] = [
-  ["/", "Home", "home"], ["/tasks", "Tasks", "tasks"], ["/meetings", "Meetings", "meetings"], ["/notifications", "Alerts", "bell"], ["/me", "More", "grid"],
+  ["/", "Home", "home"], ["/projects", "Projects", "folder"], ["/announcements", "Team Hub", "announcement"], ["/notifications", "Alerts", "bell"], ["/me", "More", "grid"],
 ];
 
 /** Pages that work without a workspace and for people who are not signed in: the login page and invitation links. */
@@ -38,7 +43,7 @@ function PersonalGate({ children }: { children: ReactNode }) {
 
 function Workspaced({ store, children }: { store: CohivraStore; children: ReactNode }) {
   return (
-    <WorkspaceProvider store={store} fallback={(error, retry) => (
+    <WorkspaceProvider store={store} confirmRetest={confirmRetest} fallback={(error, retry) => (
       <Centered>
         {error ? (
           <>
@@ -55,14 +60,15 @@ function Workspaced({ store, children }: { store: CohivraStore; children: ReactN
 
 function Frame({ children }: { children: ReactNode }) {
   const path = useLocation().pathname;
-  const { data, error, dismissError, canEdit } = useWorkspace();
+  const { data, error, dismissError, sync, refresh, canEdit } = useWorkspace();
   const { account } = useAuth();
   const [query] = useSearchParams();
   const { unread } = useNotifications();
   const phone = usePhone();
   const matches = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`) || (href === "/meetings" && path.startsWith("/documents/")));
   const inDocuments = matches("/documents") || (path === "/meetings" && query.get("view") === "documents");
-  const matched = inDocuments ? -1 : PHONE_NAV.findIndex(([href]) => matches(href));
+  const inHub = matches("/announcements") || (matches("/meetings") && !inDocuments);
+  const matched = inDocuments ? -1 : PHONE_NAV.findIndex(([href]) => inHub ? href === "/announcements" : matches(href));
   const phoneCurrent = matched < 0 ? PHONE_NAV.length - 1 : matched;
   const view = query.get("view");
   const project = query.get("project");
@@ -76,9 +82,9 @@ function Frame({ children }: { children: ReactNode }) {
   const page = data.pages.find(p => path === "/documents/" + p.id);
   const active = path === "/projects" ? query.has("archive") ? "Archive"
     : view !== "overview" && (query.has("project") || query.has("status") || query.has("due")) ? "Tasks" : "Projects"
-    : path === "/meetings" ? view === "documents" ? "Documents" : "Meetings"
-    : path.endsWith("/minutes") ? "Meetings"
-    : matches("/documents") ? page?.kind === "mom" ? "Meetings" : "Documents"
+    : inHub || path.endsWith("/minutes") ? "Team Hub"
+    : path === "/meetings" ? "Documents"
+    : matches("/documents") ? page?.kind === "mom" ? "Team Hub" : "Documents"
     : matches("/tasks") ? "Tasks"
     : NAV.flatMap(([, items]) => [...items]).find(([href]) => matches(href))?.[1] ?? "Workspace";
   const tabs = PHONE_NAV.map(([href, label, icon], i) => (
@@ -88,17 +94,19 @@ function Frame({ children }: { children: ReactNode }) {
         <Icon name={icon} className="size-6" />
         {href === "/notifications" && unread > 0 && <span aria-hidden="true" className="tabular absolute -right-2 -top-1 grid min-w-4 place-items-center rounded-full bg-danger px-1 text-[0.625rem] font-bold leading-4 text-white">{unread > 99 ? "99+" : unread}</span>}
       </span>
-      <span className="min-w-0 max-w-full truncate">{label}{href === "/notifications" && unread > 0 && <span className="sr-only">, {unread} unread</span>}</span>
+      <span className="px-1 whitespace-nowrap">{label}{href === "/notifications" && unread > 0 && <span className="sr-only">, {unread} unread</span>}</span>
     </Link>
   ));
   const navLink = ([href, label, icon]: (typeof NAV)[number][1][number]) => (
-    <Link key={href} to={workLink(href)} aria-current={active === label ? "page" : undefined}>
+    <Link key={href} to={workLink(href)} aria-current={active === label ? "page" : undefined}
+      data-overflow={NAV[1][1].some(([url]) => url === href) || undefined}>
       <Icon name={icon} /><span>{label}</span>
     </Link>
   );
   const moreActive = NAV[2][1].some(([, label]) => label === active);
   return (
     <div className="work-shell">
+      <SceneArt />
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-surface focus:p-2">Skip to content</a>
 
       <header className="studio-top hidden md:flex">
@@ -122,6 +130,8 @@ function Frame({ children }: { children: ReactNode }) {
             </details>
           </nav>
           {!phone && <WorkspaceSearch shortcutOnly />}
+          <ThemeToggle />
+          {!phone && <WorkspaceChat key={data.workspace.id} />}
           <NotificationBell />
           <div className="studio-profile">
             <AccountMenu subtitle={data.members.find(m => m.user_id === data.userId)?.position || data.workspace.name} />
@@ -131,19 +141,22 @@ function Frame({ children }: { children: ReactNode }) {
       <div className="min-w-0">
       <main id="main" tabIndex={-1}>
         {!canEdit && <p className="mb-4 rounded-2xl bg-sunken px-4 py-3 text-sm">You can look at this work but not change it.</p>}
-        {error && (
-          <div role="alert" className="rise mb-4 flex items-center justify-between gap-3 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
-            <span>{error}</span>
-            <button className="pressable min-h-8 font-semibold underline" onClick={dismissError}>Dismiss</button>
-          </div>
-        )}
         {children}
       </main>
       </div>
 
+      {!error && (sync === "saving" || sync === "stale") && <div role="status" className="workspace-feedback">
+        {sync === "saving" ? "Saving…" : <><span>Updates unavailable. Check your connection.</span><button type="button" className="text-link" onClick={() => void refresh()}>Retry sync</button></>}
+      </div>}
+      {error && <div role="alert" className="workspace-feedback">
+        <Icon name="alert" className="mt-0.5 size-5 text-danger" />
+        <span>{/^(?:internal )?server error[.!]?$/i.test(error.trim())
+          ? "Cohivra couldn't complete the request. Check your connection and try again." : error}</span>
+        <button type="button" aria-label="Dismiss" onClick={dismissError}><Icon name="close" className="size-4" /></button>
+      </div>}
       <nav aria-label="Main" style={{ viewTransitionName: "app-tabs" }} className="material fixed inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden">
-        <div className="relative grid grid-cols-5">
-          <span aria-hidden="true" className="slider left-0 top-1 h-[calc(var(--tabbar-height)-0.5rem)] w-1/5 px-1" style={{ opacity: phoneCurrent < 0 ? 0 : 1, translate: `${Math.max(0, phoneCurrent) * 100}% 0` }}>
+        <div className="relative grid grid-cols-[repeat(5,minmax(max-content,1fr))]">
+          <span aria-hidden="true" className="slider inset-x-0 top-1 h-[calc(var(--tabbar-height)-0.5rem)] px-1" style={{ gridColumn: `${phoneCurrent + 1} / span 1` }}>
             <span className="block h-full rounded-xl bg-accent-soft" />
           </span>
           {tabs}
@@ -243,7 +256,7 @@ function Onboarding({ account, invites, create, accept }: { account: Account; in
   }
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-10">
-      <div className="rise space-y-8">
+      <div className="rise entry-panel space-y-8">
         <div>
           <h1 className="text-[1.75rem] font-bold leading-tight tracking-[-0.02em]">Welcome, {account.name.split(" ")[0]}</h1>
           <p className="mt-1 text-[0.9375rem] text-muted">Signed in as {account.email}. How would you like to start?</p>

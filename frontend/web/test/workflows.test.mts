@@ -3,8 +3,23 @@ import test from "node:test";
 import {actionItems, actionRows, bodyText, checklist, para, plainText, syncActions, type Meeting, type Snapshot} from "@cohivra/shared";
 import {minutesBody, minutesExport} from "../src/lib/meetingMinutes";
 import {timelineReport, timelinePdf} from "../src/lib/timelinePdf";
-import { activeProjects, archivedProjects, canArchive } from "../src/lib/projectArchive";
+import { activeProjects, activeProjectWork, archivedProjects, canArchive } from "../src/lib/projectArchive";
 import { workspaceDefaults } from "../src/lib/workspaceDefaults";
+import { byTaskOrder } from "../src/lib/priority";
+
+test("open tasks sort by priority, then completed tasks by latest finish, including legacy records", () => {
+  const day = (d: number) => `2026-12-0${d}T12:00:00Z`;
+  const base = { status: "done", priority: "urgent", created_at: day(1) } as const;
+  const rows = [
+    { ...base, id: "earlier", completed_at: day(4) },
+    { ...base, id: "latest", priority: "low", submitted_at: day(2), completed_at: day(5) },
+    { ...base, id: "imported", completed_at: null },
+    { ...base, id: "reviewed", submitted_at: day(3) },
+    { ...base, id: "normal", status: "todo", priority: "medium" },
+    { ...base, id: "urgent", status: "todo" },
+  ] as const;
+  assert.deepEqual([...rows].sort(byTaskOrder).map(t => t.id), ["urgent", "normal", "latest", "earlier", "reviewed", "imported"]);
+});
 
 const data = {
   members:[{user_id:"a",full_name:"Alex Lee"},{user_id:"b",full_name:"Bea Ray"}],
@@ -15,6 +30,20 @@ const data = {
   ],
   projects:[{id:"1",name:"Project A"}]
 } as unknown as Snapshot;
+
+test("phone summaries and search exclude missing, archived and unlinked work", () => {
+  const source = {
+    ...data,
+    projects: [...data.projects, { id: "2", archived_at: "2026-12-19T00:00:00Z" }],
+    meetings: ["1", "2", "missing", null].map(project_id => ({ project_id })),
+    pages: [{ kind: "mom", project_id: "1" }, { kind: "doc", project_id: "1" }, { kind: "mom", project_id: "2" }],
+  } as unknown as Snapshot;
+  const work = activeProjectWork(source);
+  assert.deepEqual(work.meetings, [source.meetings[0]]);
+  assert.deepEqual(work.pages, [source.pages[0]]);
+  assert.deepEqual(work.tasks, data.tasks.slice(0, 2));
+  assert.equal(source.meetings.length, 4);
+});
 
 test("website projects stay active at 100% and restore without changing task status", () => {
   const complete = { ...data, projects: [{ ...data.projects[0], id: "2" }] };

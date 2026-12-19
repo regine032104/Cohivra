@@ -8,7 +8,6 @@ import { useWorkspace } from "@cohivra/shared/react";
 import { minutesBody, minutesExport } from "@/lib/meetingMinutes";
 import { downloadBlob } from "@/lib/download";
 import { downloadSharePage } from "@/lib/share";
-import { Icon } from "./icons";
 import { PageTools, CopyButton, EditorBar, Field, Modal } from "./ui";
 import { Writing, type WritingHandle } from "./Writing";
 
@@ -28,7 +27,7 @@ export function Agenda({ meeting, onClose }: { meeting: Meeting; onClose: () => 
   const { data } = useWorkspace();
   const page = find(data.pages, meeting.id, "agenda");
   return (
-    <Writing page={page} file={meetingFile(meeting, "Agenda", onClose)} draftKey={`agenda-${meeting.id}`} title={`Agenda: ${meeting.title}`}
+    <Writing meetingNote page={page} file={meetingFile(meeting, "Agenda", onClose)} draftKey={`agenda-${meeting.id}`} title={`Agenda: ${meeting.title}`}
       seed={() => agendaBody(data, meeting)} create={() => filing(meeting, "agenda", "Agenda", data.userId)}
       placeholder="List what will be discussed. Add screenshots or tables where they help." />
   );
@@ -38,7 +37,7 @@ export function Notes({ meeting, onClose }: { meeting: Meeting; onClose: () => v
   const { data } = useWorkspace();
   const page = find(data.pages, meeting.id, "meeting_notes");
   return (
-    <Writing page={page} file={meetingFile(meeting, "Meeting notes", onClose)} draftKey={`notes-${meeting.id}`} title={`Meeting notes: ${meeting.title}`}
+    <Writing meetingNote page={page} file={meetingFile(meeting, "Meeting notes", onClose)} draftKey={`notes-${meeting.id}`} title={`Meeting notes: ${meeting.title}`}
       seed={() => notesBody(meeting)} create={() => filing(meeting, "meeting_notes", "Notes", data.userId)}
       placeholder="Write what is said and decided." />
   );
@@ -164,11 +163,6 @@ export function Minutes({ meeting, document }: { meeting: Meeting; document?: Pa
       <PageTools>
         <EditorBar href={meeting.project_id ? `/meetings?project=${meeting.project_id}` : "/meetings"} label="Meetings">
           {approved && <span className="text-sm text-muted">Approved by {memberName(data, meeting.approved_by ?? null)} · {formatDateTime(meeting.approved_at!)}</span>}
-          {linked.length > 0 && <button type="button" className="btn-quiet" onClick={() => setShowTasks(true)}>Linked tasks ({linked.length})</button>}
-          <Link className="btn-quiet" to={`/meetings/${meeting.id}`}>Meeting details</Link>
-          {ready && <button type="button" className="btn-quiet" aria-haspopup="dialog" onClick={() => setMore(true)}>More <Icon name="down" className="size-4" /></button>}
-          {ready && canEdit && !page && <button type="button" className="btn-quiet" onClick={() => void persist()}>Save minutes</button>}
-          {ready && canEdit && <button type="button" className="btn-primary" disabled={busy} onClick={reviewTasks}>Review action items</button>}
         </EditorBar>
         {note && <p role="status" className="mb-2 rounded-lg bg-accent-soft px-3 py-2 text-sm">{note}</p>}
       </PageTools>
@@ -204,6 +198,9 @@ export function Minutes({ meeting, document }: { meeting: Meeting; document?: Pa
       </Modal>}
       {ready && more && <Modal title="Minutes options" onClose={() => setMore(false)}>
         {close => <div className="grid gap-2 sm:grid-cols-2">
+          <Link className="btn-quiet" to={`/meetings/${meeting.id}`}>Meeting details</Link>
+          {linked.length > 0 && <button type="button" className="btn-quiet" onClick={() => { close(); setShowTasks(true); }}>Linked tasks ({linked.length})</button>}
+          {canEdit && <button type="button" className="btn-quiet" disabled={busy} onClick={() => { close(); reviewTasks(); }}>Review action items</button>}
           {canEdit && !approved && <form className="flex flex-wrap items-end gap-2 border-b border-line pb-3 sm:col-span-2"
             onSubmit={e=>{e.preventDefault();void linkProject(String(new FormData(e.currentTarget).get("project") ?? ""));}}>
             <div className="min-w-0 flex-1"><Field label="Project for meeting and minutes">
@@ -228,7 +225,7 @@ export function Minutes({ meeting, document }: { meeting: Meeting; document?: Pa
           {canEdit && !approved && <button type="button" className="btn-quiet" onClick={() => { close(); void rebuild(); }}>Rebuild from meeting</button>}
         </div>}
       </Modal>}
-      {ready && <Writing handle={writing} page={page} file={meetingFile(meeting, "Meeting minutes")} locked={approved} lockedLabel="Approved" draftKey={draftKey} title={title}
+      {ready && <Writing meetingNote noteOptions={() => setMore(true)} handle={writing} page={page} file={meetingFile(meeting, "Meeting minutes")} locked={approved} lockedLabel="Approved" draftKey={draftKey} title={title}
         minutesExport={body=>minutesExport(body,actionRows(data,meeting.id))}
         seed={() => initial ?? newBody()} create={() => filing(meeting, "mom", "Minutes", data.userId)}
         onSaved={() => { if (!meeting.has_mom) void update("meetings", meeting.id, { has_mom: true }); }}

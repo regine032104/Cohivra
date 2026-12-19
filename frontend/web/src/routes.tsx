@@ -12,6 +12,7 @@ const Meetings = lazy(() => import("./app/meetings/page"));
 const Meeting = lazy(() => import("./app/meetings/[id]/page"));
 const Minutes = lazy(() => import("./app/meetings/[id]/minutes/page"));
 const Notifications = lazy(() => import("./app/notifications/page"));
+const Announcements = lazy(() => import("./app/announcements/page"));
 const Projects = lazy(() => import("./app/projects/page"));
 const Reports = lazy(() => import("./app/reports/page"));
 const Settings = lazy(() => import("./app/settings/page"));
@@ -54,6 +55,7 @@ export function AppRoutes() {
         <Route path="/meetings/:id" element={<Meeting />} />
         <Route path="/meetings/:id/minutes" element={<Minutes />} />
         <Route path="/notifications" element={<Notifications />} />
+        <Route path="/announcements" element={<Announcements />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/timeline" element={<Projects timeline />} />
         <Route path="/reports" element={<Reports />} />

@@ -8,10 +8,10 @@ const EVENT = "cohivra-theme";
 function parse(raw: string): Theme {
   try {
     const saved = JSON.parse(raw || "{}") as Partial<Theme>;
-    const mode = saved.mode === "system" || saved.mode === "light" ? saved.mode : "dark";
+    const mode = saved.mode === "system" || saved.mode === "dark" ? saved.mode : "light";
     return { mode };
   } catch {
-    return { mode: "dark" };
+    return { mode: "light" };
   }
 }
 

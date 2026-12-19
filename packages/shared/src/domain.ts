@@ -144,18 +144,9 @@ export function dashboard(s: Snapshot, now = new Date()) {
   };
 }
 
-/**
- * Projects that are finished: they have tasks and every one of them is done.
- * They go to the archive by themselves, and come back by themselves when a task is reopened or added.
- */
-export function archivedProjects(s: Pick<Snapshot, 'projects' | 'tasks'>): Set<string> {
-  const open = new Set<string>();
-  const has = new Set<string>();
-  for (const t of s.tasks) {
-    has.add(t.project_id);
-    if (t.status !== 'done') open.add(t.project_id);
-  }
-  return new Set(s.projects.filter((p) => has.has(p.id) && !open.has(p.id)).map((p) => p.id));
+// Completion is a progress measurement. Only an explicit owner action hides a project.
+export function archivedProjects(data: Pick<Snapshot, "projects">) {
+  return new Set(data.projects.filter(p => p.archived_at).map(p => p.id));
 }
 
 export function progress(tasks: Task[]): number {

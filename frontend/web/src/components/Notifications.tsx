@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { NOTIFICATION_KINDS, targetExists, timeAgo, unreadCount, type AppNotification } from "@cohivra/shared";
+import { announcementAlerts, NOTIFICATION_KINDS, targetExists, timeAgo, unreadCount, type AppNotification } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
 import { Icon } from "./icons";
 import { PageTools, Segmented } from "./ui";
@@ -29,10 +29,13 @@ export const useNotifications = () => {
 const SYNC_EVERY_MS = 30_000;
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
-  const { store, data } = useWorkspace();
+  const { store, data, refresh: reload } = useWorkspace();
   const navigate = useNavigate();
   const source = store.notifications;
-  const [items, setItems] = useState<AppNotification[] | null>(null);
+  const [base, setItems] = useState<AppNotification[] | null>(null);
+  const [muted, setMuted] = useState(false);
+  const alerts = useMemo(() => muted ? [] : announcementAlerts(data), [data, muted]);
+  const items = useMemo(() => base && [...alerts, ...base].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)), [alerts,base]);
   const [error, setError] = useState("");
   const [missing, setMissing] = useState("");
   const latest = useRef(0);
@@ -42,6 +45,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     try {
       const next = await source.list();
       if (request === latest.current) { setItems(next); setError(""); }
+      const prefs = await source.getPrefs();
+      if (request === latest.current) setMuted(prefs.muted_kinds.includes("announcement"));
     } catch (e) {
       if (request === latest.current) setError(e instanceof Error ? e.message : "Notifications could not be loaded.");
     }
@@ -69,17 +74,25 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     return () => { clearInterval(timer); clearTimeout(soon); };
   }, [source, refresh, data]);
 
+  const dismissAnnouncements = useCallback(async (ids:string[]) => {
+    const posts = ids.filter(id=>id.startsWith("announcement:"));
+    for (const id of posts) {
+      const p = data.announcements.find(post=>post.id===id.split(":")[1]);
+      if (p) await store.insert("announcement_events",{announcement_id:p.id,revision:p.revision ?? 1,kind:"dismiss",body:id});
+    }
+    if (posts.length) await reload();
+  },[data,store,reload]);
   const markRead = useCallback(async (ids: string[]) => {
     const now = new Date().toISOString();
     setItems((list) => list?.map((n) => (ids.includes(n.id) && !n.read_at ? { ...n, read_at: now } : n)) ?? list);
-    try { await source.markRead(ids); } catch (e) { setError(e instanceof Error ? e.message : "That could not be saved."); await refresh(); }
-  }, [source, refresh]);
+    try { await dismissAnnouncements(ids); await source.markRead(ids.filter(id=>!id.startsWith("announcement:"))); } catch (e) { setError(e instanceof Error ? e.message : "That could not be saved."); await refresh(); }
+  }, [source, refresh, dismissAnnouncements]);
 
   const markAll = useCallback(async () => {
     const now = new Date().toISOString();
     setItems((list) => list?.map((n) => (n.read_at ? n : { ...n, read_at: now })) ?? list);
-    try { await source.markAllRead(); } catch (e) { setError(e instanceof Error ? e.message : "That could not be saved."); await refresh(); }
-  }, [source, refresh]);
+    try { await dismissAnnouncements(alerts.map(n=>n.id)); await source.markAllRead(); } catch (e) { setError(e instanceof Error ? e.message : "That could not be saved."); await refresh(); }
+  }, [source, refresh, alerts, dismissAnnouncements]);
 
   const open = useCallback(async (n: AppNotification) => {
     if (!n.read_at) void markRead([n.id]);

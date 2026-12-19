@@ -21,8 +21,23 @@ export interface Task {
   start_at?: string | null;
   /** Set by the server when the task first moves to In review or Done. */
   submitted_at?: string | null; submitted_late?: boolean | null;
+  /** Most recent transition into Done. Older completed tasks may have no timestamp. */
+  completed_at?: string | null;
+  blocked_reason?: string | null;
+  severity?: 'Critical' | 'Major' | 'Minor' | 'Cosmetic' | null;
+  retested_at?: string | null;
+  retested_by?: string | null;
 }
 export interface Comment { id: string; workspace_id: string; task_id: string; author_id: string; body: string; created_at: string }
+export interface Announcement {
+  id: string; workspace_id: string; author_id: string | null; title: string; body: string; created_at: string;
+  publish_at?: string; expires_at?: string | null; revision?: number; options?: import('./announcements').PostOptions;
+}
+export interface AnnouncementEvent {
+  id: string; workspace_id: string; announcement_id: string; actor_id: string | null; created_at: string;
+  kind: 'read' | 'ack' | 'like' | 'unlike' | 'comment' | 'history' | 'remind' | 'dismiss';
+  body: string; revision: number; previous?: Announcement | null;
+}
 export interface Meeting {
   id: string; workspace_id: string; project_id: string | null; title: string; starts_at: string; duration_minutes: number;
   location: string; agenda: string; minutes: string; decisions: string; status: MeetingStatus; attendee_ids: string[]; created_at: string;
@@ -50,9 +65,11 @@ export interface Reference {
 }
 
 export interface Tables {
+  announcements: Announcement;
+  announcement_events: AnnouncementEvent;
   projects: Project; sprints: Sprint; tasks: Task; comments: Comment; meetings: Meeting;
   recordings: Recording; documents: DocumentFile; library_references: Reference; pages: Page; document_folders: DocumentFolder;
 }
 export type TableName = keyof Tables;
-export type Snapshot = { workspace: Workspace; userId: string; members: Member[] } & { [K in TableName]: Tables[K][] };
-export type Bucket = 'documents' | 'recordings';
+export type Snapshot = { workspace: Workspace; userId: string; members: Member[]; announcementsUnavailable?: boolean; feedUnavailable?: boolean } & { [K in TableName]: Tables[K][] };
+export type Bucket = 'documents' | 'recordings' | 'announcement-files';

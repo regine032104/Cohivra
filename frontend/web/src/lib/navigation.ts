@@ -2,25 +2,27 @@ export const NAV = [
   ["Work", [
     ["/", "Dashboard", "home"],
     ["/projects", "Projects", "folder"],
-    ["/projects?project=all", "Tasks", "projects"],
-    ["/timeline", "Timeline", "timeline"],
     ["/tickets", "QA tickets", "tickets"],
+    ["/announcements", "Team Hub", "announcement"],
   ]],
   ["Collaboration", [
-    ["/meetings", "Meetings", "meetings"],
     ["/meetings?view=documents", "Documents", "documents"],
   ]],
   ["More", [
+    ["/projects?project=all", "Tasks", "tasks"],
+    ["/timeline", "Timeline", "timeline"],
     ["/calendar", "Calendar", "calendar"],
     ["/reports", "Reports", "chart"],
     ["/projects?archive=1", "Archive", "archive"],
     ["/team", "Team", "team"],
-    ["/settings", "Settings", "settings"],
   ]],
 ] as const;
 
-// Minutes are a view inside Meetings. Keep the direct shortcut in search.
+// Account settings and meeting minutes also have direct shortcuts in search.
 export const DESTINATIONS = [
   ...NAV.flatMap(([, links]) => [...links]),
+  ["/settings", "Settings", "settings"],
+  ["/announcements", "Announcements", "announcement"],
+  ["/meetings", "Meetings", "meetings"],
   ["/meetings?view=minutes", "Meeting minutes", "list"],
 ] as const;

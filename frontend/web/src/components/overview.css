@@ -4,26 +4,24 @@
   padding-block:clamp(.7rem,3.1dvh,2.1rem) 1rem
 }
 #main > div:has(> .overview),.overview {display:flex;flex-direction:column;min-height:0;flex:1}
-.overview {--space:clamp(.85rem,2.8dvh,2rem);--pad:clamp(.9rem,1.45vw,1.6rem)}
+.work-shell:has(.overview) > .scene-art::before {transform:translate(-70%,-62%)}
+.work-shell:has(.overview) > .scene-art::after {transform:translate(61%,59%) rotate(180deg)}
+.work-shell:has(.overview) > .scene-art span:first-child {top:43%}
+.overview {
+  --space:clamp(.85rem,2.8dvh,2rem);
+  --pad:clamp(.9rem,1.45vw,1.6rem);
+}
 .overview > .btn-quiet {align-self:flex-start;margin-bottom:.55rem}
 .overview-header,.overview-actions,.overview-brief,.overview-heading,.overview-month,.overview-project,.overview-deadline,.overview-meter {
   display:flex;align-items:center;gap:.75rem
 }
 .overview-header {
   justify-content:space-between;margin-bottom:var(--space);padding:clamp(1rem,2.9dvh,2.25rem) clamp(1rem,2.2vw,2.8rem);
-  background:radial-gradient(ellipse at 79% 125%,#0088ff31,transparent 55%),var(--glass);
-  border:1px solid var(--glass-line);box-shadow:var(--glass-shadow);border-radius:var(--radius-lg);position:relative;isolation:isolate
+  position:relative;z-index:1
 }
-.overview-header::before {
-  content:"";position:absolute;inset:0 0 0 30%;pointer-events:none;z-index:-1;opacity:.75;
-  background:url(/signal.svg) center bottom/cover no-repeat;border-radius:inherit
-}
-.overview-header time {display:block;font-size:.83rem;color:var(--c-accent);font-weight:550;margin-bottom:.45rem}
-#main .overview-header h1 {font-size:clamp(1.65rem,2.6vw,2.8rem);font-weight:720;line-height:1.1}
-#main .overview-header h1 span {background:var(--c-accent);color:transparent;background-clip:text}
-@media (prefers-color-scheme:dark) { :root:not([data-theme]) #main .overview-header h1 span {background-image:linear-gradient(20deg,#148aff,#51ecff)} }
-[data-theme=dark] #main .overview-header h1 span {background-image:linear-gradient(20deg,#148aff,#51ecff)}
-:root[data-theme=light] #main .overview-header h1 span {color:var(--c-accent)}
+.overview-header > div:first-child {min-width:0;overflow-wrap:anywhere}
+.overview-header time {display:block;letter-spacing:.1em;text-transform:uppercase;font-size:.73rem;color:var(--c-accent);font-weight:650;margin-bottom:.45rem}
+#main .overview .overview-header h1 {font:760 clamp(1.65rem,2.6vw,2.8rem)/1.1 var(--font-body);letter-spacing:-.05em}
 .overview-brief {font-size:.87rem;color:var(--c-muted);gap:.5rem;margin-top:.6rem;flex-wrap:wrap}
 .overview-brief a+a {border-left:1px solid var(--c-line);padding-left:.65rem}
 .overview-brief svg {color:var(--success);width:1.1rem}
@@ -32,7 +30,10 @@
 .overview-layout {display:grid;grid-template-columns:minmax(0,1fr) clamp(19rem,33%,36rem);gap:clamp(1rem,2.25vw,2.75rem);min-height:0;flex:1}
 .overview-main,.overview-calendar,.overview-agenda {overflow:auto;overscroll-behavior:contain}
 .overview-main,.overview-side {min-width:0;min-height:0}
-.overview-main {padding-right:.3rem}
+.overview-main {margin-inline:-.9rem;padding-inline:.9rem;padding-bottom:1rem}
+@media(max-height:800px) {
+  .overview-header {padding-block:.85rem}
+}
 .overview-main section+section {margin-top:var(--space)}
 .overview-heading,.overview .panel-heading {justify-content:space-between;min-height:1.9rem;margin-bottom:.8rem}
 .overview-heading > :is(a,button) {color:var(--c-accent);font-weight:600;font-size:.85rem}
@@ -41,7 +42,7 @@
 .overview-project,.overview-deadline {width:100%;text-align:left;gap:clamp(.65rem,1.15vw,1.4rem);padding:clamp(.8rem,2.2dvh,1.6rem) var(--pad)}
 .overview-project+.overview-project,.overview-deadline {border-top:1px solid var(--c-line)}
 .overview :is(.overview-project,.overview-deadline):is(:hover,:focus-visible) {background:var(--c-accent-soft);outline-offset:-3px}
-.overview-icon {display:grid;place-items:center;flex-shrink:0;color:var(--c-accent)}
+.overview-icon {width:2.4rem;height:2.4rem;background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--control-shadow);border-radius:32%;display:grid;place-items:center;flex-shrink:0;color:var(--c-accent)}
 .overview-name {flex:1;min-width:0;font-weight:650;font-size:1rem;overflow-wrap:anywhere}
 .overview :is(.overview-name,.overview-agenda) small {display:block;font-size:.8rem;color:var(--c-muted);font-weight:400;margin-top:.15rem}
 .overview :is(.overview-project,.overview-deadline)>svg {color:var(--c-muted);width:.95rem;flex-shrink:0}

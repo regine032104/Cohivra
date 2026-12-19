@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { groupColors, radius, space, type, statusColors, STATUSES, type GroupColor, type Task } from '@cohivra/shared';
+import { radius, space, type, STATUSES, type GroupColor, type Task } from '@cohivra/shared';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font } from '../lib/fonts';
+import { workColors } from '../lib/palette';
 import { Group, selectionHaptic, T, useColors } from './ui';
 
 export interface LabelColors { bg: string; ink: string }
@@ -52,7 +53,7 @@ export function OptionSheet<V extends string>({ title, options, selected, onPick
 export function BoardSection({ title, color, count, closed, children, footer }: { title: string; color: GroupColor; count: string; closed?: boolean; children: ReactNode; footer?: ReactNode }) {
   const [open, setOpen] = useState(!closed);
   const c = useColors();
-  const tint = groupColors[color];
+  const tint = {blue:c.accent,purple:c.signal,green:c.accent,gray:c.muted}[color];
   return (
     <View style={{ gap: space.sm }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => { selectionHaptic(); setOpen(!open); }} style={styles.heading}>
@@ -73,7 +74,7 @@ export function StatusBar({ tasks }: { tasks: Task[] }) {
   if (!parts.length) return null;
   return (
     <View accessible accessibilityLabel={parts.map((p) => `${p.label} ${p.count}`).join(', ')} style={[styles.bar, { backgroundColor: c.sunken }]}>
-      {parts.map((p) => <View key={p.id} style={{ flex: p.count, backgroundColor: statusColors[p.id].bg }} />)}
+      {parts.map((p) => <View key={p.id} style={{ flex: p.count, backgroundColor: workColors(c)[p.id].edge }} />)}
     </View>
   );
 }

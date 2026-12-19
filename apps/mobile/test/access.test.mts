@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { createClient } from '@supabase/supabase-js';
 import { isTicket, seed } from '@cohivra/shared';
 import { finishGoogleLogin, googleLogin, mobileCallback, verifiedGmail } from '../src/lib/googleLogin';
+import { personalDocuments } from '../src/lib/personalDocuments';
 import { visibleTickets } from '../src/lib/tickets';
 
 test('Google browser login uses S256 and exchanges the matching code with Supabase', async () => {
@@ -62,4 +63,33 @@ test('TANAW shows all 25 completed QA tickets and excludes other projects and re
   assert.equal(visibleTickets(data, { ...all, status: 'done' }).length, 25);
   assert.equal(visibleTickets(data, { ...all, project: '' }).length, 26);
   assert.equal(visibleTickets(data, { ...all, query: 'feedback 24' })[0]?.id, '24');
+});
+
+test('Documents lists my standalone work, uploads and their folder paths in the selected project', () => {
+  const data = seed();
+  const project = data.projects[0].id;
+  const page = {
+    ...data.pages[0], project_id: project, created_by: data.userId, id: 'mine', kind: 'doc' as const,
+    meeting_id: null, task_id: null, folder_id: 'child',
+  };
+  data.pages = [
+    page,
+    { ...page, id: 'other-user', created_by: 'someone-else' },
+    { ...page, id: 'other-project', project_id: 'another' },
+    { ...page, id: 'meeting', kind: 'mom' },
+    { ...page, id: 'task', task_id: 'linked-task' },
+  ];
+  const file = { ...data.documents[0], id: 'upload', project_id: project, task_id:null, meeting_id:null, uploaded_by:data.userId };
+  data.documents = [file, { ...file, id:'shared', uploaded_by:'someone-else' }];
+  const folder = (id:string, parent_id:string|null, name=id) =>
+    ({id, parent_id, name, workspace_id:data.workspace.id, created_at:page.created_at});
+  data.document_folders = [
+    folder('scope',null,'.cohivra-project-'+project),
+    folder('parent','scope'), folder('child','parent'), folder('empty','scope'), folder('other','scope'),
+  ];
+  const result = personalDocuments(data,project,['empty']);
+  assert.deepEqual(result.pages.map(p=>p.id), ['mine']);
+  assert.deepEqual(result.documents.map(f=>f.id), ['upload']);
+  assert.deepEqual(result.tree.map(f=>f.id), ['parent','child','empty']);
+  assert.equal(result.tree[0]?.parent_id,null);
 });

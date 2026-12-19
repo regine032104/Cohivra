@@ -1,5 +1,6 @@
 import { MemberAvatar } from "@/components/MemberAvatar";
 import { archivedProjects } from "@/lib/projectArchive";
+import { byTaskOrder } from "@/lib/priority";
 import { ProjectOverview } from "@/components/ProjectOverview";
 import { ArchiveProject } from "@/components/ArchiveProject";
 import { workspaceDefaults, displayDeadline } from "@/lib/workspaceDefaults";
@@ -12,14 +13,16 @@ import { AddPerson } from "@/components/AddPerson";
 import { ANY_DATE, CalendarFilter, compareDates, hasPeriod, withinDates } from "@/components/CalendarFilter";
 import { FileList } from "@/components/Files";
 import { AddRow, CellSelect, StatusBar, TableGroup } from "@/components/Board";
-import { NewMeeting, NewProject, NewTask } from "@/components/CreationForms";
+import { NewProject, NewTask } from "@/components/CreationForms";
+import { HomeCreate } from "@/components/HomeCreate";
 import { TaskPanel } from "@/components/TaskPanel";
 import { TaskTimeline } from "@/components/TaskTimeline";
+import { usePhone } from "@/lib/usePhone";
 import { Icon } from "@/components/icons";
-import { Empty, Filter, FilterBar, Glide, Modal, PageHeader, PageTools, PageTransition, PrioritySelect, PriorityTag, SearchField, Segmented } from "@/components/ui";
+import { Empty, Filter, FilterBar, ProjectSearchRow, Glide, Modal, PageHeader, PageTools, PageTransition, PrioritySelect, PriorityTag, SearchField, Segmented } from "@/components/ui";
 
 const dueOptions = DUE_FILTERS.filter(({ id }) => id !== "none");
-const NO_FILTER: TaskFilter = { query: "", status: "", priority: "", person: "", due: "" };
+const NO_FILTER: TaskFilter = { query: "", status: "", person: "", due: "" };
 const TASK_DRAG = "application/x-cohivra-task";
 /** The last choice in a Person list; it opens a small window for a new name instead of picking someone. */
 const ADD_PERSON = "__add_person";
@@ -27,21 +30,28 @@ const count = (n: number, noun = "task") => `${n} ${n === 1 ? noun : `${noun}s`}
 
 export default function Projects({ timeline = false }: { timeline?: boolean }) {
   const [asked] = useSearchParams();
+  const phone = usePhone();
+  if (phone && (timeline || asked.get("view") === "timeline")) {
+    const params = new URLSearchParams({ view: "all" });
+    const project = asked.get("project");
+    if (project && project !== "all") params.set("project", project);
+    return <Navigate replace to={{ pathname: "/tasks", search: params.toString() }} />;
+  }
   if (!timeline && asked.get("view") === "timeline") {
     const params = new URLSearchParams(asked);
     params.delete("view");
     return <Navigate replace to={{ pathname: "/timeline", search: params.toString() }} />;
   }
-  return <ProjectWorkspace key={JSON.stringify([timeline, asked.get("status"), asked.get("due"), asked.get("person")])} asked={asked} timeline={timeline} />;
+  return <ProjectWorkspace key={JSON.stringify([timeline, asked.get("status"), asked.get("due"), asked.get("person")])} asked={asked} timeline={timeline} phone={phone} />;
 }
 
-function ProjectWorkspace({ asked, timeline }: { asked: URLSearchParams; timeline: boolean }) {
+function ProjectWorkspace({ asked, timeline, phone }: { asked: URLSearchParams; timeline: boolean; phone: boolean }) {
   const { data, update, canEdit, store } = useWorkspace();
   const navigate = useNavigate();
   const selected = asked.get("project");
   const viewParam = timeline ? null : asked.get("view");
   const archiveRequested = asked.get("archive") === "1";
-  const view = viewParam === "kanban" ? "kanban" : "table";
+  const view = !phone && viewParam === "kanban" ? "kanban" : "table";
   const [filter, setFilter] = useState<TaskFilter>(() => ({
     ...NO_FILTER,
     person: asked.get("person") ?? "",
@@ -58,7 +68,6 @@ function ProjectWorkspace({ asked, timeline }: { asked: URLSearchParams; timelin
   // The project that is waiting for a yes before it is deleted.
   const [deleting, setDeleting] = useState<string | null>(null);
   const [adding, setAdding] = useState<TaskStatus | null>(null);
-  const [meetingProject, setMeetingProject] = useState("");
   const [dropTarget, setDropTarget] = useState("");
   const work = (t: Task) => navigate((isTicket(t) ? "/tickets/" : "/tasks/") + t.id);
   const project = selected === "all" ? undefined : data.projects.find((p) => p.id === selected);
@@ -77,7 +86,7 @@ function ProjectWorkspace({ asked, timeline }: { asked: URLSearchParams; timelin
   const all = project ? tasks.filter((t) => t.project_id === project.id) : tasks.filter((t) => !archived.has(t.project_id));
   const still = !!open || creating || !!adding || !!dropTarget;
   const shown = filterTasks(all, filter).filter((task) => withinDates(task.due_date, taskDates))
-    .sort((a, b) => compareDates(a.due_date, b.due_date, taskDates.order) || byPosition(a, b));
+    .sort((a, b) => (timeline ? 0 : byTaskOrder(a, b)) || compareDates(a.due_date, b.due_date, taskDates.order) || byPosition(a, b));
   const filtering = Object.values(filter).some(Boolean) || hasPeriod(taskDates);
   const set = (patch: TaskFilter) => setFilter({ ...filter, ...patch });
   const projectName = (id: string) => data.projects.find((p) => p.id === id)?.name ?? "";
@@ -131,13 +140,13 @@ function ProjectWorkspace({ asked, timeline }: { asked: URLSearchParams; timelin
           className="data-[drop]:outline-2 data-[drop]:-outline-offset-2 data-[drop]:outline-accent">
           <td>
             <div className="flex items-center">
-              {canEdit && <button type="button" draggable aria-label={`Reorder ${t.title}`} aria-keyshortcuts="ArrowUp ArrowDown"
-                title="Drag or use the up and down arrows" className="grid h-11 w-7 shrink-0 cursor-grab place-items-center text-muted hover:text-accent active:cursor-grabbing"
+              {canEdit && <button type="button" draggable aria-label={`${t.status === "done" ? "Move" : "Reorder"} ${t.title}`} aria-keyshortcuts={t.status === "done" ? undefined : "ArrowUp ArrowDown"}
+                title={t.status === "done" ? "Drag to another group" : "Drag or use the up and down arrows to reorder within this priority"} className="grid h-11 w-7 shrink-0 cursor-grab place-items-center text-muted hover:text-accent active:cursor-grabbing"
                 onDragStart={(e) => dragTask(e, t)} onDragEnd={() => setDropTarget("")}
                 onKeyDown={(e) => {
-                  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+                  if (t.status === "done" || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
                   e.preventDefault();
-                  const siblings = items.filter((item) => item.project_id === t.project_id);
+                  const siblings = items.filter((item) => item.project_id === t.project_id && item.priority === t.priority);
                   const index = siblings.indexOf(t);
                   if (e.key === "ArrowUp" && index > 0) moveTask(t, t.status, siblings[index - 1]);
                   if (e.key === "ArrowDown" && index < siblings.length - 1) moveTask(t, t.status, siblings[index + 2]);
@@ -147,6 +156,7 @@ function ProjectWorkspace({ asked, timeline }: { asked: URLSearchParams; timelin
               {/* The name opens the task or ticket. The small button at the end opens the quick details. */}
               <button type="button" onClick={() => work(t)} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-2 text-left hover:text-accent">
                 <span className="min-w-0 flex-1 truncate font-medium" title={t.title}>{isTicket(t) && <Icon name="tickets" className="mr-1 inline size-4 text-accent" />}{t.title}</span>
+                {t.blocked_reason && <span className="text-xs text-danger" title={t.blocked_reason}>Blocked</span>}
                 {!!comments && <span className="tabular rounded-full bg-accent-soft px-1.5 text-[11px] font-semibold text-accent" title={`${comments} comments`}>{comments}</span>}
               </button>
               <button type="button" aria-label={`Details of ${t.title}`} title="Details, comments and delete" onClick={() => setOpen(t.id)} className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-sunken hover:text-accent">
@@ -231,55 +241,60 @@ function ProjectWorkspace({ asked, timeline }: { asked: URLSearchParams; timelin
         : <TaskTimeline key={project?.id ?? "all"} tasks={shown} project={project} today={today} filtered={filtering} />}
     </PageTransition>
   );
+  const searchTasks = !phone || all.length > 10 || !!filter.query;
+  const switchProject = !phone || active.length > 1 || !!project?.archived_at;
+  const clearFilters = filtering || !!taskDates.order || (!phone && !!project);
   if (project && viewParam === "overview") return <ProjectOverview project={project} />;
   return (
     <PageTransition>
       <PageTools>
         <PageHeader title={project?.name ?? (everything ? "Tasks" : archiveView ? "Archive" : "Projects")}
           back={back}
-          calendar={listing
+          calendar={phone ? null : listing
             ? !archiveView && !!active.length && <CalendarFilter key="projects" value={projectDates} onChange={setProjectDates} dateLabel="Project due date" dates={projectRows.map(({ summary }) => summary.due)} />
             : <CalendarFilter key="tasks" value={taskDates} dateLabel="Task due date" dates={all.map((task) => task.due_date)}
                 onChange={dates => { setTaskDates(dates); set({ due: "" }); }}
                 shortcuts={{ due: filter.due ?? "", onSelect: due => { setTaskDates({ ...ANY_DATE, order: taskDates.order }); set({ due }); } }} />}
-          note={everything ? "View and manage tasks across your active projects."
+          note={phone && !archiveView ? undefined : everything ? "View and manage tasks across your active projects."
             : archiveView ? (store.mode === "cloud" && active.some(p => !("archived_at" in p))
               ? "Manual archiving will be available after the workspace database update."
               : "The workspace owner can restore projects to the active list.")
             : listing ? `Track deadlines and progress.${active.length ? ` ${count(listedProjects.length, "project")} shown.` : ""}`
-            : [project?.description?.trim(), project?.archived_at && "Archived", `${progress(all)}% done`].filter(Boolean).join(" · ")}>
-          {project && <ArchiveProject project={project} />}
-          {canEdit && listing && !archiveView && <button type="button" className="btn-primary" onClick={() => setCreating(true)}><Icon name="plus" className="size-4" />New project</button>}
-          {!listing && canEdit && !project && !active.length && <Link to="/projects" className="btn-primary">Go to projects</Link>}
-          {!listing && canEdit && (!!project || !!active.length) && <button type="button" className="btn-primary" onClick={() => setAdding(workspaceDefaults(data.workspace).taskStatus)}><Icon name="plus" className="size-4" />New task</button>}
+            : [project?.description?.trim(), project?.archived_at && "Archived", `${progress(all)}% done including QA`].filter(Boolean).join(" · ")}>
+
+          {phone && !archiveView && <HomeCreate projectId={project?.id} />}
+          {!phone && canEdit && listing && !archiveView && <button type="button" className="btn-primary" onClick={() => setCreating(true)}><Icon name="plus" className="size-4" />New project</button>}
+          {!phone && !listing && canEdit && !project && !active.length && <Link to="/projects" className="btn-primary">Go to projects</Link>}
+          {!phone && !listing && canEdit && (!!project || !!active.length) && (
+            <HomeCreate projectId={project?.id} onNewTask={() => setAdding(workspaceDefaults(data.workspace).taskStatus)} />
+          )}
         </PageHeader>
         {listing && (
           <nav aria-label="Project views" className="mb-4 flex flex-wrap items-center gap-2">
             {!archiveView && <Segmented label="Project layout" value={projectLayout} options={[{id:"list",label:"List"},{id:"cards",label:"Cards"}]} onChange={setLayout} />}
             <div className="flex gap-2">
-              {!archiveView ? <Link to="/projects?project=all" className="btn-quiet md:hidden">Task board</Link> : <Link to="/projects" className="btn-quiet">Projects</Link>}
-              {!archiveView && <Link to="/projects?archive=1" className="btn-quiet">Archive ({archived.size})</Link>}
+              {!archiveView ? <Link to="/projects?project=all" className="btn-quiet md:hidden">Task list</Link> : <Link to="/projects" className="btn-quiet">Projects</Link>}
             </div>
           </nav>
         )}
-        {!listing && !!data.projects.length && (
-          <FilterBar active={filtering || !!taskDates.order || !!project} onClear={() => {
+        {!listing && !!data.projects.length && (searchTasks || switchProject || clearFilters) && (
+          <FilterBar active={clearFilters} onClear={() => {
             setFilter(NO_FILTER);
             setTaskDates(ANY_DATE);
             const url = new URL(window.location.href);
-            url.searchParams.set("project", "all");
+            if (!phone) url.searchParams.set("project", "all");
             for (const key of ["due", "status", "person"]) url.searchParams.delete(key);
             navigate(url.pathname + url.search, { replace: true });
           }}>
-            <Segmented label="Board view" value={view} onChange={(mode) => setBoardParam("view", mode)} options={[{ id: "table", label: "List" }, { id: "kanban", label: "Kanban" }]} />
-            <div className="min-w-0 w-full md:max-w-56 md:flex-[1_1_10rem]"><SearchField label="Search tasks" placeholder="Search tasks" value={filter.query ?? ""} onChange={(e) => set({ query: e.target.value })} /></div>
-            {(active.length > 0 || project) && <Filter label="Project" value={project?.id ?? ""}
-              options={[{ id: "", label: "All projects" }, ...data.projects.filter(({ id }) => id === project?.id || !archived.has(id)).map(({ id, name }) => ({ id, label: name }))]}
-              onChange={(id) => setBoardParam("project", id || "all")} />}
-            <Filter label="Status" value={filter.status ?? ""} onChange={(v) => set({ status: v as TaskFilter["status"] })} options={statusFilters(filter.status)} />
-            <PrioritySelect variant="filter" label="Priority" value={filter.priority ?? ""} onChange={priority => set({ priority })} />
-            {showPeople && <Filter label="Person" value={filter.person ?? ""} onChange={(v) => set({ person: v })} options={[{ id: "", label: "Anyone" }, ...data.members.map((m) => ({ id: m.user_id, label: m.full_name }))]} />}
-            {project && canEdit && <button type="button" className="btn-quiet" onClick={() => setMeetingProject(project.id)}><Icon name="plus" className="size-4" />New meeting</button>}
+            {!phone && <Segmented label="Board view" value={view} onChange={(mode) => setBoardParam("view", mode)} options={[{ id: "table", label: "List" }, { id: "kanban", label: "Kanban" }]} />}
+            <ProjectSearchRow phone={phone}>
+              {searchTasks && <div className="min-w-0 flex-1 md:max-w-56 md:flex-[1_1_10rem]"><SearchField label="Search tasks" placeholder="Search tasks" value={filter.query ?? ""} onChange={(e) => set({ query: e.target.value })} /></div>}
+              {switchProject && (active.length > 0 || project) && <Filter label="Project" value={project?.id ?? ""}
+                options={[{ id: "", label: "All projects" }, ...data.projects.filter(({ id }) => id === project?.id || !archived.has(id)).map(({ id, name }) => ({ id, label: name }))]}
+                onChange={(id) => setBoardParam("project", id || "all")} />}
+            </ProjectSearchRow>
+            {!phone && <Filter label="Status" value={filter.status ?? ""} onChange={(v) => set({ status: v as TaskFilter["status"] })} options={statusFilters(filter.status)} />}
+            {!phone && showPeople && <Filter label="Person" value={filter.person ?? ""} onChange={(v) => set({ person: v })} options={[{ id: "", label: "Anyone" }, ...data.members.map((m) => ({ id: m.user_id, label: m.full_name }))]} />}
           </FilterBar>
         )}
       </PageTools>
@@ -301,7 +316,7 @@ function ProjectWorkspace({ asked, timeline }: { asked: URLSearchParams; timelin
                     <TableGroup key={group.id} title={group.title} color={group.color} count={count(items.length)} columns={columns}
                       dropZone={{ active: dropTarget === group.id, onDragOver: dragOver(group.id), onDrop: drop(group.addStatus, undefined, group.statuses) }}
                       footer={<tr>{columns.map((c) => <td key={c} className={c === "Task" ? "board-note" : undefined}>{c === "Task" ? `${progress(items)}% done` : c === "Status" ? <StatusBar tasks={items} /> : null}</td>)}</tr>}>
-                      {canEdit && project && <AddRow label="Add a task" span={columns.length} onOpen={() => setAdding(group.addStatus)} />}
+                      {!phone && canEdit && project && <AddRow label="Add a task" span={columns.length} onOpen={() => setAdding(group.addStatus)} />}
                       {items.map((item) => row(item, group, items))}
                       {!project && !items.length && <tr><td colSpan={columns.length} className="board-note">No tasks.</td></tr>}
                     </TableGroup>
@@ -343,9 +358,8 @@ function ProjectWorkspace({ asked, timeline }: { asked: URLSearchParams; timelin
       )}
       {deleting && <DeleteProject key={deleting} projectId={deleting} onClose={() => setDeleting(null)} />}
       {creating && <NewProject onClose={() => setCreating(false)} onCreated={(id) => navigate("/projects?view=overview&project="+id)} />}
-      {adding && <NewTask projectId={project?.id ?? active[0]?.id ?? ""} status={adding} priority={filter.priority || workspaceDefaults(data.workspace).taskPriority}
+      {adding && <NewTask projectId={project?.id ?? active[0]?.id ?? ""} status={adding}
         assigneeId={filter.person || ""} onClose={() => setAdding(null)} />}
-      {meetingProject && <NewMeeting projectId={meetingProject} onClose={() => setMeetingProject("")} />}
     </PageTransition>
   );
 }
@@ -372,14 +386,14 @@ function ProjectTable({ rows, today, onDelete, cards }: { cards: boolean; rows: 
       return <article key={p.id} className="panel flex flex-col">
         <div className="flex items-center justify-between">
           <span className="text-sm text-muted">{p.key}</span>
-          <span className="tag">{count(summary.total, "task")}</span>
+          <span className="tag">{count(summary.total, "work item")}</span>
         </div>
         <Link to={"/projects?view=overview&project=" + p.id} className="my-5 block flex-1 hover:text-accent">
           <h2 className="text-xl font-bold tracking-tight wrap-anywhere">{p.name}</h2>
           <p className="mt-1 line-clamp-2 text-sm text-muted">{p.description}</p>
         </Link>
         <div className="meter"><span style={{width:summary.value + "%"}} /></div>
-        <div className="mt-2 flex justify-between text-sm"><span>{summary.value}% complete</span>
+        <div className="mt-2 flex justify-between text-sm"><span>{summary.value}% complete including QA</span>
           {summary.due && <time className={summary.due < today ? "text-danger" : ""}>{new Date(summary.due+"T00:00").toLocaleDateString(undefined,{month:"short",day:"numeric"})}</time>}
         </div>
         <div className="mt-5 flex items-center gap-2 border-t border-line pt-4">
@@ -405,7 +419,7 @@ function ProjectTable({ rows, today, onDelete, cards }: { cards: boolean; rows: 
     <div className="project-list board-scroll rise" style={layout}>
       <table className="board" aria-label="Projects">
         <thead><tr>
-          <th scope="col">Project</th><th scope="col">Due date</th><th scope="col">Tasks</th><th scope="col">Progress</th>
+          <th scope="col">Project</th><th scope="col">Due date</th><th scope="col">Work items</th><th scope="col">Progress incl. QA</th>
           {canEdit && <th scope="col" aria-label="Actions" />}
         </tr></thead>
         <tbody>

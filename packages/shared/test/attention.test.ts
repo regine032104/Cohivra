@@ -34,7 +34,10 @@ test("only active scheduled meetings are surfaced, in time order", () => {
   data.meetings = [60, -60, -1, 5].map(offset => ({...scheduled,id:String(offset),starts_at:new Date(+now+offset*60000).toISOString()}));
   data.meetings.push({...data.meetings[0], id:"cancelled",status:"cancelled"});
   const archived = data.projects[0].id;
+  data.projects[0].archived_at = now.toISOString();
   data.tasks = [{...data.tasks[0], project_id:archived,status:"done"}];
   data.meetings.push({...data.meetings[0],id:"archived",project_id:archived});
   assert.deepEqual(attention(data,now).meetings.map(m=>m.id),["-1","5","60"]);
+  data.projects[0].archived_at = null;
+  assert.ok(attention(data,now).meetings.some(m => m.id === "archived"));
 });

@@ -98,7 +98,7 @@ export function CalendarFilter({ hideOrder, value, onChange, dateLabel, dates, s
     </button>
     {shown && (
       <div ref={panel} id={id} role="dialog" aria-labelledby={`${id}-title`} tabIndex={-1}
-        className="absolute right-0 top-full z-40 mt-2 max-h-[calc(var(--calendar-space,60dvh)-1rem-var(--tabbar-height))] w-[min(19.5rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-3 shadow-xl outline-none md:max-h-[calc(var(--calendar-space,60dvh)-1rem)]">
+        className="absolute right-0 top-full z-40 mt-2 max-h-[calc(var(--calendar-space,60dvh)-1rem-var(--tabbar-height))] w-[min(19.5rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain rounded-2xl border border-line material p-3 shadow-xl outline-none md:max-h-[calc(var(--calendar-space,60dvh)-1rem)]">
         <div className="mb-2 flex items-center justify-between">
           <h2 id={`${id}-title`} className="text-sm font-semibold">Calendar</h2>
           <button type="button" aria-label="Close" className="pressable grid size-8 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink" onClick={close}>

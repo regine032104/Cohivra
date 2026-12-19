@@ -25,7 +25,7 @@ export function NeedsAttention({ items, phone }: { phone?: boolean; items: Retur
     </li>;
   }
   return <section aria-labelledby="attention-title" className="attention-section">
-    <div className="panel-heading"><h2 id="attention-title">Needs attention</h2><Link to="/calendar">View calendar</Link></div>
+    <div className="panel-heading"><h2 id="attention-title">Needs attention</h2>{phone ? <Link to="/meetings?view=minutes">Meeting minutes</Link> : <Link to="/calendar">View calendar</Link>}</div>
     {!items.shown.size && !meetings.length ? <p className="attention-empty"><Icon name="done" />No deadlines, scheduled meetings or open QA issues.</p> :
     <ul className="attention-list">
       {timeline.map(item => {
@@ -43,9 +43,9 @@ export function NeedsAttention({ items, phone }: { phone?: boolean; items: Retur
       })}
     </ul>}
     <div className="attention-links">
-      <Link className="text-link" to="/projects?project=all&due=overdue">All overdue ({items.open.filter(t => isOverdue(t,today)).length})</Link>
+      <Link className="text-link" to={phone ? "/tasks?view=overdue" : "/projects?project=all&due=overdue"}>All overdue ({items.open.filter(t => isOverdue(t,today)).length})</Link>
       <Link className="text-link" to="/meetings">Meetings ({meetings.length} upcoming)</Link>
-      <Link className="text-link" to="/tickets?status=open">Open QA ({issues.length})</Link>
+      {!phone && <Link className="text-link" to="/tickets?status=open">Open QA ({issues.length})</Link>}
     </div>
   </section>;
 }

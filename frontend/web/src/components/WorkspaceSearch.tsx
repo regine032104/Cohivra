@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { searchWorkspace, type SearchResult } from "@cohivra/shared";
 import { useWorkspace } from "@cohivra/shared/react";
 import { DESTINATIONS } from "@/lib/navigation";
+import { activeProjectWork } from "@/lib/projectArchive";
 import { FilePreview } from "./FilePreview";
 import { Icon } from "./icons";
 import { Modal } from "./ui";
@@ -17,7 +18,13 @@ function destination({ id, label }: SearchResult) {
   }
 }
 
-export function WorkspaceSearch({ shortcutOnly = false }: { shortcutOnly?: boolean }) {
+const phoneLinks = [
+  ["/announcements", "Team Hub"],
+  ["/announcements", "Announcements"],
+  ["/tasks", "Tasks"], ["/meetings", "Meetings"], ["/meetings?view=minutes", "Meeting minutes"],
+] as const;
+
+export function WorkspaceSearch({ shortcutOnly = false, projectWork = false }: { shortcutOnly?: boolean; projectWork?: boolean }) {
   const { data } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -34,11 +41,19 @@ export function WorkspaceSearch({ shortcutOnly = false }: { shortcutOnly?: boole
     return () => window.removeEventListener("keydown", key);
   }, []);
   const term = q.trim().toLowerCase();
-  const results = open && term ? searchWorkspace(data, term) : [];
-  const files = open && term ? data.documents.filter(file => file.name.toLowerCase().includes(term)).slice(0, 12) : [];
-  const sections = DESTINATIONS.filter(([, name]) => name.toLowerCase().includes(term));
+  const results = open && term ? searchWorkspace(projectWork ? activeProjectWork(data) : data, term) : [];
+  const files = !projectWork && open && term ? data.documents.filter(file => file.name.toLowerCase().includes(term)).slice(0, 12) : [];
+  const sections = (projectWork ? phoneLinks : DESTINATIONS).filter(([, name]) => name.toLowerCase().includes(term));
+  function resultLink(result: SearchResult) {
+    if (projectWork && result.label === "Project") return "/tasks?view=all&project=" + encodeURIComponent(result.id);
+    if (projectWork && result.label === "Meeting minutes") {
+      const meeting = data.pages.find(p => p.id === result.id)?.meeting_id;
+      if (meeting) return "/meetings/" + encodeURIComponent(meeting) + "/minutes";
+    }
+    return destination(result);
+  }
   const links = [
-    ...results.map(r => ({ href: destination(r), name: r.title, detail: r.label })),
+    ...results.map(r => ({ href: resultLink(r), name: r.title, detail: r.label })),
     ...sections.map(([href, name]) => ({ href, name, detail: "Go to" })),
   ];
   function navigate(e: React.KeyboardEvent<HTMLDivElement>) {
@@ -58,11 +73,11 @@ export function WorkspaceSearch({ shortcutOnly = false }: { shortcutOnly?: boole
   function dismiss() { setOpen(false); setQ(""); }
   return <>
     {!shortcutOnly && <button type="button" className="ml-auto flex shrink-0 items-center gap-3 rounded-lg p-2 text-muted hover:bg-sunken" aria-label="Search workspace" onClick={() => setOpen(true)}>
-      <Icon name="search" /><span>Search<span className="search-scope"> projects, tasks, files…</span></span>
+      <Icon name="search" /><span>Search<span className="search-scope"> projects, tasks, meetings…</span></span>
     </button>}
     {preview && <FilePreview file={preview} onClose={() => setPreviewId(null)} />}
     {open && <Modal title="Search workspace" onClose={dismiss}>{() => <div onKeyDown={navigate}>
-      <input className="field" autoFocus aria-label="Search work, files and pages" placeholder="Find work, files or pages" value={q} onChange={e => setQ(e.target.value)} />
+      <input className="field" autoFocus aria-label={projectWork ? "Search project work" : "Search work, files and pages"} placeholder={projectWork ? "Find tasks, meetings or minutes" : "Find work, files or pages"} value={q} onChange={e => setQ(e.target.value)} />
       <div className="mt-3 divide-y divide-line">
         {!term && <p className="py-2 text-sm text-muted">Go to a page</p>}
         {links.map(({ href, name, detail }) => <Link key={href} to={href} onClick={dismiss}

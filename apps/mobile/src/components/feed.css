@@ -1,0 +1,46 @@
+html,body,#root {width:100%;max-width:none}
+/* The embedded feed follows the native controls around it. */
+html body { background: linear-gradient(125deg,#e6edfb,#f7faff,#d8e4f9) fixed }
+:root[data-theme=dark] body { background:linear-gradient(125deg,#102343,#243f70,#0c1932) fixed }
+.an-board { padding: 0 0 32px }
+.an-board :is(.an-entry,.an-empty,.an-compose) {
+  background:linear-gradient(135deg,#ffffff8b,#ffffff30 70%);
+  border-color:#ffffffb3;
+}
+:root[data-theme=dark] .an-board :is(.an-entry,.an-empty,.an-compose) {
+  background:linear-gradient(135deg,#3d60904d,#07163233 70%);
+  border-color:#c3dbff38;
+}
+.an-toolbar { display: grid; gap: 10px; min-width: 0 }
+.an-toolbar .an-controls { min-width: 0 }
+.an-toolbar .an-controls input { min-width: 0; border-radius: 999px }
+.an-board :is(input,textarea)::placeholder { color: var(--c-muted); opacity: 1 }
+.an-board :is(.an-controls,.an-compose,.an-details,.an-filters) :is(input,select,textarea):not([type=checkbox]):not(.ce-root *) {
+  background-color: var(--c-field-fill);
+}
+.an-toolbar .an-filters { margin-top: 0 }
+.an-toolbar .an-tabs {
+  display: flex; gap: 2px; padding: 3px; border-radius: 11px; margin: 0 0 6px;
+  border: 1px solid var(--c-line); background: var(--c-inset-fill);
+}
+.an-toolbar .an-tabs button { flex: 1; padding: 0 4px; min-height: 40px; border: 0; border-radius: 7px; font-size: 13px }
+.an-toolbar .an-tabs button[aria-pressed=true], .an-board .an-primary {
+  background: linear-gradient(155deg, #48b9ff, #1267ed 29%, #1251d7 61%, #2636bc 90%, #837bff); color: white;
+}
+.an-board .an-primary { border-radius: 99px }
+.an-board .an-summary { gap: 5px; padding: 14px }
+.an-board .an-section { margin: 12px 0 8px }
+.an-editor .an-count { float: right; font-variant-numeric: tabular-nums }
+.an-editor .an-count[data-over] { color: var(--c-danger) }
+.an-compose .an-editor { margin-inline: 0 }
+.an-editor .ce-root[data-message] { height: auto; background: var(--c-sunken); border: 1px solid var(--c-line); border-radius: 10px }
+.an-editor .ce-head { background: transparent; border: 0; border-bottom: 1px solid var(--c-line) }
+.an-editor .ce-toolbar { gap: 0; padding: 3px; justify-content: space-evenly }
+.an-editor .ce-toolbar .ce-btn { color: var(--c-ink); padding: 0; min-width: 30px; flex: 1 }
+.an-editor .ce-toolbar .ce-btn[aria-pressed=true] { color: var(--c-accent) }
+.an-editor .ce-message-body { max-height: 35dvh; overflow-y: auto }
+.an-editor .ce-content { position: relative; padding: 12px; min-height: 140px; font: inherit }
+.an-editor .ce-content a { color: var(--c-accent) }
+.an-editor .ce-panel .ce-input { min-width: 0; flex: 1 1 9rem }
+.an-editor .ce-content > .ce-break { height: .5rem; margin: 0 }
+.an-editor .ce-content > .ce-break::after { display: none }

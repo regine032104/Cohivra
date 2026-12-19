@@ -154,7 +154,7 @@ function Defaults({ section, title }: { section: "general" | "projects" | "qa" |
           <div className="grid gap-3 sm:grid-cols-2"><Field label="Initial task status"><select className="field" value={prefs.taskStatus} onChange={e => setPrefs({ ...prefs, taskStatus: e.target.value === "backlog" ? "backlog" : "todo" })}>
             <option value="todo">To do</option><option value="backlog">Later</option>
           </select></Field>{priority("taskPriority")}</div>
-          <p className="text-sm text-muted">Tasks added directly to a <Link to="/projects?project=all&view=kanban" className="underline">board</Link> column use that column’s status.</p>
+          <p className="hidden text-sm text-muted md:block">Tasks added directly to a <Link to="/projects?project=all&view=kanban" className="underline">board</Link> column use that column’s status.</p>
         </>}
         {section === "meetings" && <>
           <Field label="Default duration (minutes)"><input type="number" min="1" max="1440" className="field" required value={prefs.duration || ""} onChange={e => setPrefs({ ...prefs, duration: Number(e.target.value) })} /></Field>

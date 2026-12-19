@@ -25,7 +25,7 @@ export default function Calendar() {
   const events = groupByDay(data,today,kind);
   const agenda = days.filter(date => localDate(date) === day || (localDate(date) > day && events.has(localDate(date))));
   return <PageTransition>
-    <PageTools><PageHeader title="Calendar" note="Select a day to see its schedule and what’s next this month.">
+    <PageTools><PageHeader title="Calendar" note="Select a day to see what’s coming up.">
       {canEdit && <button className="btn-primary" onClick={() => setAdding(true)}><Icon name="plus" className="size-4" />New meeting</button>}
     </PageHeader></PageTools>
     <div className="schedule">

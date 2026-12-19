@@ -1,15 +1,17 @@
 import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { useWorkspace } from "@cohivra/shared/react";
+import { usePhone } from "@/lib/usePhone";
 import { ANY_DATE, CalendarFilter } from "@/components/CalendarFilter";
 import { ProjectDocuments, ProjectFolders } from "@/components/DocumentsPanel";
 import { NewMeeting } from "@/components/CreationForms";
 import { MeetingsPanel } from "@/components/MeetingsPanel";
-import { Icon } from "@/components/icons";
-import { PageHeader, PageTransition } from "@/components/ui";
+import { TeamHubHeader } from "@/components/TeamHubHeader";
+import { PageTransition } from "@/components/ui";
 
 export default function MeetingsAndDocuments() {
-  const { data, canEdit } = useWorkspace();
+  const { data } = useWorkspace();
+  const phone = usePhone();
   const [creating, setCreating] = useState(false);
   const [asked, setSearchParams] = useSearchParams();
   const [meetingDates, setMeetingDates] = useState(ANY_DATE);
@@ -28,14 +30,12 @@ export default function MeetingsAndDocuments() {
   );
 
   const project = selected?.id ?? "";
-  const current = view === "minutes" || view === "attended" ? view : "all";
+  const current = view === "minutes" || (!phone && view === "attended") ? view : "all";
   return (
     <PageTransition>
-      <MeetingsPanel creating={creating} onProjectChange={changeProject} view={current} project={project} dates={meetingDates} onDatesChange={setMeetingDates}
-        header={<PageHeader title={current === "minutes" ? "Meeting minutes" : "Meetings"} note={current === "minutes" ? "Review discussions, decisions and assigned tasks." : "Schedule meetings, invite participants and prepare agendas."}
-        calendar={<CalendarFilter value={meetingDates} onChange={setMeetingDates} dateLabel="Meeting start date" dates={data.meetings.map((meeting) => meeting.starts_at)} />}>
-        {current !== "minutes" && canEdit && <button className="btn-primary" onClick={() => setCreating(true)}><Icon name="plus" className="size-4" />New meeting</button>}
-      </PageHeader>} />
+      <MeetingsPanel creating={creating} onProjectChange={changeProject} view={current} project={project} dates={phone ? ANY_DATE : meetingDates} onDatesChange={setMeetingDates}
+        header={<TeamHubHeader tab={current === "minutes" ? "minutes" : "meetings"} project={project} onMeeting={() => setCreating(true)}
+          calendar={!phone && <CalendarFilter value={meetingDates} onChange={setMeetingDates} dateLabel="Meeting start date" dates={data.meetings.map((meeting) => meeting.starts_at)} />} />} />
       {creating && <NewMeeting projectId={project} onClose={() => setCreating(false)} />}
     </PageTransition>
   );

@@ -1,6 +1,7 @@
 import type { Snapshot, Task } from './types';
 
 export type NotificationKind =
+  | 'announcement'
   | 'task_assigned' | 'task_unassigned' | 'task_rescheduled' | 'task_status' | 'task_submitted' | 'task_late_submission'
   | 'submission_result' | 'task_completed' | 'task_approved' | 'task_changes_requested' | 'task_comment' | 'mention'
   | 'due_soon' | 'overdue' | 'not_started'
@@ -53,6 +54,7 @@ export interface NotificationSource {
 export type NotificationTone = 'info' | 'good' | 'warn' | 'alert';
 /** What each kind of notification is called, how it should look, and who it is meant for. */
 export const NOTIFICATION_KINDS: Record<NotificationKind, { label: string; tone: NotificationTone; group: 'Tasks' | 'Reminders' | 'Meetings' | 'People' }> = {
+  announcement: { label: 'Announcements', tone: 'info', group: 'People' },
   task_assigned: { label: 'Task assigned', tone: 'info', group: 'Tasks' },
   task_unassigned: { label: 'Task reassigned', tone: 'info', group: 'Tasks' },
   task_rescheduled: { label: 'Deadline changed', tone: 'warn', group: 'Tasks' },

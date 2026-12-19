@@ -2,7 +2,7 @@
 import { archivedProjects } from "@/lib/projectArchive";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { attention, isOverdue, isTicket, localDate, progress, statusLabel, type Project, type Task } from "@cohivra/shared";
+import { workSummary, attention, isOverdue, isTicket, localDate, progress, statusLabel, type Project, type Task } from "@cohivra/shared";
 import { projectColors } from "@/lib/workColors";
 import { useWorkspace } from "@cohivra/shared/react";
 import { CALENDAR_WEEK, calendarDays } from "@/lib/calendar";
@@ -11,9 +11,9 @@ import { useCalendarFocus } from "@/lib/useCalendarFocus";
 import { Icon } from "./icons";
 import { HomeCreate } from "./HomeCreate";
 import { HomeInvite } from "./HomeInvite";
+import { AnnouncementPreview } from "./AnnouncementPreview";
 import { NeedsAttention } from "./NeedsAttention";
 import { dayNumber } from "@/lib/timeline";
-import { SampleData } from "./SampleData";
 import { PageTransition } from "./ui";
 import "./overview.css";
 
@@ -36,7 +36,7 @@ function summary(project: Project, tasks: Task[], today: string) {
     open.some(t => t.status === "in_review") ? "In Review" :
     done || open.some(t => t.status === "in_progress") ? "In Progress" : "To Do";
 
-  return {project, done, total: tasks.length, percent: progress(tasks), status};
+  return {project, label: workSummary(tasks).label, percent: progress(tasks), status};
 }
 type Summary = ReturnType<typeof summary>;
 
@@ -49,11 +49,11 @@ function ProjectSummary({rows}: {rows: Summary[]}) {
   return <section className="overview-projects">
     <div className="overview-heading"><h2>Projects</h2><Link to="/projects">View all ↗</Link></div>
     {rows.length ? <div className="overview-panel">
-      {rows.slice(0,4).map(({project,status,percent,total,done}) =>
+      {rows.slice(0,4).map(({project,status,percent,label}) =>
         <Link className="overview-project" key={project.id} to={projectUrl(project)}>
           <span className="overview-icon"><Icon name="folder" /></span>
-          <span className="overview-name">{project.name}<small>{done} of {total} tasks</small></span>
-          <span className="overview-meter"><span><i style={{width:percent+"%"}} /></span>{percent}%</span>
+          <span className="overview-name">{project.name}<small>{label}</small></span>
+          <span className="overview-meter" title="All work including QA"><span><i style={{width:percent+"%"}} /></span>{percent}%</span>
           <ProjectStatus status={status} /><Icon name="forward" />
         </Link>)}
     </div> : <p className="overview-empty">No active projects yet.</p>}
@@ -161,9 +161,9 @@ export function WorkspaceDashboard() {
           <HomeInvite /><HomeCreate />
         </div>
       </header>
-      {!data.projects.length && <SampleData compact />}
       <div className="overview-layout">
         <div className="overview-main">
+          <AnnouncementPreview />
           {!!items.timeline.length && <NeedsAttention items={items} />}
           <ProjectSummary rows={rows} />
           <Deadlines rows={rows} today={today} select={setDate} />

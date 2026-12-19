@@ -6,6 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./formats": "./src/formats.ts",
+    "./announcements": "./src/AnnouncementBoard.tsx",
+    "./announcements.css": "./src/announcements.css",
     "./editor.css": "./src/editor.css"
   },
   "scripts": {

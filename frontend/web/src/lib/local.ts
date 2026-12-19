@@ -103,7 +103,7 @@ const bodyIds = (data: Snapshot) => (data.pages ?? []).flatMap((p) => [p.id, ...
 export async function makeBackup(data: Snapshot): Promise<Blob> {
   const parts: string[] = ['{"app":"cohivra","version":1,"data":', JSON.stringify(data), ',"files":{'];
   let first = true;
-  for (const { path } of [...data.documents, ...data.recordings]) {
+  for (const { path } of [...data.documents, ...data.recordings, ...data.announcements.flatMap(p => p.options?.files ?? [])]) {
     const blob = await readBlob(path);
     if (!blob) continue;
     parts.push(`${first ? "" : ","}${JSON.stringify(path)}:`, JSON.stringify(await toDataUrl(blob)));

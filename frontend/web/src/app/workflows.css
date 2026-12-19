@@ -42,19 +42,20 @@
 .kanban-board header button,.kanban-task div button {display:grid; place-items:center; min-width:2rem; height:2rem; margin-left:auto; border-radius:7px}
 .kanban-board button:hover {background:var(--c-sunken)}
 .kanban-board section > p {font-size:.78rem; color:var(--c-muted); margin:.45rem}
-.kanban-task {background:var(--c-raised); border-radius:12px; border:1px solid var(--c-line); padding:.45rem .85rem .7rem; margin-bottom:.55rem}
+.kanban-task {background:var(--field-fill); border-radius:12px; border:1px solid var(--glass-line); padding:.45rem .85rem .7rem; margin-bottom:.55rem}
 .kanban-task[draggable=true] {cursor:grab}
 .kanban-task[data-dragging] {opacity:.45}
 .kanban-task > div {justify-content:space-between; font-size:.79rem}
 .kanban-project b {border-radius:6px; padding:.14rem .4rem; color:var(--c-accent); background:var(--c-accent-soft)}
 .kanban-title {width:100%; text-align:left; font-size:1rem; line-height:1.35; font-weight:460; overflow-wrap:anywhere; margin:.25rem 0 .9rem}
 .kanban-task > div:last-child {margin-top:.5rem; border-top:1px solid var(--c-line); padding-top:.4rem}
-.kanban-task select {cursor:pointer; font-size:.8rem; color:var(--c-muted); padding:.25rem 0; background:var(--c-raised)}
+.kanban-task select {cursor:pointer; font-size:.8rem; color:var(--c-muted); padding:.25rem 0; background:transparent}
 
 /* Project folders, file browser and inspector */
 .doc-folders, .doc-files.tiles {display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr)); gap:.8rem}
-.doc-folders a {display:flex; gap:.9rem; align-items:center; background:var(--c-raised); padding:1.25rem 1rem; border:1px solid var(--c-line); border-radius:14px; font-weight:500; overflow-wrap:anywhere}
-.doc-folders a:hover,.doc-files li:hover {border-color:var(--c-muted)}
+.doc-folders a {display:flex; gap:.9rem; align-items:center; padding:1.25rem 1rem; border-radius:14px; font-weight:500; overflow-wrap:anywhere}
+.doc-folders a,.doc-folder,.doc-files li {background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--glass-shadow)}
+.doc-folders a:hover,.doc-folder:hover,.doc-files li:hover {border-color:var(--c-muted)}
 .doc-folders svg:first-child {width:2rem; height:2rem; color:var(--c-accent)}
 .doc-folders svg:last-child {margin-left:auto}
 .doc-folders small,.doc-files small {display:block; color:var(--c-muted); margin-top:.24rem; font-size:.78rem; font-weight:400}
@@ -64,7 +65,7 @@
 .doc-heading [aria-pressed=true], .doc-heading button:hover,.doc-open:hover {background:var(--c-raised); box-shadow:inset 0 0 0 1px var(--c-line)}
 .doc-layout {display:grid; grid-template-columns:minmax(0,1fr) clamp(17rem,25vw,22rem); align-items:start; gap:1rem}
 .doc-files.tiles {grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr))}
-.doc-files li {display:flex; align-items:center; background:var(--glass); box-shadow:var(--control-shadow); border:1px solid var(--glass-line); border-radius:12px; min-width:0; padding:.35rem}
+.doc-files li {display:flex; align-items:center; border-radius:12px; min-width:0; padding:.35rem}
 .doc-files li[data-selected=true] {border-color:var(--c-accent); box-shadow:0 0 0 1px var(--c-accent)}
 .doc-files.lines li {margin-bottom:.45rem}
 .doc-files.tiles li {flex-direction:column; align-items:stretch}

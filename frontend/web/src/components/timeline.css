@@ -1,6 +1,4 @@
 .task-timeline {
-  --violet: #5025c5;
-  --lavender: #8050cb;
   color: var(--c-ink);
   --lane: clamp(9rem, 13vw, 13rem);
   --rule: 1px solid var(--c-line);
@@ -18,7 +16,7 @@
 .tl-tools { gap: .625rem; flex-wrap: wrap; padding: .65rem .875rem; border-bottom: var(--rule) }
 #main .task-timeline .tl-tools h1 { font-size:1.35rem; line-height:1.2; font-weight:680; margin-right:.35rem }
 .tl-tools strong { font-size: .95rem; margin-right: auto; letter-spacing: -.02em }
-.tl-controls, .tl-tools select, .tl-missing { background: var(--c-surface); border: var(--rule); border-radius: 7px; font-weight: 550 }
+.tl-controls, .tl-tools select, .tl-missing { background: var(--field-fill); border: var(--rule); border-radius: 7px; font-weight: 550 }
 .tl-controls button, .tl-tools select, .tl-missing { min-height: 32px; padding: 0 .65rem; border-radius: 6px }
 .tl-controls button { justify-content: center; min-width: 32px }
 .tl-controls button + button { border-left: var(--rule); border-radius: 0 }
@@ -54,30 +52,31 @@
 .tl-week { position: absolute; display: grid; grid-template-columns: repeat(7, 1fr); font-size: 11px; text-align: center; color: var(--c-muted); height: 100%; box-shadow: inset 1px 0 var(--c-line) }
 .tl-week span:first-child { grid-column: 1 / -1; padding: 5px 0 0 8px; text-align: left; font-weight: 650; color: var(--c-ink); font-size: .8rem }
 .tl-week span:not(:first-child) { align-self: center; line-height: 21px }
-.tl-week [data-today] { background: linear-gradient(105deg, var(--violet), var(--lavender)); color: white; border-radius: 5px; font-weight: 650 }
+.tl-week [data-today] { background: var(--action); color: var(--action-text); box-shadow: var(--glow); border-radius: 5px; font-weight: 650 }
 .tl-group { border-bottom: var(--rule) }
 .tl-group:last-child { border: none }
 .tl-label button { position: sticky; top: 64px; text-align: left; gap: 5px; min-height: 32px; width: 100%; line-height: 1.35; border-radius: 5px }
 .tl-label svg { color: var(--c-accent) }
 .tl-label small { color: var(--c-muted); font-size: .75rem; font-weight: 500; padding-left: 2px }
 .tl-track {
-  background-color: color-mix(in srgb, var(--c-canvas) 45%, transparent);
-  background-image: linear-gradient(to right, var(--c-line) 1px, transparent 1px),
-    linear-gradient(to right, transparent calc(var(--day) * 5), color-mix(in srgb,var(--c-muted) 7%, transparent) 0);
+  background-color: color-mix(in srgb, var(--c-canvas) 30%, transparent);
+  background-image: linear-gradient(to right, color-mix(in srgb, var(--c-line) 65%, transparent) 1px, transparent 1px),
+    linear-gradient(to right, transparent calc(var(--day) * 5), color-mix(in srgb,var(--c-muted) 5%, transparent) 0);
   background-size: calc(var(--day) * 7) 100%;
 }
 .tl-current { position: absolute; top: 56px; bottom: 0; width: 1px; background: color-mix(in srgb, var(--c-accent) 65%, transparent); pointer-events: none; z-index: 1 }
 .tl-current::before { content: ""; position: absolute; left: -3px; top: 0; width: 7px; height: 7px; background: var(--c-accent); border-radius: 50% }
 .tl-bar {
-  --tone: var(--violet);
-  --light: var(--lavender);
+  --tone: var(--c-signal);
   text-align: left;
   position: absolute;
   z-index: 2;
   border-radius: 8px;
-  color: white;
-  background: linear-gradient(105deg, var(--tone), var(--light));
-  box-shadow: inset 0 1px 0 #ffffff38, 0 2px 6px color-mix(in srgb, var(--light) 20%, transparent);
+  color: var(--c-ink);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--tone) 18%, transparent),
+    color-mix(in srgb, var(--tone) 7%, transparent)), var(--frost);
+  box-shadow: inset 3px 0 var(--tone), inset 0 0 0 1px color-mix(in srgb, var(--tone) 32%, transparent),
+    inset 0 2px 1px var(--glass-line), 0 2px 5px -3px var(--surface-shade);
   padding: 4px 9px;
   height: 39px;
   font-size: 13px;
@@ -85,13 +84,15 @@
   font-weight: 550;
   user-select: none;
 }
-.tl-bar[data-tone=backlog] { --tone: #3a4157; --light: #586581 }
-.tl-bar[data-tone=in_progress] { --tone: #2d40bb; --light: #0d70b5 }
-.tl-bar[data-tone=in_review] { --tone: #7738ac; --light: #ad4384 }
-.tl-bar[data-tone=done] { --tone: #005955; --light: #007b86 }
-.tl-bar[data-tone=overdue] { --tone: #a01b4c; --light: #c33b52 }
-.tl-bar:has(.tl-date) { padding-left: 5px }
-.tl-person { display:grid; place-items:center; width:23px; height:23px; flex-shrink:0; font-size:10px; font-weight:600; background:#ffffffeb; color:#242328; border-radius:50% }
+.tl-bar[data-tone=backlog] { --tone: var(--c-muted) }
+.tl-bar[data-tone=in_progress] { --tone: light-dark(#1653d6, #599dff) }
+.tl-bar[data-tone=in_review] { --tone: light-dark(#505fc3, #a5afff) }
+.tl-bar[data-tone=done] { --tone: light-dark(#376ba9, #83b8f1) }
+.tl-bar[data-tone=overdue] { --tone: var(--c-danger) }
+.tl-bar[data-tone=Meetings] { --tone: var(--c-accent) }
+.tl-title svg { color: var(--tone) }
+.tl-bar:has(.tl-date) { padding-left: 6px }
+.tl-person { display:grid; place-items:center; width:23px; height:23px; flex-shrink:0; font-size:10px; font-weight:600; background:var(--c-surface); color:var(--c-ink); border-radius:50% }
 .tl-tools .tl-export { display:flex; gap:.4rem; align-items:center; box-shadow: inset 0 1px 0 #ffffff38, 0 3px 12px #006eff33 }
 .tl-tools .tl-export:hover:enabled { box-shadow: inset 0 1px 0 #ffffff50, 0 3px 15px #006eff66 }
 .tl-content { display: flex; align-items: center; gap: 7px; position: sticky; left: calc(var(--lane) + .5rem); max-width: min(100%, 19rem) }
@@ -99,21 +100,11 @@
 .tl-title > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere }
 .tl-date { font-size: 11px; font-weight: 475; line-height: 14px; text-align: center; width: 46px; flex-shrink: 0; border-right: 1px solid color-mix(in srgb, currentColor 22%, transparent); padding-right: 5px; white-space: nowrap }
 .tl-bar[data-short] { border-bottom:3px solid var(--c-raised) }
-.tl-span { position: absolute; height: 5px; bottom: -2px; left: 0; border-radius: 2px; background: var(--light) }
+.tl-span { position: absolute; height: 5px; bottom: -2px; left: 0; border-radius: 2px; background: var(--tone) }
 .tl-preview { position: absolute; top: 100%; background: var(--c-ink); color: var(--c-surface); border-radius: 4px; padding: 4px; white-space: nowrap; z-index: 1 }
 .tl-bar[data-movable] { cursor: grab }
-.tl-event[data-tone=Documents] { --light: light-dark(#2864b9, #8dbfff) }
-.tl-event[data-tone=Meetings] { --light: var(--c-accent) }
-.tl-bar.tl-event {
-  display: flex;
-  align-items: center;
-  color: var(--c-ink);
-  background: linear-gradient(105deg, color-mix(in srgb, var(--light) 15%, var(--c-surface)), var(--c-surface));
-  box-shadow: none;
-  border: var(--rule);
-  border-left: 3px solid var(--light);
-}
-.tl-bar:hover, .tl-bar:focus-visible, .tl-bar[data-moving] { outline: 2px solid light-dark(var(--tone), color-mix(in srgb, var(--light) 55%, white)); outline-offset: 1px }
+.tl-bar.tl-event { display: flex; align-items: center }
+.tl-bar:hover, .tl-bar:focus-visible, .tl-bar[data-moving] { outline: 2px solid var(--tone); outline-offset: 1px }
 .tl-bar[data-moving] { cursor: grabbing; z-index: 4; box-shadow: var(--shadow-float) }
 .tl-deadline { position: absolute; gap: .6rem; font-weight: 650; margin-left: -7px; line-height: 1.5rem }
 .tl-deadline::before { content: ""; width: 14px; height: 14px; border: 2px solid var(--c-accent); background: var(--c-surface); transform: rotate(45deg) }

@@ -3,7 +3,7 @@ import { createCloudNotifications } from './cloudNotifications';
 import { safeFileName, uuid, type CohivraStore } from './store';
 import type { Invite, Member, Role, Snapshot, TableName, Workspace } from './types';
 
-const TABLES: TableName[] = ['projects', 'sprints', 'tasks', 'comments', 'meetings', 'recordings', 'documents', 'library_references', 'pages', 'document_folders'];
+const TABLES: TableName[] = ['projects', 'sprints', 'tasks', 'comments', 'meetings', 'recordings', 'documents', 'library_references', 'pages', 'document_folders', 'announcements', 'announcement_events'];
 const PAGE = 1000;
 
 export async function listWorkspaces(db: SupabaseClient): Promise<Workspace[]> {
@@ -75,12 +75,15 @@ function check<T>(result: { data: T; error: { message: string } | null }): T {
 
 /** Supabase-backed store. Access control is enforced by row level security, not here. */
 export function createCloudStore(db: SupabaseClient, workspace: Workspace, userId: string): CohivraStore {
-  async function all(table: TableName): Promise<unknown[]> {
+  async function all(table: TableName): Promise<unknown[] | null> {
     const rows: unknown[] = [];
     for (let from = 0; ; from += PAGE) {
       const result = await db.from(table).select('*').eq('workspace_id', workspace.id).order('created_at').order('id').range(from, from + PAGE - 1);
-      // Keep older hosted workspaces readable while the folders migration rolls out.
-      if (table === 'document_folders' && ['PGRST205', '42P01'].includes(result.error?.code ?? '')) return [];
+      // Older deployments can still open the workspace before the new tables are installed.
+      if (['PGRST205', '42P01'].includes(result.error?.code ?? '')) {
+        if (table === 'document_folders') return [];
+        if (table === 'announcements' || table === 'announcement_events') return null;
+      }
       const page: unknown[] = check(result) ?? [];
       rows.push(...page);
       if (page.length < PAGE) return rows;
@@ -89,6 +92,15 @@ export function createCloudStore(db: SupabaseClient, workspace: Workspace, userI
 
   return {
     mode: 'cloud',
+    async announcementVersions() {
+      const versions: string[] = [];
+      for (let from = 0; ; from += PAGE) {
+        const rows = check(await db.from('announcements').select('id,revision').eq('workspace_id',workspace.id)
+          .order('id').range(from,from+PAGE-1)) ?? [];
+        versions.push(...rows.map(row=>row.id+':'+row.revision));
+        if (rows.length < PAGE) return versions;
+      }
+    },
     notifications: createCloudNotifications(db, workspace.id, userId),
     async load() {
       const [members, tables] = await Promise.all([
@@ -99,7 +111,9 @@ export function createCloudStore(db: SupabaseClient, workspace: Workspace, userI
       return {
         workspace, userId,
         members: list.map(({ profile, display_name, ...m }) => ({ ...m, full_name: display_name ?? profile?.full_name ?? 'Member', email: profile?.email ?? '' })),
-        ...Object.fromEntries(TABLES.map((t, i) => [t, tables[i]])),
+        announcementsUnavailable: tables[TABLES.indexOf('announcements')] === null,
+        feedUnavailable: tables[TABLES.indexOf('announcement_events')] === null,
+        ...Object.fromEntries(TABLES.map((t, i) => [t, tables[i] ?? []])),
       } as Snapshot;
     },
     async insert(table, row) {
@@ -116,7 +130,8 @@ export function createCloudStore(db: SupabaseClient, workspace: Workspace, userI
       if ((table === 'documents' || table === 'recordings') && rows[0].path) check(await db.storage.from(table).remove([rows[0].path]));
     },
     async upload(bucket, filename, data, mime) {
-      const path = `${workspace.id}/${uuid()}-${safeFileName(filename)}`;
+      const folder = bucket === 'announcement-files' ? workspace.id + '/' + userId : workspace.id;
+      const path = `${folder}/${uuid()}-${safeFileName(filename)}`;
       check(await db.storage.from(bucket).upload(path, data, { contentType: mime }));
       return path;
     },
@@ -151,14 +166,18 @@ export function createCloudStore(db: SupabaseClient, workspace: Workspace, userI
       check(await db.rpc('revoke_invite', { target_workspace: workspace.id, member_email: email }));
     },
     subscribe(onChange) {
+      // Keep the rest of the workspace live on servers that still lack the feed migration.
       const channel = db.channel(`workspace:${workspace.id}:${uuid()}`);
+      const feed = db.channel(`announcement-events:${workspace.id}:${uuid()}`);
       for (const table of [...TABLES, 'workspace_members']) {
-        channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `workspace_id=eq.${workspace.id}` }, onChange);
+        const target = table === 'announcement_events' ? feed : channel;
+        target.on('postgres_changes', { event: '*', schema: 'public', table, filter: `workspace_id=eq.${workspace.id}` }, onChange);
         // Supabase cannot filter delete events, so listen for all of them; the reload stays scoped to this workspace.
-        channel.on('postgres_changes', { event: 'DELETE', schema: 'public', table }, onChange);
+        target.on('postgres_changes', { event: 'DELETE', schema: 'public', table }, onChange);
       }
       channel.subscribe();
-      return () => { void db.removeChannel(channel); };
+      feed.subscribe();
+      return () => { void db.removeChannel(channel); void db.removeChannel(feed); };
     },
   };
 }

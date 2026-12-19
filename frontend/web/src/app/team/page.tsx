@@ -51,7 +51,7 @@ function People() {
     <div className="grid gap-5">
       <section className="panel flex flex-wrap items-center gap-3" aria-label="Team picture">
         <div className="profile-preview"><Avatar name={data.workspace.name} picture={pictureOf(data.workspace)} large /></div>
-        <div className="min-w-0 flex-1"><h2 className="break-words text-lg font-medium">{data.workspace.name}</h2>
+        <div className="min-w-0 flex-[1_1_10rem]"><h2 className="break-words">{data.workspace.name}</h2>
           <p className="text-sm text-muted">Team picture</p>
         </div>
         <PictureAction />

@@ -116,7 +116,7 @@ function Detail({ page }: { page: Page }) {
         </div>}
       </Modal>}
       {creating && canCreate && <NewDocument projectId={projectId} folder={page.folder_id ?? null} onClose={() => setCreating(false)} />}
-      <Writing handle={writing} page={page} seed={() => newBody()} create={() => ({ ...page })} draftKey={page.id} title={page.title}
+      <Writing meetingNote={page.kind === "agenda" || page.kind === "meeting_notes"} handle={writing} page={page} seed={() => newBody()} create={() => ({ ...page })} draftKey={page.id} title={page.title}
         file={{ label: kindLabel(page.kind), info: taskDoc ? undefined : () => setInfo(true), openHref: backToDocuments, closeHref, create: canCreate ? () => setCreating(true) : undefined }}
         locked={watching} lockedLabel="Comment only" exportBlocked={waiting} commenter={taskDoc ? commenter : undefined} noVersions={taskDoc} />
       {task && !isTicket(task) && <div className="mt-8 max-w-3xl"><Comments taskId={task.id} /></div>}

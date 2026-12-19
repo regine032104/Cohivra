@@ -46,8 +46,14 @@ final class WorkspaceSnapshot
             $rows = [];
             $result = $responses[$table];
             while (true) {
-                if ($table === 'document_folders' && $result instanceof Upstream
+                if (in_array($table, ['document_folders', 'announcements', 'announcement_events'], true) && $result instanceof Upstream
                     && in_array($result->json('code'), ['PGRST205', '42P01'], true)) {
+                    if ($table === 'announcements') {
+                        $snapshot['announcementsUnavailable'] = true;
+                    }
+                    if ($table === 'announcement_events') {
+                        $snapshot['feedUnavailable'] = true;
+                    }
                     break;
                 }
                 $page = $this->read($result);

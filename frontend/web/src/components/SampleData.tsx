@@ -4,7 +4,7 @@ import { useWorkspace } from "@cohivra/shared/react";
 import { readSampleManifest } from "@/lib/sampleManifest";
 import { SectionTitle } from "./ui";
 
-export function SampleData({ compact = false }: { compact?: boolean }) {
+export function SampleData() {
   const { store, refresh, fail } = useWorkspace();
   const [made, setMade] = useState<SampleManifest | null>(readSampleManifest);
   const [busy, setBusy] = useState(false);
@@ -34,14 +34,13 @@ export function SampleData({ compact = false }: { compact?: boolean }) {
     } catch (e) { fail(e); }
     setBusy(false);
   }
-  if (compact) return made ? null : <button className="btn-quiet" disabled={busy} onClick={() => void add()}>{busy ? "Adding…" : "Load sample projects"}</button>;
   return (
     <section>
-      <SectionTitle>Sample data</SectionTitle>
+      <SectionTitle>Local demo projects</SectionTitle>
       <div className="space-y-3">
         <p className="text-sm text-muted">Fill this workspace with made-up work to look around: two projects, people, tasks and tickets with screenshots, meetings with agendas, notes and minutes, documents and files. Your own work is kept apart and can stay.</p>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="btn-primary" disabled={busy || !!made} onClick={() => void add()}>{busy && !made ? "Adding…" : "Add sample data"}</button>
+          <button type="button" className="btn-primary" disabled={busy || !!made} onClick={() => void add()}>{busy && !made ? "Adding…" : "Load demo projects"}</button>
           {made && <button type="button" className="btn-quiet" disabled={busy} onClick={() => void remove()}>Remove sample data</button>}
           {note && <span role="status" className="text-sm text-signal">{note}</span>}
         </div>
