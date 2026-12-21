@@ -1,10 +1,11 @@
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { acceptInvite, createWorkspace, listWorkspaces, myInvites, type CohivraStore, type WaitingInvite, type Workspace } from "@cohivra/shared";
+import { acceptInvite, createCloudStore, createWorkspace, listWorkspaces, myInvites, type CohivraStore, type WaitingInvite, type Workspace } from "@cohivra/shared";
 import { createWebCloudStore } from "@/lib/backend";
 import { useWorkspace, WorkspaceProvider } from "@cohivra/shared/react";
 import { createWebStore } from "@/lib/local";
-import { supabase } from "@/lib/supabase";
+import { directSupabase, supabase } from "@/lib/supabase";
 import { AccountMenu } from "./AccountMenu";
 import { SceneArt, ThemeToggle } from "./Appearance";
 import { AuthProvider, LoginScreen, NEXT_KEY, safePath, useAuth, Welcome, type Account } from "./auth";
@@ -12,7 +13,7 @@ import { Icon, type IconName } from "./icons";
 import { WorkspaceChat } from "./WorkspaceChat";
 import { NotificationBell, NotificationsProvider, useNotifications } from "./Notifications";
 import { SpacesContext, spaceKey, type Spaces } from "./spaces";
-import { Field } from "./ui";
+import { DialogStack, Field } from "./ui";
 
 import { usePhone } from "@/lib/usePhone";
 import { WorkspaceSearch } from "./WorkspaceSearch";
@@ -61,6 +62,8 @@ function Workspaced({ store, children }: { store: CohivraStore; children: ReactN
 function Frame({ children }: { children: ReactNode }) {
   const path = useLocation().pathname;
   const { data, error, dismissError, sync, refresh, canEdit } = useWorkspace();
+  const [dialogs, setDialogs] = useState<HTMLDialogElement[]>([]);
+  const activeDialog = dialogs.at(-1);
   const { account } = useAuth();
   const [query] = useSearchParams();
   const { unread } = useNotifications();
@@ -104,7 +107,21 @@ function Frame({ children }: { children: ReactNode }) {
     </Link>
   );
   const moreActive = NAV[2][1].some(([, label]) => label === active);
+  const feedback = error ? (
+    <div role="alert" className="workspace-feedback">
+      <Icon name="alert" className="mt-0.5 size-5 text-danger" />
+      <span>{/^(?:(?:internal )?server error|(?:typeerror: )?(?:failed to fetch|network request failed|load failed|networkerror when attempting to fetch resource))[.!]?$/i.test(error.trim())
+        ? "Cohivra couldn't confirm the change. Check your connection and review the latest value before trying again." : error}</span>
+      <button type="button" aria-label="Dismiss" onClick={dismissError}><Icon name="close" className="size-4" /></button>
+    </div>
+  ) : sync === "stale" ? (
+    <div role="status" className="workspace-feedback">
+      <span>Updates unavailable. Check your connection.</span>
+      <button type="button" className="text-link" onClick={() => void refresh()}>Retry sync</button>
+    </div>
+  ) : null;
   return (
+    <DialogStack.Provider value={setDialogs}>
     <div className="work-shell">
       <SceneArt />
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-surface focus:p-2">Skip to content</a>
@@ -145,15 +162,8 @@ function Frame({ children }: { children: ReactNode }) {
       </main>
       </div>
 
-      {!error && (sync === "saving" || sync === "stale") && <div role="status" className="workspace-feedback">
-        {sync === "saving" ? "Saving…" : <><span>Updates unavailable. Check your connection.</span><button type="button" className="text-link" onClick={() => void refresh()}>Retry sync</button></>}
-      </div>}
-      {error && <div role="alert" className="workspace-feedback">
-        <Icon name="alert" className="mt-0.5 size-5 text-danger" />
-        <span>{/^(?:internal )?server error[.!]?$/i.test(error.trim())
-          ? "Cohivra couldn't complete the request. Check your connection and try again." : error}</span>
-        <button type="button" aria-label="Dismiss" onClick={dismissError}><Icon name="close" className="size-4" /></button>
-      </div>}
+      {!error && sync === "saving" && <div role="status" className="workspace-feedback">Saving…</div>}
+      {activeDialog && feedback ? createPortal(feedback, activeDialog) : feedback}
       <nav aria-label="Main" style={{ viewTransitionName: "app-tabs" }} className="material fixed inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)] md:hidden">
         <div className="relative grid grid-cols-[repeat(5,minmax(max-content,1fr))]">
           <span aria-hidden="true" className="slider inset-x-0 top-1 h-[calc(var(--tabbar-height)-0.5rem)] px-1" style={{ gridColumn: `${phoneCurrent + 1} / span 1` }}>
@@ -163,6 +173,7 @@ function Frame({ children }: { children: ReactNode }) {
         </div>
       </nav>
     </div>
+    </DialogStack.Provider>
   );
 }
 
@@ -232,7 +243,11 @@ function WorkspaceGate({ account, children }: { account: Account; children: Reac
   const choose = useCallback((id: string) => { window.localStorage.setItem(spaceKey(account.userId), id); setChosen(id); }, [account.userId]);
   const create = useCallback(async (name: string) => { const id = await createWorkspace(supabase!, name); await load(); choose(id); }, [load, choose]);
   const accept = useCallback(async (token: string) => { const joined = await acceptInvite(supabase!, token); await load(); choose(joined.workspace_id); }, [load, choose]);
-  const store = useMemo(() => (current ? createWebCloudStore(supabase!, current, account.userId) : null), [current, account.userId]);
+  const store = useMemo(() => {
+    if (!current) return null;
+    const connect = directSupabase ? createCloudStore : createWebCloudStore;
+    return connect(supabase!, current, account.userId);
+  }, [current, account.userId]);
   const value = useMemo<Spaces | null>(() => (current && spaces ? { spaces, current, invites, choose, create, accept } : null), [spaces, current, invites, choose, create, accept]);
 
   if (store && value) {

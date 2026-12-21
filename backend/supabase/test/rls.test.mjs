@@ -214,6 +214,8 @@ await step('a critical issue needs a new retest after every reopening', async ()
   await denied(close,[issue.id]);
   const [verified] = await rows("update tasks set status='done',retested_at='2001-01-01',retested_by=$2 where id=$1 returning *",[issue.id,eve]);
   assert.equal(verified.retested_by,ana);
+  assert.equal(verified.edit_version,2);
+  assert.deepEqual(await rows("update tasks set title='Stale' where id=$1 and edit_version=1 returning id",[issue.id]),[]);
   assert.equal(verified.blocked_reason,null);
   assert.ok(Date.parse(verified.retested_at)>Date.parse('2001-01-02'));
   const [reopened] = await rows("update tasks set status='todo' where id=$1 returning *",[issue.id]);

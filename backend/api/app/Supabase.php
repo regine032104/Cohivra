@@ -32,7 +32,9 @@ final class Supabase
     {
         $key = config('cohivra.key');
         $url = config('cohivra.url');
-        abort_unless($key && str_starts_with($url, 'https://'), 503, 'Supabase is not configured.');
+        // The isolated Docker stack is reachable only on this workstation.
+        $loopback = app()->environment('local-staging') && $url === 'http://127.0.0.1:55321';
+        abort_unless($key && ($loopback || str_starts_with($url, 'https://')), 503, 'Supabase is not configured.');
         $token = $request->bearerToken();
         $guest = !$token || $token === $key;
         abort_if($guest && !$anonymous, 401, 'Sign in to continue.');

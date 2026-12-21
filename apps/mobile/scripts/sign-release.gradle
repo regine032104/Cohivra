@@ -1,0 +1,30 @@
+// Use only for the local upload bundle. Never replace the preview APK's signer.
+gradle.beforeProject { project ->
+    project.pluginManager.withPlugin('com.android.application') {
+        if (project.path != ':app') return
+        project.androidComponents.finalizeDsl { android ->
+            def configPath = System.getenv('COHIVRA_SIGNING_PROPERTIES')
+            if (!configPath) throw new GradleException('Set COHIVRA_SIGNING_PROPERTIES to a private key.properties file outside the checkout.')
+            def config = new File(configPath).canonicalFile
+            def root = project.rootDir.parentFile.parentFile.parentFile.canonicalFile.toPath()
+            if (!config.isFile() || config.toPath().startsWith(root)) throw new GradleException('Use an existing private signing configuration outside this checkout.')
+            def keys = new Properties()
+            config.withInputStream { keys.load(it) }
+            ['storeFile','storePassword','keyAlias','keyPassword'].each { field ->
+                if (!keys.getProperty(field)?.trim()) throw new GradleException('Missing signing field ' + field)
+            }
+            def store = config.parentFile.toPath().resolve(keys.storeFile).toFile().canonicalFile
+            if (!store.isFile() || store.toPath().startsWith(root) || store.name == 'debug.keystore' ||
+                keys.keyAlias.equalsIgnoreCase('androiddebugkey')) throw new GradleException('A private upload keystore outside this checkout is required.')
+            def signing = android.signingConfigs.create('cohivraUpload')
+            signing.storeFile = store
+            signing.storePassword = keys.storePassword
+            signing.keyAlias = keys.keyAlias
+            signing.keyPassword = keys.keyPassword
+            android.buildTypes.getByName('release').signingConfig = signing
+            def code = System.getenv('COHIVRA_VERSION_CODE')?.toInteger()
+            if (!code || code <= android.defaultConfig.versionCode) throw new GradleException('Set COHIVRA_VERSION_CODE above the current build and all previous Play uploads.')
+            android.defaultConfig.versionCode = code
+        }
+    }
+}

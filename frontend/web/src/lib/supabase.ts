@@ -4,6 +4,8 @@ import { websiteFetch } from "./backend";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+// A build-time choice only. Never retry a failed Laravel write on a second transport.
+export const directSupabase = import.meta.env.VITE_DIRECT_SUPABASE === "1";
 /** Online mode switched on for the whole app by the flag in .env.local. */
 export const onlineByFlag = import.meta.env.VITE_COHIVRA_CLOUD === "1";
 /** The sign-in service is set up: its address and public key are filled in. */
@@ -24,7 +26,7 @@ const chosen = typeof window !== "undefined" && window.localStorage.getItem(MODE
  */
 export const supabase: SupabaseClient | null = cloudAvailable && (onlineByFlag || chosen)
   ? createClient(url!, key!, {
-    global: { fetch: websiteFetch(url!) },
+    global: directSupabase ? undefined : { fetch: websiteFetch(url!) },
     auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
   })
   : null;

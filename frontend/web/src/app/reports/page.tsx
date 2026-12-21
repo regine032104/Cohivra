@@ -56,8 +56,8 @@ function ProjectReport() {
     <div className="project-report print-area grid gap-5">
       <h2 className="hidden text-2xl font-bold print:block">{project.name} · Project report</h2>
       <Metrics items={[
-        {label:"Tasks complete",value:delivery.done+" / "+delivery.total,note:delivery.blocked.length+" blocked work items",href:"/projects"+query},
-        {label:"QA resolved",value:resolved+" / "+tickets.length,note:tickets.length-resolved+" still open",href:"/tickets"+query},
+        {label:"Tasks complete",value:delivery.total ? delivery.done+" / "+delivery.total : "None",note:delivery.blocked.length+" blocked work "+(delivery.blocked.length===1?"item":"items"),href:"/projects"+query},
+        {label:"QA resolved",value:tickets.length ? resolved+" / "+tickets.length : "None",note:tickets.length-resolved+" still open",href:"/tickets"+query},
         {label:"Meetings",value:meetings.length,note:minutes+" with minutes",href:"/meetings"+query},
         {label:"Overdue",value:tasks.filter(t => isOverdue(t)).length,note:"Past their due date",href:"/projects"+query+"&due=overdue"},
       ]}/>

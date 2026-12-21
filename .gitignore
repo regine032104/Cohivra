@@ -15,6 +15,8 @@ dist/
 *.jks
 *.keystore
 credentials.json
+key.properties
+*signing*.properties
 *.aab
 *.apk
 backend/supabase/.temp/

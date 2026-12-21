@@ -23,6 +23,7 @@ export interface Task {
   submitted_at?: string | null; submitted_late?: boolean | null;
   /** Most recent transition into Done. Older completed tasks may have no timestamp. */
   completed_at?: string | null;
+  edit_version?: number;
   blocked_reason?: string | null;
   severity?: 'Critical' | 'Major' | 'Minor' | 'Cosmetic' | null;
   retested_at?: string | null;

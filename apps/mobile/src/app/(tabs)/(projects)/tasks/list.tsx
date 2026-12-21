@@ -1,4 +1,4 @@
-import { activeProjectWork, BOARD_GROUPS, byPosition, filterTasks, progress, type DueFilter, type TaskFilter } from '@cohivra/shared';
+import { activeProjectWork, BOARD_GROUPS, byTaskOrder, byPosition, filterTasks, progress, type DueFilter, type TaskFilter } from '@cohivra/shared';
 import { useWorkspace } from '@cohivra/shared/react';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -12,8 +12,6 @@ import { shareWork } from '../../../../lib/share';
 
 type Params = { view?: string; project?: string; status?: string; priority?: string; due?: string; person?: string; ticketStatus?: string };
 
-const completed = (task: {completed_at?:string|null;submitted_at?:string|null;created_at:string}) =>
-  Date.parse(task.completed_at ?? task.submitted_at ?? task.created_at);
 const VIEWS = [{ id: 'tasks', label: 'Tasks' }, { id: 'tickets', label: 'QA tickets' }];
 
 export default function TaskList() {
@@ -29,7 +27,7 @@ export default function TaskList() {
   };
   const set = (patch: Params) => router.setParams(patch);
   const all = project ? data.tasks.filter((t) => t.project_id === project.id) : data.tasks;
-  const shown = filterTasks(all, filter).sort((a,b)=>a.status==='done' && b.status==='done' ? completed(b)-completed(a) : a.status==='done' ? 1 : b.status==='done' ? -1 : byPosition(a,b));
+  const shown = filterTasks(all, filter).sort((a,b) => byTaskOrder(a,b) || byPosition(a,b));
   const filtering = Object.values(filter).some(Boolean);
   const scoped = !!(filter.due || filter.person || filter.status);
   const count = (n: number) => `${n} ${n === 1 ? 'task' : 'tasks'}`;

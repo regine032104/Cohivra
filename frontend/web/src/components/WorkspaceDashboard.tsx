@@ -136,7 +136,8 @@ export function WorkspaceDashboard() {
     return () => clearInterval(timer);
   }, []);
   const items = attention(data,now,archivedProjects(data));
-  const {today, open} = items;
+  const {today} = items;
+  const open = items.open.filter(t => !isTicket(t));
   const [date, setDate] = useState("");
   const me = data.members.find(m => m.user_id === data.userId);
   const name = me?.full_name.trim().split(/\s+/)[0];

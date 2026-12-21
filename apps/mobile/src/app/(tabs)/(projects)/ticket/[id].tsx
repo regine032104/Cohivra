@@ -18,14 +18,37 @@ export default function TicketScreen() {
   return ticket ? <Detail key={ticket.id} ticket={ticket} /> : <Screen><Empty icon="help">This ticket no longer exists.</Empty></Screen>;
 }
 
+// Read live values until typing starts. A refresh must not replace a draft or
+// allow an old draft to silently overwrite a newer value from another device.
+function useTicketText(ticket: Task, field: 'title' | 'blocked_reason' | 'due_date') {
+  const { update, fail } = useWorkspace();
+  const current = ticket[field] ?? '';
+  const [draft, setDraft] = useState<{ base: string; text: string }>();
+  return {
+    value: draft?.text ?? current,
+    onChangeText: (text: string) => setDraft(previous => ({ base: previous?.base ?? current, text })),
+    onEndEditing: async () => {
+      if (!draft) return;
+      const next = draft.text.trim();
+      if (next !== current && !(field === 'title' && !next)) {
+        if (field === 'due_date' && next && !toDate(next)) return;
+        if (draft.base !== current) {
+          fail(new Error('This field changed on another device. Review the latest value and try again.'));
+        } else if (!(await update('tasks', ticket.id, { [field]: next || null }))) return;
+      }
+      setDraft(previous => previous === draft ? undefined : previous);
+    },
+  };
+}
+
 function Detail({ ticket }: { ticket: Task }) {
   const { data, store, update, remove, fail, canEdit, qualityEnabled } = useWorkspace();
   const { open } = useDocument();
   const [editing, setEditing] = useState(false);
-  const [title, setTitle] = useState(ticket.title);
-  const [blocker, setBlocker] = useState(ticket.blocked_reason ?? '');
+  const title = useTicketText(ticket, 'title');
+  const blocker = useTicketText(ticket, 'blocked_reason');
   const [moving, setMoving] = useState(false);
-  const [due, setDue] = useState(ticket.due_date ?? '');
+  const due = useTicketText(ticket, 'due_date');
   const [pictures, setPictures] = useState(0);
   const page = data.pages.find((p) => p.task_id === ticket.id && p.kind === 'ticket');
   const c = useColors(), statusColors = workColors(c);
@@ -68,13 +91,12 @@ function Detail({ ticket }: { ticket: Task }) {
         <Fact label="Created on" value={formatDate(ticket.created_at)} />
         <Fact label="Due date" value={ticket.due_date ? formatDate(ticket.due_date+'T12:00') : 'No due date'} />
       </> : <>
-      <Input label="Title" value={title} editable={canEdit} onChangeText={setTitle} onEndEditing={() => { if (title.trim() && title.trim() !== ticket.title) set({ title: title.trim() }); }} />
+      <Input label="Title" editable={canEdit} {...title} />
       <T tone="muted" size="caption">Project</T>
       {canEdit && !moving && data.projects.length ? (
         <Filter plain label="Project" value={ticket.project_id} onChange={(id) => void move(id)} options={data.projects.map((p) => ({ id: p.id, label: p.name }))} />
       ) : <T>{project?.name ?? 'Project unavailable'}</T>}
-      {qualityEnabled && ticket.status !== 'done' && <Input label="Blocked by (clear to unblock)" maxLength={500} value={blocker} onChangeText={setBlocker}
-        onEndEditing={() => { if (blocker.trim() !== (ticket.blocked_reason ?? '')) set({ blocked_reason:blocker.trim() || null }); }} />}
+      {qualityEnabled && ticket.status !== 'done' && <Input label="Blocked by (clear to unblock)" maxLength={500} {...blocker} />}
       <Chips label="Status" value={ticket.status} onChange={(status) => set({ status })} options={STATUSES} />
       {qualityEnabled && <Chips label="Severity" value={ticket.severity ?? ''} onChange={value => set({ severity:value || null })}
         options={[{id:'' as const,label:'Unset'}, ...SEVERITIES.map(id => ({id,label:id}))]} />}
@@ -82,8 +104,8 @@ function Detail({ ticket }: { ticket: Task }) {
       {data.members.length > 0 && <Chips label="Assigned to" value={ticket.assignee_id ?? ''} onChange={(a) => set({ assignee_id: a || null })}
         options={[{ id: '', label: 'Unassigned' }, ...data.members.map((m) => ({ id: m.user_id, label: m.full_name }))]} />}
       <T tone="muted">Created on {formatDate(ticket.created_at)}</T>
-      <Input label="Due date (YYYY-MM-DD)" value={due} editable={canEdit} keyboardType="numbers-and-punctuation" onChangeText={setDue} onEndEditing={() => { if (!due) set({ due_date: null }); else if (toDate(due)) set({ due_date: due }); }} />
-      {!!due && !toDate(due) && <T tone="danger" size="caption">Enter a date like 2026-12-31.</T>}
+      <Input label="Due date (YYYY-MM-DD)" editable={canEdit} keyboardType="numbers-and-punctuation" {...due} />
+      {!!due.value && !toDate(due.value) && <T tone="danger" size="caption">Enter a date like 2026-12-31.</T>}
       </>}
       </Card>
       <Attachments home={{ project_id: ticket.project_id, task_id: ticket.id }} />

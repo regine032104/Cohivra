@@ -119,9 +119,14 @@ export function createCloudStore(db: SupabaseClient, workspace: Workspace, userI
     async insert(table, row) {
       return check(await db.from(table).insert({ ...row, workspace_id: workspace.id } as never).select().single()) as never;
     },
-    async update(table, id, patch) {
+    async update(table, id, patch, expectedTaskVersion) {
       // Selecting the row back surfaces writes that row level security silently filtered out.
-      const rows = check(await db.from(table).update(patch as never).eq('id', id).select('id'));
+      const query = db.from(table).update(patch as never).eq('id', id);
+      if (table === 'tasks' && expectedTaskVersion !== undefined) query.eq('edit_version', expectedTaskVersion);
+      const rows = check(await query.select('id'));
+      if (!rows?.length && expectedTaskVersion !== undefined) {
+        throw new Error('This item changed or is no longer editable. Review the latest version before saving again.');
+      }
       if (!rows?.length) throw new Error('You do not have permission to change this, or it no longer exists.');
     },
     async remove(table, id) {
