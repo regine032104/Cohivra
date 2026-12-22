@@ -2,10 +2,24 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { createClient } from '@supabase/supabase-js';
-import { isTicket, seed } from '@cohivra/shared';
+import { isTicket, seed, ticketSummaryText } from '@cohivra/shared';
 import { finishGoogleLogin, googleLogin, mobileCallback, verifiedGmail } from '../src/lib/googleLogin';
 import { personalDocuments } from '../src/lib/personalDocuments';
 import { visibleTickets } from '../src/lib/tickets';
+
+test('a resolved urgent ticket stays searchable without raising the open urgent count', () => {
+  const data = seed();
+  const item = data.tasks[0]!;
+  data.tasks = ['2026-09-01', '2026-12-01'].map((completed_at, i) => ({
+    ...item, id:String(i), title:'QA regression', type:'bug', priority:'urgent', status:'done', completed_at,
+  }));
+  const filter = {project:item.project_id, query:'regression', status:'', priority:''};
+  const result = visibleTickets(data, filter);
+  assert.deepEqual(result.map(t=>t.id), ['1','0']);
+  assert.equal(ticketSummaryText(result), '2 tickets · 0 open · 0 open urgent');
+  data.tasks[0]!.status='in_progress';
+  assert.equal(ticketSummaryText(visibleTickets(data, {...filter,status:'open'})), '1 ticket · 1 open · 1 open urgent');
+});
 
 test('Google browser login uses S256 and exchanges the matching code with Supabase', async () => {
   let challenge = '';

@@ -1,80 +1,77 @@
 # Cohivra release review
 
-19 December 2026 · Website and Android · Current local working tree
+21 December 2026 · Website and Android · Local release candidate
 
-**Decision — Continue internal testing. Hold the public website and Google Play release.** The core project workflow worked locally. Production routing, Android signing and a reproducible release build still need evidence. Resolve the urgent counter discrepancy before managers rely on it.
+**Decision — Internal testing can continue. Hold public release.** A private website and Android preview are running against an isolated local database. Hosted HTTPS testing, Google sign-in on the deployed builds and Play signing verification remain open. The two task migrations are live. No public website or store release was made.
 
-The review used a local web production build, signed-in localhost and the installed Android app on a physical vivo Y20s over Wi-Fi. Write tests ran in an isolated browser with sample data. Live checks used existing sessions and read-only navigation. No team records, cloud settings or installations were changed. No iOS build was tested.
+## Private staging rehearsal
 
-## What passed
+21 December 2026 · Uncommitted working tree based on `8155b7d` · Brave on Windows and physical vivo Y20s
 
-| Area | Evidence | Limit |
-| --- | --- | --- |
-| Automated checks | 123 checks passed, plus Laravel API checks. Type checks, web and Android app lint, and web production build passed. | Database checks used local PGlite. Laravel used a simulated upstream. |
-| Responsive website | 16 routes at 1366×768, 768×1024, 360×800 and 320×640. All 64 loads passed checks for blank pages, page errors, HTTP errors and horizontal overflow. Desktop Dashboard and Reports fit the viewport. | Smoke checks only. Phone browser sizes do not exercise the native app. |
-| Manager workflow | Created a project, added an overdue task, confirmed a comment survived reload, started the task, submitted late and marked it done. Progress reached 1/1. Created a QA ticket, opened its editor, scheduled a meeting and checked the report. | Isolated web session. No invitations or messages sent to the team. |
-| Live TANAW access | Web and Android each showed 25 TANAW tickets and 29 across projects. Both showed TANAW-198, Detection, as Done, Medium, due Nov 20. Android search narrowed to one ticket. Back kept the search and clearing it restored 25. | Matching reads from existing sessions. Two-way changes and fresh login remain unverified. |
-| Connectivity | Both clients reference the same Supabase project. Google is enabled. The local API health response reported configuration and the Rust engine available. | Production domain, callbacks and signed release sessions remain unverified. |
+The website at `http://127.0.0.1:4400/login` uses Laravel, Rust and an isolated Docker Supabase stack. The Android preview **Cohivra Staging** (`com.regine032104.cohivra.staging`, 1.0.0, build 1, development signature) reaches the same stack over a paired ADB reverse tunnel. It coexists with the regular app. Test data is synthetic. The working files in `tmp/private-stage` are local only. See `Access.md` there for restart instructions.
 
-### Test coverage
-
-The automated total comprises 51 shared, 4 editor, 22 web, 2 Rust, 18 database, 22 notification and 4 native app checks. Coverage includes workspace isolation, member permissions, chat, attachments, scheduling and announcement visibility. The native Google tests simulate the browser exchange. Run mobile tests and lint separately because the root check currently omits them.
-
-```powershell
-npm.cmd run check
-npm.cmd run lint -w @cohivra/mobile
-npm.cmd test -w @cohivra/mobile
-```
-
-Web routes covered Dashboard, Projects, Tasks, QA tickets, Announcements, Meetings, Meeting minutes, Documents, Calendar, Timeline, Reports, Settings, Notifications, Team, Login and Welcome. One follow-up browser check could not reliably select the project folder in Documents. Folder opening and file transfer need a manual retest. This is an inconclusive test, not a confirmed product defect.
-
-## Release blockers
-
-| Owner | Finding | Required evidence to clear |
-| --- | --- | --- |
-| Web and backend | The signed-in website uses relative `/api/v1` requests. The current [Vercel configuration](../frontend/web/vercel.json) excludes API requests from the page fallback and contains no API proxy. Local Vite routing does not ship with static files. | Deploy Laravel with the Rust engine in staging. Configure a trusted HTTPS route using the [deployment instructions](DEPLOYMENT.md) or an equivalent hosting proxy. Confirm the staging domain returns JSON from `/api/v1/health` with configuration and engine available. Sign in from a fresh browser and load a workspace. |
-| Android release | The local release APK passed signature inspection with signer `CN=Android Debug`. The generated Gradle release configuration uses the debug key. | Produce an Android App Bundle with a protected release upload key, correct production settings and an appropriate version code. Validate installation and updates through a Play internal test. A differently signed app cannot replace the debug build directly. Protect unsynced drafts and use a separate test device or variant first. |
-| Release owner | The tested working tree includes untracked mobile and web screens, shared chat and announcement code, and migrations for announcements, feed, task completion time and workspace chat. Deploying the current commit alone could omit them. | Review and include intended sources and migrations. Exclude secrets, temporary files and build outputs. Build from a clean checkout of one reviewed commit. Compare migration history before applying anything and verify a rollback plan. |
-
-## Defects and decisions
-
-### High — Android counts completed tickets as urgent
-
-Open QA tickets on both clients with all projects selected and clear the search. The website showed **29 total, 0 open, 0 urgent**. Android showed **29 total, 0 open, 1 urgent**. The [Android summary](../apps/mobile/src/components/Tickets.tsx#L29) counts every urgent ticket. The [web summary](../frontend/web/src/app/tickets/page.tsx#L75) excludes completed ones. There is no evidence of a missing ticket here.
-
-Use one shared summary rule and label the metric **Open urgent**. In a test workspace, start with a completed urgent ticket, reopen it and close it again. Both platforms should show 0 → 1 → 0. Repeat with a project filter and search applied.
-
-### High risk to verify — Archived projects on Android Home
-
-The [website phone view](../frontend/web/src/components/PhoneHome.tsx) scopes dashboard work to active projects. [Android Home](../apps/mobile/src/app/(tabs)/(overview)/index.tsx) uses the full project collection. This is a code review finding. No live project was archived during testing.
-
-In staging, archive a project containing an overdue task. Its card and overdue item should disappear from both Home screens. Restore it and verify each returns once. Share the active-project rule if the results differ.
-
-### Medium — Project completion can be misread
-
-The rehearsal project reached **100%** with one completed task. Opening one QA ticket changed progress to **50%**. Reports showed 1/2 tasks including QA, 0/1 QA resolved, one meeting and zero overdue. The arithmetic is consistent but a manager could mistake an open defect for unfinished delivery work.
-
-Show **Tasks completed 1/1** and **Open QA 1** side by side. If keeping the combined bar, label it **Work items including QA** everywhere. Require review of unresolved critical defects before approving release.
-
-## Product recommendations
-
-| Decision | Recommendation |
+| Test | Result |
 | --- | --- |
-| Keep | Keep phone tasks list-only, the single Create menu, Team Hub, project search and the ability to return to filtered results. |
-| Add first | Put optional assignee, deadline and priority under Details in Android task creation. The current form takes title and project and defaults to Medium. Make unassigned or blocked work easy to find. |
-| Improve QA | Use a short ticket template for steps, expected result, actual result, environment and build. Distinguish severity from scheduling priority. Require a retest before closing high-impact issues. |
-| Simplify | Remove closed tickets from urgent counters and avoid ambiguous progress figures. Keep sample projects in an explicit demo mode. Show whether data is local, syncing, saved or waiting to retry. |
-| Defer | Keep in-app announcement notifications. Hide unsupported delivery options until email and push work end to end. Confirm whether verified Gmail-only access fits the team before inviting school or company accounts. |
-| Engineering | Include mobile lint and tests in CI. Measure initial load on slow Wi-Fi. The main bundle is about 651 KB minified, PDF assets exceed 800 KB each and the grammar engine is about 20.6 MB uncompressed. Verify heavy assets load only when needed. |
+| Two accounts and devices | The owner assigned a task through the website API. The member saved Done on the vivo. The open browser updated without reloading. Exactly one new version preserved the member and due date. |
+| QA ticket | Changing severity on the phone appeared on the website. The website's blocker appeared in the open Android ticket. Cancelling retest kept the ticket open. Confirmation cleared the blocker and displayed the correct tester on both devices. |
+| Authentication | Four synthetic accounts used email sign-in. Session refresh and Android cold start passed. Google OAuth and production callbacks were outside this local setup. |
+| Phone screens | The physical phone showed the scheduled meeting and its time, a targeted announcement, the owner's test chat message and a submission notification. |
+| Access and data | Viewer task writes, stale edits and unrelated-account access were denied. Checked chat, meetings, notification privacy, shared document edits, project archive and restoration. The storage client transferred PDF and PNG bytes both ways and denied outsider downloads. The native file picker still needs a separate check. |
+| Announcements | Verified draft visibility, scheduled publication, recipient restrictions, history, receipts, comments and rejection of duplicate or outdated acknowledgments through the staging clients. |
+| Connection failures | A low-level test missed a write made before the database subscription was ready. After readiness, delivery passed. Browser reconnect recovered without reload. Interrupting a browser write exposed an inaccessible alert behind Ticket details. The updated dialog displayed the warning, restored the previous value and allowed exactly one manual retry. Keep first-connection timing in the hosted regression plan. |
+| Recovery | Restored a database backup into a separate test database and checked representative counts. This covered storage metadata only. Restoring the object contents and rolling back a hosted deployment remain untested. |
+
+After the dialog fix, the failed-save and retry sequence passed at 1366×768 and 360×800. The staging website smoke checks and root `npm run check` passed again. The build still warns about large chunks.
+
+The initial Docker setup exposed development ports on all interfaces briefly before test accounts were created. It was stopped. The replacement publishes only the staging gateway on loopback. The website, API and database gateway were checked on `127.0.0.1`. The staging-only Laravel exception accepts just `http://127.0.0.1:55321` in the `local-staging` environment. The regular HTTPS requirement remains in force.
+
+## Retest results
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| Automated suite | Passed | 128 checks plus Laravel API checks. Type checks, web and mobile lint and the web production build passed. |
+| Clean web build | Passed | Exported the staged sources into a separate empty directory, installed dependencies from the lockfile with npm ci offline and built the website without local environment files. |
+| Website | Passed | 16 routes at 1366×768, 768×1024, 360×800 and 320×640. All 64 loads passed basic content, browser error, HTTP error and width checks. Dashboard and Reports fit at desktop size. |
+| Manager rehearsal | Passed | Isolated local project, task blocker saved and visible after navigation, critical ticket created with the QA template. Cancelling retest kept the ticket open. Confirming it updated the report to 1/1 QA resolved while the task remained 0/1. |
+| Documents | Passed locally | Opened the project folder, uploaded a text file and verified it remained after reload. The previous inconclusive folder check is resolved. |
+| Physical vivo Y20s | Passed | Built and installed the Android arm64 preview over Wi-Fi. The existing session remained signed in. All projects showed 29 tickets, 0 open and 0 open urgent. TANAW showed 25 tickets and its report showed 172/172 tasks complete and 25/25 QA resolved. The QA-only project showed 4/4 resolved. |
+| Local API | Passed | The health endpoint through localhost returned configured and engine available. Web and native client tests covered conditional task writes with a simulated upstream. PGlite checked 19 database scenarios and 22 notification scenarios. |
+| Release guards | Passed negative checks | Missing signing settings stopped the release script and Gradle. The verifier rejected a preview APK. The web hosting tests rejected missing, malformed and placeholder origins. No production signature or hosted API was available for a positive check. |
+| Initial page weight | Passed basic check | The 64 route loads did not request PDF or grammar WASM assets. The production build still warns about large chunks. Measure editing, exporting and startup under network throttling before launch. |
+
+In addition to the 41 database and notification checks, the suite comprises 52 shared, 4 editor, 5 mobile, 24 website and 2 Rust checks. Run npm run check at the repository root. The workflow includes both mobile lint and tests.
+
+The browser sweep covered Dashboard, Projects, Tasks, QA tickets, Announcements, Meetings, Meeting minutes, Documents, Calendar, Timeline, Reports, Settings, Notifications, Team, Login and Welcome. These were smoke checks. Phone browser dimensions do not prove native app behavior. The initial phone review was read-only. The follow-up used one disposable project and ticket.
+
+## Live database check
+
+Applied [task quality](../backend/supabase/migrations/20261220005000_task_quality.sql) and [edit versions](../backend/supabase/migrations/20261221001000_task_edit_version.sql) together through the Supabase SQL editor. The live database had no Supabase migration ledger. Reconcile the schema before using a CLI migration push. Replaying either script would attempt to recreate existing objects.
+
+Verified five columns, two enabled triggers and realtime publication of tasks. All 201 existing items remained complete, including 29 QA tickets. All started at version 1 with no invented blocker, severity or retest history. A transaction using a temporary table verified blocker trimming, version increments, rejection of a stale write and the retest requirement, then rolled back. After a cold start, the vivo showed 29 tickets overall, 25 for TANAW and the new severity controls.
+
+## Two-way sync on the live workspace
+
+The physical vivo created a temporary project and an unassigned Minor ticket. The local website showed the new ticket without a reload. Web edits to severity and blocker arrived on Android. A severity edit from Android arrived in the web detail dialog.
+
+The first Android retest exposed a stale blocker field when opening Edit. Updated the Android ticket editor and installed a new preview. With both editors open, the blocker changed on the website and appeared in the phone input. Editing it on the phone updated the open website input. This covered one account on two devices. Cross-account permissions and production hosting still need separate checks.
+
+## Changes to verify on hosted builds
+
+- Project progress distinguishes delivery tasks and QA. Only an explicit archive action hides a completed project. Both platforms count only unresolved urgent tickets and use shared priority and completion ordering.
+- Mobile creation keeps assignment, due date, requirements and priority under optional Details. Both clients support the QA template, severity, blocker reasons and confirmation before closing high-impact tickets. Blocker reasons clear on completion. Reopening clears the retest record.
+- Saving and refresh errors now surface in the workspace. Retry refreshes the latest data without automatically replaying a failed write. A task edit with an outdated version is rejected. This does not provide a general offline outbox or automatic conflict merging.
+- Sample projects are available in local demo settings. Announcements offer in-app delivery. The mobile task view remains list-only.
+- Upgrade clients together. Rehearse concurrent edits and retest confirmation with separate staging accounts.
+- The [hosting configuration](../frontend/web/vercel.ts) requires the trusted Laravel origin. The [Android release command](../apps/mobile/scripts/release.ps1) needs the existing upload key configuration and certificate fingerprint. See the [deployment procedure](DEPLOYMENT.md). Never upload the vivo preview to Google Play.
 
 ## Final acceptance checklist
 
 Use disposable staging accounts and projects. Record the commit, build, tester, device and result for each item.
 
-- [ ] Rebuild from a clean checkout and clear all three release blockers.
+- [ ] Rebuild the reviewed release commit with production settings and verify the hosted API and signed AAB.
 - [ ] Sign in with Google on the hosted website and release Android app. Verify cancellation, session renewal, restart, logout and account switching.
 - [ ] Have a manager assign a task on web. Have a member complete it on Android. Verify web updates once, with the right owner, dates and status. Repeat in reverse with a QA ticket.
-- [ ] Verify the urgent counter and archive scenarios above. Check reports against the same data.
+- [ ] Reopen a completed urgent ticket and close it after a retest. Confirm both clients show 0 → 1 → 0. Archive and restore a disposable project and check that its overdue items return exactly once.
 - [ ] Test restricted members and an unrelated account. Confirm they cannot view or change private projects, files, chat or targeted announcements outside their permissions.
 - [ ] Upload a PDF and image on web and open them on Android. Repeat in reverse. Check drafts, scheduled announcements, acknowledgments, meeting times, chat and in-app alerts with two accounts.
 - [ ] Interrupt connectivity during a save, reconnect and check for lost changes, duplicate items and conflicting edits. Verify the user sees a clear recovery action.

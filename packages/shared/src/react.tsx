@@ -165,7 +165,7 @@ export function WorkspaceProvider({ store, fallback, children, confirmRetest }: 
             patch = { ...patch, retested_at: new Date().toISOString() };
           }
         }
-        return !!(await run(() => store.update(table, id, patch)));
+        return !!(await run(() => store.update(table, id, patch, task ? task.edit_version : undefined)));
       },
       remove: async (table: TableName, id: string) => !!(await run(() => store.remove(table, id))),
       addMember: async (email: string, role: Role, name: string) => !!(await run(() => store.addMember(email, role, name))),

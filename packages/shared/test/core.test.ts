@@ -234,6 +234,8 @@ test('open urgent counts, blockers and retests agree after reopening', async () 
   const delivery = await store.insert('tasks', {project_id:project.id, title:'Ship', status:'done'});
   const issue = await store.insert('tasks', {project_id:project.id, title:'Crash', type:'bug', priority:'urgent', blocked_reason:'Need build'});
   const progress = workSummary([delivery,issue]);
+  assert.equal(workSummary([]).label, 'No tasks or tickets yet');
+  assert.equal(workSummary([{...issue, status:'done'}]).label,'1/1 QA resolved');
   assert.equal(progress.label,'1/1 tasks complete · 1 open QA');
   assert.deepEqual(progress.blocked,[issue]);
   await assert.rejects(store.update('tasks', issue.id, {status:'done'}), /retest/);

@@ -8,6 +8,7 @@ dist/
 .env.*
 !.env.example
 .vercel/
+.claude/
 .codex/
 .DS_Store
 *.log
@@ -15,6 +16,8 @@ dist/
 *.jks
 *.keystore
 credentials.json
+key.properties
+*signing*.properties
 *.aab
 *.apk
 backend/supabase/.temp/

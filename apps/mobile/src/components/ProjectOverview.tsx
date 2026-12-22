@@ -195,7 +195,7 @@ export function ProjectReport() {
   const meetings = data.meetings.filter(m=>m.project_id===project.id && m.status!=='cancelled');
   const minutes = meetings.filter(m=>data.pages.some(p=>p.meeting_id===m.id && p.kind==='mom'));
   const documents = data.pages.filter(p=>p.project_id===project.id && !p.meeting_id && !p.task_id);
-  const complete = (items: typeof tasks) => items.filter(t=>t.status==='done').length+' / '+items.length;
+  const complete = (items: typeof tasks) => items.length ? items.filter(t=>t.status==='done').length+' / '+items.length : 'None';
   return <Screen>
     <Panel title={project.name}>
       {Object.entries({'Tasks complete':complete(tasks.filter(t => !isTicket(t))),'Blocked work items':workSummary(tasks).blocked.length,'QA resolved':complete(tickets),'Meetings':meetings.length,

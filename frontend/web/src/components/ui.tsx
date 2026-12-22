@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useId, useCallback, useEffect, useRef, useState, ViewTransition, type InputHTMLAttributes, type PointerEvent, type ReactNode } from "react";
+import { createContext, useContext, useId, useCallback, useEffect, useRef, useState, ViewTransition, type Dispatch, type SetStateAction, type InputHTMLAttributes, type PointerEvent, type ReactNode } from "react";
 import { initials, priorityLabel, type Priority } from "@cohivra/shared";
 import { priorityOrder } from "@/lib/priority";
 import { Icon, type IconName } from "./icons";
@@ -231,15 +231,22 @@ export function PrioritySelect(props: PrioritySelectProps) {
  * A sheet that rises from the bottom on phones and pops in at the centre on wider screens.
  * `children` receives `close`, which plays the exit animation before `onClose` runs.
  */
+// Only the topmost modal can receive input while showModal() is active.
+export const DialogStack = createContext<Dispatch<SetStateAction<HTMLDialogElement[]>> | null>(null);
+
 export function Modal({ title, onClose, children, footer }: {
   title: string; onClose: () => void; children: (close: () => void) => ReactNode; footer?: (close: () => void) => ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const setDialogs = useContext(DialogStack);
   const drag = useRef<{ y: number; at: number } | null>(null);
   useEffect(() => {
     const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    setDialogs?.(stack => [...stack, dialog]);
+    return () => setDialogs?.(stack => stack.filter(item => item !== dialog));
+  }, [setDialogs]);
   const [closing, setClosing] = useState(false);
   const close = useCallback(() => setClosing(true), []);
   // The exit animation is keyed off data-closing; close for real once it has finished.

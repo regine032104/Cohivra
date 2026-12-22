@@ -9,7 +9,7 @@ export interface CohivraStore {
   load(): Promise<Snapshot>;
   announcementVersions?(): Promise<string[]>;
   insert<K extends TableName>(table: K, row: Draft<K>): Promise<Tables[K]>;
-  update<K extends TableName>(table: K, id: string, patch: Draft<K>): Promise<void>;
+  update<K extends TableName>(table: K, id: string, patch: Draft<K>, expectedTaskVersion?: number): Promise<void>;
   remove(table: TableName, id: string): Promise<void>;
   /** `localUri` lets the on-device store copy a file that already lives on the phone. */
   upload(bucket: Bucket, filename: string, data: Blob | ArrayBuffer, mime: string, localUri?: string): Promise<string>;

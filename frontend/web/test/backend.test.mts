@@ -1,10 +1,26 @@
+import { websiteConfig } from "../hosting";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createClient } from "@supabase/supabase-js";
-import { workspaceChat, type ChatMessage, type Workspace } from "@cohivra/shared";
+import { createCloudStore, workspaceChat, type ChatMessage, type Workspace } from "@cohivra/shared";
 import { createWebCloudStore, websiteFetch } from "../src/lib/backend";
 
+test("deployment requires a trusted HTTPS origin and routes the API before the SPA", () => {
+  for (const origin of [undefined, "http://dev.internal", "https://127.0.0.1",
+    "https://api.example.com", "https://user:pass@api.company.org", "https://api.company.org/path"]) {
+    assert.throws(() => websiteConfig(origin));
+  }
+  assert.deepEqual(websiteConfig("https://api.company.org/").rewrites.map(r => r.destination),
+    ["https://api.company.org/api/v1/:path*", "/index.html"]);
+});
+
 const origin = "https://fixture.test";
+test("direct Supabase hosting is explicit and cannot also proxy Laravel", () => {
+  assert.throws(() => websiteConfig("https://api.company.org", true));
+  const routes = websiteConfig(undefined, true);
+  assert.deepEqual(routes.rewrites.map(r => r.destination), ["/index.html"]);
+  assert(routes.headers[0]!.headers.some(h => h.key === "X-Frame-Options"));
+});
 const workspace = { id: "00000000-0000-4000-8000-000000000001", name: "Fixture" } as Workspace;
 function client() {
   return createClient(origin, "sb_publishable_fixture", {
@@ -93,6 +109,21 @@ test("website sends database writes through Laravel with the current user's toke
   assert.match(requests[1]!.headers.get("Prefer")!, /resolution=merge-duplicates/);
   await db.rpc("my_invites");
   assert.equal(requests[2]?.url, "https://cohivra.test/api/v1/data/rpc/my_invites");
+});
+
+test("web and mobile reject a stale task edit without retrying the write", async (t) => {
+  const requests: URL[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    const target = new URL(url, "https://cohivra.test");
+    assert.equal(init.method, "PATCH");
+    requests.push(target);
+    return Response.json(requests.length === 1 ? [{ id: "task" }] : []);
+  });
+  const native = createClient(origin, "sb_publishable_fixture", { accessToken: async () => "fixture" });
+  await createCloudStore(native, workspace, "member").update("tasks", "task", {status:"in_review"}, 3);
+  await assert.rejects(createWebCloudStore(client(), workspace, "manager").update("tasks", "task", {status:"done"}, 3), /Review the latest version/);
+  assert.deepEqual(requests.map(url => url.pathname), ["/rest/v1/tasks", "/api/v1/data/tasks"]);
+  for (const url of requests) assert.equal(url.searchParams.get("edit_version"), "eq.3");
 });
 
 test("auth, storage and other origins stay on their original URLs", async (t) => {

@@ -98,6 +98,14 @@
   box-shadow: var(--shadow-float);
 }
 .workspace-feedback button { margin: -.35rem -.35rem -.35rem auto }
+dialog.sheet > .workspace-feedback {
+  position: static;
+  flex: none;
+  width: auto;
+  margin: .5rem 1rem max(1rem, env(safe-area-inset-bottom));
+  max-height: 30dvh;
+  overflow-y: auto;
+}
 .chat-dock {
   position: fixed;
   right: .75rem;

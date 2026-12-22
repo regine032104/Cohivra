@@ -1,4 +1,4 @@
-import { isTicket, type Snapshot } from '@cohivra/shared';
+import { byTaskOrder, isTicket, type Snapshot } from '@cohivra/shared';
 
 export function visibleTickets(data: Pick<Snapshot, 'tasks' | 'pages'>, filters: {
   project: string; status: string; priority: string; query: string;
@@ -10,5 +10,5 @@ export function visibleTickets(data: Pick<Snapshot, 'tasks' | 'pages'>, filters:
     isTicket(t) && (!project || t.project_id === project) && (!priority || t.priority === priority) &&
     (!status || (status === 'open' ? t.status !== 'done' : t.status === status)) &&
     (!search || `${t.title} ${t.description} ${notes.get(t.id) ?? ''}`.toLowerCase().includes(search))
-  ).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  ).sort((a, b) => byTaskOrder(a, b) || b.created_at.localeCompare(a.created_at));
 }
